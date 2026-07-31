@@ -1591,6 +1591,44 @@ def reheading(h):
 
 TOOLS_HTML = reheading(denumber(TOOLS_HTML))
 
+
+def add_anchor_shots(frag, spec):
+    """Jak add_section_shots, ale kotwica jest pustym <a id> przed nagłówkiem (wycinki Inwentarza).
+
+    Ekrany trafiają na koniec sekcji: przed kolejnym nagłówkiem po nagłówku danej kotwicy.
+    """
+    for aid, args in spec.items():
+        i = frag.find(f'id="{aid}"')
+        assert i >= 0, f'brak kotwicy {aid}'
+        h = re.search(r'<h[2-6][^>]*>', frag[i:])
+        assert h, f'brak nagłówka po kotwicy {aid}'
+        tail = i + h.end()
+        # kolejną sekcję poprzedza własny akapit z kotwicą; ekrany muszą trafić przed nim,
+        # inaczej skok do tej kotwicy ląduje nad ekranami sekcji poprzedniej
+        nxt = re.search(r'(?:<p>\s*<a id="[^"]*"></a>\s*</p>\s*)?<h[2-6][^>]*>', frag[tail:])
+        pos = tail + (nxt.start() if nxt else len(frag) - tail)
+        frag = frag[:pos] + shots(*args) + frag[pos:]
+    return frag
+
+
+# Procedury narzędziowe opisywały klikanie w interfejsach bez pokazania choćby jednego ekranu.
+PROC_HTML = add_anchor_shots(PROC_HTML, {
+    'proc-ccm': (['screens/ccm/ccm-000.png', 'screens/ccm/ccm-004.png'], {
+        'screens/ccm/ccm-000.png': 'Logowanie do CCM pod adresem ccm.spsm.pse.pl',
+        'screens/ccm/ccm-004.png': 'Główny pulpit IDCC: lista plików FIDx, czasy graniczne, kolumny statusów'}),
+    'proc-cct': (['screens/bup/image54.png', 'screens/bup/image26.png'], {
+        'screens/bup/image54.png': 'Core CC Tool: wybór instancji procesu dla wybranej doby',
+        'screens/bup/image26.png': 'Message Viewer: lista komunikatów z numerami Message Definition'}),
+    'proc-minio': (['screens/bup/image64.png'], {
+        'screens/bup/image64.png': 'MinIO: katalog wyjściowy z plikami do pobrania'}),
+    'proc-zp': (['screens/ac_zp/image1.png', 'screens/bup/image94.png'], {
+        'screens/ac_zp/image1.png': 'ZP: dokument AC z tabelą NTC i zatwierdzoną wersją',
+        'screens/bup/image94.png': 'ZP: panel importu dokumentu przed wyborem pliku'}),
+    'proc-perun': (['screens/bup/image70.png', 'screens/bup/image79.png'], {
+        'screens/bup/image70.png': 'Perun4V: obliczenie zakończone powodzeniem i pobranie plików wyjściowych',
+        'screens/bup/image79.png': 'Perun4V: lista obliczeń z wybraną wersją dokumentu'}),
+})
+
 # ── kontakty operacyjne (numery do eskalacji telefonicznej) ───────────────
 # Dokument w wielu miejscach każe zadzwonić do CCC; numery muszą być w jednym miejscu.
 KONTAKTY = [
@@ -1639,6 +1677,79 @@ FRAG_MAIL = load_frag('process2_mail.html')
 for _b in ('b1', 'b2', 'b3', 'b4'):
     FRAG_HAPPY = FRAG_HAPPY.replace(f'id="hd-{_b}"', f'id="{_b.upper()}" data-h="hd-{_b}"')
 FRAG_HAPPY = FRAG_HAPPY.replace('href="#hd-b1"', 'href="#B1"')
+
+
+def add_section_shots(frag, spec):
+    """Dokłada siatkę ekranów na końcu sekcji fragmentu (przed kolejnym nagłówkiem).
+
+    spec: {id_nagłówka: ([pliki], {plik: podpis})}. Sekcja bez ekranów zostaje bez zmian.
+    """
+    parts = re.split(r'(<h[2-6][^>]*>)', frag)
+    out, cur = [], None
+    for p in parts:
+        if p.startswith('<h'):
+            if cur and cur in spec:
+                out.append(shots(*spec[cur]))
+            m = re.search(r'id="([^"]+)"', p)
+            cur = m.group(1) if m else None
+        out.append(p)
+    if cur and cur in spec:
+        out.append(shots(*spec[cur]))
+    missing = [k for k in spec if f'id="{k}"' not in frag]
+    assert not missing, f'brak kotwic dla ekranów: {missing}'
+    return ''.join(out)
+
+
+# Rozdz. 6 nie miał ani jednego ekranu, choć wszystkie scenariusze mają udokumentowane ujęcia.
+HAPPY_SHOTS = {
+    'hd-6krokow': (['screens/ccm/ccm-015.png', 'screens/ccm/ccm-071.png', 'screens/ccm/ccm-148.png'], {
+        'screens/ccm/ccm-015.png': 'Krok 1: pulpit iteracji śróddziennej z kompletem kafelków statusu',
+        'screens/ccm/ccm-071.png': 'Krok 2: rozwinięta paczka ZIP do Perun, nagłówek i składowe zielone',
+        'screens/ccm/ccm-148.png': 'Krok 4: IVA z trzema zielonymi kanałami po zakończonej walidacji'}),
+    'hd-a': (['screens/ccm/ccm-091.png', 'screens/ccm/ccm-056.png'], {
+        'screens/ccm/ccm-091.png': 'IDCC(a): wiersz Individual ATC Validation z menu Informacje',
+        'screens/ccm/ccm-056.png': 'IDCC(a): wiersz AC FID1-831 ze statusem wysłania ręcznego'}),
+    'hd-iva-backup': (['screens/ccm/ccm-143.png', 'screens/ccm/ccm-144.png', 'screens/bup/image57.png'], {
+        'screens/ccm/ccm-143.png': 'Kanały statusu IVA i IVA Backup dla jednej iteracji',
+        'screens/ccm/ccm-144.png': 'Menu kontekstowe IVA Backup z opcją Wyślij do CCTool',
+        'screens/bup/image57.png': 'Menu kontekstowe wiersza IVA BACKUP: opcja backup walidacji domeny'}),
+    'hd-erri': (['screens/bup/image50.png', 'screens/bup/image53.png'], {
+        'screens/bup/image50.png': 'ERR-I: obliczenie zakończone błędem, 24 z 25 timestampów failed',
+        'screens/bup/image53.png': 'Lista zadań per godzina: jedna godzina Failed, pozostałe Success'}),
+    'hd-pf': (['screens/bup/image66.png', 'screens/bup/image52.png'], {
+        'screens/bup/image66.png': 'Perun Study/Validation: zadanie zakończone błędem (logi obliczeń)',
+        'screens/bup/image52.png': 'Status obliczeń z nieudanymi godzinami i tworzeniem raportów'}),
+    'B1': (['screens/bup/image4.png', 'screens/bup/image69.png'], {
+        'screens/bup/image4.png': 'Kolumna sFTP paczki do Perun: miejsce, w którym sprawdzasz transfer',
+        'screens/bup/image69.png': 'Perun4V: akcja Status z czterema timestampami (F / S / R / Total)'}),
+    'B2': (['screens/ccm/ccm-042.png', 'screens/ccm/ccm-093.png', 'screens/ccm/ccm-138.png'], {
+        'screens/ccm/ccm-042.png': 'Oznaczenie „!" na kafelku: niepoprawny rozmiar pliku',
+        'screens/ccm/ccm-093.png': 'Okno Informacje: za mały rozmiar pliku z porównaniem do progu',
+        'screens/ccm/ccm-138.png': 'Menu kontekstowe na pozycji ze statusem błędu rozmiaru'}),
+    'B3': (['screens/ccm/ccm-066.png', 'screens/ccm/ccm-068.png', 'screens/ccm/ccm-067.png'], {
+        'screens/ccm/ccm-066.png': 'Rozwinięta paczka ZIP: błąd na nagłówku agregatu i na składowej',
+        'screens/ccm/ccm-068.png': 'Ta sama paczka ze statusami szarymi: składowe jeszcze nie dotarły',
+        'screens/ccm/ccm-067.png': 'Błąd na nagłówku agregatu wskazujący konkretną składową'}),
+    'B4': (['screens/bup/image29.png', 'screens/bup/image26.png'], {
+        'screens/bup/image29.png': 'Core CC Tool: ręczne wgranie pliku IVA (Manual file upload)',
+        'screens/bup/image26.png': 'Message Viewer: potwierdzenie przyjęcia komunikatu po uploadzie'}),
+    'hd-inne': (['screens/ccm/ccm-022.png', 'screens/ccm/ccm-023.png', 'screens/ccm/ccm-024.png',
+                 'screens/ccm/ccm-045.png'], {
+        'screens/ccm/ccm-022.png': 'Dymek „Błąd procesu" na czerwonym kafelku',
+        'screens/ccm/ccm-023.png': 'Dymek: brama dla podanej definicji komunikatu nie jest otwarta',
+        'screens/ccm/ccm-024.png': 'Dymek: dostarczona wersja nie jest wyższa od zapisanej',
+        'screens/ccm/ccm-045.png': 'Dymek: oczekiwanie na potwierdzenie ACK'}),
+}
+FRAG_HAPPY = add_section_shots(FRAG_HAPPY, HAPPY_SHOTS)
+
+# Rozdz. 11: maski i timestampy Perun czyta się z ekranu, nie z samej tabeli.
+FRAG_MASKI = add_section_shots(FRAG_MASKI, {
+    'maski-perun': (['screens/nor/image11.png', 'screens/bup/image52.png'], {
+        'screens/nor/image11.png': 'Logi obliczeń Perun4V: komplet zadań zakończonych powodzeniem',
+        'screens/bup/image52.png': 'Status obliczeń z podziałem na godziny i etapy raportowania'}),
+    'maski-minio': (['screens_kreatoridcf/okno_postep.png'], {
+        'screens_kreatoridcf/okno_postep.png': 'Publikacja na MinIO: okno postępu przesyłania i pakowania plików'}),
+})
 
 # ══════════════════════════════════════════════════════════════════════════
 # 8. CSS
@@ -1844,7 +1955,7 @@ CAPS_A = {
     'screens/ccm/ccm-051.png': 'IDCC(a): wiersz MD250 FID1-250 ze statusem R (ręczny)',
     'screens/ccm/ccm-026.png': 'IDCC(a): dymek kafelka FID1-250 z nazwą i wersją pliku (wersja 5)',
 }
-PULPIT_BE_SHOTS = ['screens/ccm/ccm-015.png', 'screens/ccm/ccm-098.png', 'screens/ccm/ccm-059.png']
+PULPIT_BE_SHOTS = ['screens/ccm/ccm-015.png', 'screens/ccm/ccm-098.png']
 CAPS_BE = {
     'screens/ccm/ccm-015.png': 'Pulpit „IDCC (do 3C) z ATC i SFTP" obsługujący iteracje (b), (c) i (d)',
     'screens/ccm/ccm-098.png': 'Nagłówek pulpitu iteracji śróddziennych z wyborem doby handlowej',
@@ -1858,9 +1969,9 @@ CAPS_BE = {
 NAV = [
     ('1. Wprowadzenie i zakres', '#s1', []),
     ('2. Uniwersalny pulpit FIDx', '#s2', [
-        ('2.1 Układ pulpitu', '#s2-uklad'), ('2.2 Podstawienie iteracji', '#s2-podst'),
-        ('2.3 Bramki TET/CET', '#s2-czasy'), ('2.4 Legenda kafelków', '#s2-legenda'),
-        ('2.5 Profile kolumn', '#s2-profile')]),
+        ('2.1 Pulpit IDCC(a)', '#s2-uklad'), ('2.2 Pulpit IDCC(b)–(e)', '#s2-uklad-be'),
+        ('2.3 Podstawienie iteracji', '#s2-podst'), ('2.4 Bramki TET/CET', '#s2-czasy'),
+        ('2.5 Legenda kafelków', '#s2-legenda'), ('2.6 Profile kolumn', '#s2-profile')]),
     ('3. Obsługa CCM — czynności ręczne', '#s3', [(a['tytul'].split('—')[0].strip(), '#' + a['id'])
                                                   for a in CCM_ACTIONS]),
     ('4. Grupa I — IDCC(a)', '#s4', [('Pulpit IDCC(a)', '#s4-pulpit')] +
@@ -2079,8 +2190,12 @@ Różnice ograniczają się do trzech parametrów:
 Przebieg grupy II opisano zatem <strong>raz</strong>, jako wzorzec na
 <strong>uniwersalnym pulpicie FIDx</strong>, gdzie <code>x</code> zastępuje numer iteracji.
 Godziny podano przy każdej fazie w rozbiciu na iteracje, a komplet bramek zebrano w macierzy
-(<a href="#s2-czasy">rozdz. 2.3</a>). <strong>IDCC(a) opisano osobno</strong>
+(<a href="#s2-czasy">rozdz. 2.4</a>). <strong>IDCC(a) opisano osobno</strong>
 (<a href="#s4">rozdz. 4</a>), bo ma inny zestaw plików i inną procedurę.</div>
+
+{shots(['screens/nor/image5.png', 'screens/nor/image1.png'], {
+    'screens/nor/image5.png': 'Przepływ danych między systemami: Connector 2.0, Perun4V, MinIO, sFTP',
+    'screens/nor/image1.png': 'Mapa etapów procesu FBA z zaznaczonym krokiem walidacji domeny'})}
 
 <h3>1.3 Rola i odpowiedzialność dyspozytora</h3>
 <ul>
@@ -2107,13 +2222,22 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 </ul>
 
 <h2 id="s2">2. Uniwersalny pulpit FIDx</h2>
-<h3 id="s2-uklad">2.1 Układ pulpitu dla iteracji IDCC(b)–(e)</h3>
+<h3 id="s2-uklad">2.1 Układ pulpitu IDCC(a)</h3>
 <p>Pulpit dyspozytorski przedstawia proces jako listę <strong>przepływów</strong> pogrupowanych
 w <strong>obszary</strong>. Każdy wiersz to jeden plik lub agregat. Kolumny po prawej stronie to
-<strong>kanały</strong>, w których dokument jest śledzony. Poniżej pełny układ w postaci uniwersalnej;
-podstaw <code>x</code> zgodnie z <a href="#s2-podst">rozdz. 2.2</a>.</p>
+<strong>kanały</strong>, w których dokument jest śledzony.</p>
+<p>Zacznij od iteracji dziennej. IDCC(a) ma pulpit najkrótszy: bez paczki do Perun4V i bez pliku
+IVA FBA, z jednym zestawem godzin podanym wprost. Procedura tej grupy: rozdz.
+<a href="#s4">4</a>.</p>
+{render_pulpit(PULPIT_A, universal=False, times=True)}
+{shots(PULPIT_A_SHOTS, CAPS_A)}
+
+<h3 id="s2-uklad-be">2.2 Układ pulpitu IDCC(b)–(e)</h3>
+<p>Iteracje śróddzienne mają jeden wspólny układ, obszerniejszy o walidację domeny FBA i paczki
+do Perun4V. Poniżej pełny układ w postaci uniwersalnej; podstaw <code>x</code> zgodnie z rozdz.
+<a href="#s2-podst">2.3</a>. Procedura tej grupy: rozdz. <a href="#s5">5</a>.</p>
 {render_pulpit(PULPIT, universal=True, times=True)}
-{shots(['screens/ccm/ccm-015.png', 'screens/ccm/ccm-098.png'])}
+{shots(PULPIT_BE_SHOTS, CAPS_BE)}
 <div class="note"><strong>Jak czytać tabelę:</strong>
 <ul>
 <li>▲ oznacza wiersz agregatu, rozwijanego na pulpicie; wiersze wcięte to jego składowe.</li>
@@ -2142,7 +2266,7 @@ lub <code>cca/</code>).</td><td>Connector 2.0 nie skopiował pliku; brak dostęp
 <td>Awaria sFTP; paczka niekompletna; brak wersji w ZP.</td></tr>
 </tbody></table>
 
-<h3 id="s2-podst">2.2 Podstawienie iteracji: jak czytać kod FIDx</h3>
+<h3 id="s2-podst">2.3 Podstawienie iteracji: jak czytać kod FIDx</h3>
 <p>Kod uniwersalny zamienia się na kod rzeczywisty przez podstawienie prefiksu:</p>
 <table class="ref">
 <thead><tr><th>Iteracja</th><th>Podstawienie <code>FIDx-</code></th><th>Podstawienie <code>IDx</code></th>
@@ -2162,7 +2286,7 @@ lub <code>cca/</code>).</td><td>Connector 2.0 nie skopiował pliku; brak dostęp
 <code>XID3C_RA</code> (IDCC(c)) i <code>XID3_RA</code> (IDCC(d)). W dokumencie zapisywany
 jest uniwersalnie jako <code>XIDx_RA</code>.</p>
 
-<h3 id="s2-czasy">2.3 Bramki czasowe TET/CET dla wszystkich pozycji pulpitu</h3>
+<h3 id="s2-czasy">2.4 Bramki czasowe TET/CET dla wszystkich pozycji pulpitu</h3>
 <p>Jedna macierz zastępuje trzy osobne pulpity. Wartości w formacie <code>TET / CET</code>.</p>
 {render_times_matrix()}
 <div class="callout"><strong>Wartości operacyjne (Procedura skrócona v4.1).</strong>
@@ -2178,7 +2302,7 @@ Stosuj je przy rozbieżności z draftem HLBP:
 <li><strong>Okno walidacji: 40 min, zawsze co najmniej 25 min.</strong></li>
 </ul></div>
 
-<h3 id="s2-legenda">2.4 Legenda kafelków</h3>
+<h3 id="s2-legenda">2.5 Legenda kafelków</h3>
 {render_legend()}
 {shots(['screens/ccm/ccm-017.png'])}
 <h4>Przykłady odczytu wierszy pulpitu</h4>
@@ -2187,7 +2311,7 @@ kombinacji dla każdej pozycji zebrano w <a href="#stany">katalogu stanów</a>.<
 {shots(['screens/ccm/ccm-052.png', 'screens/ccm/ccm-053.png', 'screens/ccm/ccm-054.png',
         'screens/ccm/ccm-055.png', 'screens/ccm/ccm-056.png'])}
 
-<h3 id="s2-profile">2.5 Profile kolumn: które kanały dotyczą której pozycji</h3>
+<h3 id="s2-profile">2.6 Profile kolumn: które kanały dotyczą której pozycji</h3>
 <p>Profil określa zestaw kolumn monitorowanych dla danej pozycji, a tym samym liczbę możliwych
 kombinacji stanów.</p>
 <table class="ref">
@@ -2218,8 +2342,10 @@ bez paczki do Perun4V i bez pliku IVA FBA. PSE dostarcza ograniczenia alokacyjne
 zwrotny wynik walidacji ATC i finalne NTC. Przy decouplingu SDAC PSE dostarcza dodatkowo wyniki
 Shadow Auction. Iteracja ma jeden zestaw godzin, podany wprost w tabelach.</p>
 <h3 id="s4-pulpit">4.1 Pulpit IDCC(a)</h3>
+<p>Przypomnienie układu; znaczenie kolumn i ekrany pulpitu: rozdz.
+<a href="#s2-uklad">2.1</a>. Dalej fazy w kolejności obszarów na pulpicie, każda otwarta tabelą
+bramek czasowych.</p>
 {render_pulpit(PULPIT_A, universal=False, times=True)}
-{shots(PULPIT_A_SHOTS, CAPS_A)}
 {''.join(render_faza(f) for f in FAZY_A)}
 
 <h2 id="s5">5. Grupa II: IDCC(b)–(e), iteracje śróddzienne</h2>
@@ -2239,7 +2365,11 @@ czasowe A/B nie zmieniają kolejności czynności.</li>
 z Business Process Description.</li>
 </ul></div>
 <h3 id="s5-pulpit">5.1 Pulpit iteracji śróddziennej</h3>
-{shots(PULPIT_BE_SHOTS, CAPS_BE)}
+<p>Układ pulpitu w postaci uniwersalnej: rozdz. <a href="#s2-uklad-be">2.2</a>. Poniżej fazy
+w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowych dla trzech iteracji.</p>
+{shots(['screens/ccm/ccm-102.png', 'screens/ccm/ccm-059.png'], {
+    'screens/ccm/ccm-102.png': 'Wiersz paczki ZIP do Perun w trakcie walidacji IVA (status fioletowy)',
+    'screens/ccm/ccm-059.png': 'IDCC(d): obszar Individual Validation z potwierdzeniem zmiany statusu'})}
 {''.join(render_faza(f) for f in FAZY_BCD)}
 
 <h2 id="s6">6. Przebieg nominalny i scenariusze awaryjne B1–B4</h2>
