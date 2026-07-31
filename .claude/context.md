@@ -368,6 +368,33 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Zależność buildu: bez zmian (`markdown`, `openpyxl`, `pillow`, `python-docx`) — instrukcja PDF
   była czytana tylko na etapie analizy, generator jej nie otwiera.
 
+## v8 — kontrola wydruku: format A4 i skala 1:1 (31.07, jedenasta tura)
+- **Wydruk był globalnie pomniejszany o ~35%.** `kreator_idcf()` zdejmował klasy CSS **po**
+  wstawieniu figur, więc 8 ekranów Kreatora traciło klasę `shot`, a z nią `max-width:100%`
+  w druku. Najszerszy z nich (1897 px) rozpychał układ ponad szerokość strony, a Chrome
+  ratował się wpasowaniem całej strony (fit-to-width). Skutek: cały dokument, łącznie z tekstem,
+  drukował się w skali ~0,65, a trzy ekrany i tak wychodziły poza margines (str. 260–262).
+  Poprawka: klasy zdejmowane **przed** wstawieniem figur. Ekrany wracają do skali 1:1.
+- **Format A4** (`@page{size:A4;margin:13mm 11mm}`) zamiast domyślnego Letter, na którym
+  szersze tabele traciły margines. Sam A4 to 19 stron mniej niż Letter przy tej samej treści.
+- **Zabezpieczenie `main figure img{max-width:100%}`** dla ekranów spoza generatora.
+  PUŁAPKA: pierwsza wersja tej reguły brzmiała `main img{max-width:100%;height:auto}` i nadpisywała
+  wysokość kafelków (`img.tile` 19×19), przez co tabele stanów puchły o ponad 100 stron.
+  Reguła musi być ograniczona do figur i nie może ruszać `height`.
+- **Limit wysokości ekranu w druku** (`max-height:185mm`): 33 najwyższe zrzuty nie zajmują już
+  całej strony (najwyższy 788 → 525 pkt), reszta bez zmian. Stron z samym ekranem: 101 → 93.
+- `iconstrip()` przyjmuje wyłącznie wycinki mikro; szerszy wycinek (np. nagłówek tabeli pulpitu
+  993 px, ściskany wcześniej do 132 px komórki) idzie do zwykłej siatki ekranów. Etykieta paska
+  („rozmiar rzeczywisty") jest teraz prawdziwa.
+- Kontrola wydruku (PyMuPDF): 0 obrazów poza obszarem strony, mediana szerokości dużych zrzutów
+  505 pkt przy polu 533 pkt, 315 unikalnych plików obrazów w HTML = 315 obiektów w PDF,
+  0 utraconych komórek tabel / podpisów / pozycji list (porównanie tekstu HTML ↔ PDF).
+- Sprawdzone też narzędzia do DOCX: `soffice` w tym środowisku nie ma modułu Writer
+  (`libreoffice-core` bez `libreoffice-writer`), pandoc nie jest zainstalowany, więc eksport DOCX
+  v8 pozostaje niewykonany. Rolę wersji do recenzji pełni warstwa komentarzy w HTML.
+- Dokument bez zmian treściowych; PDF **441 stron A4** / 18,4 MB (poprzednio 323 strony Letter
+  w skali 0,65).
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

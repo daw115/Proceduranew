@@ -180,16 +180,26 @@ def ekrany(n):
 
 
 def iconstrip(files):
-    cells = []
+    """Pasek wycinków interfejsu w rozmiarze rzeczywistym.
+
+    Komórka paska ma stałą szerokość, więc trafia tu wyłącznie wycinek mikro; szerszy
+    wycinek (np. cały nagłówek tabeli pulpitu) zostałby ściśnięty do nieczytelnego paska,
+    dlatego idzie do zwykłej siatki ekranów pod paskiem.
+    """
+    cells, duze = [], []
     for f in files:
         if f not in BYFILE:
             continue
         m = BYFILE[f]
+        if not is_micro(m):
+            duze.append(f)
+            continue
         USED_SHOTS.add(f)
         cap = m.get('caption') or m.get('shows') or ''
         cells.append(f'<span class="icell" title="{esc(cap)}"><img src="{esc(f)}" alt="{esc(cap)}">'
                      f'<small>{esc(cap[:64])}</small></span>')
-    return f'<div class="iconstrip">{"".join(cells)}</div>' if cells else ''
+    pasek = f'<div class="iconstrip">{"".join(cells)}</div>' if cells else ''
+    return pasek + shots(duze)
 
 
 # ── stany kafelków (staticHints) ──────────────────────────────────────────
@@ -2380,9 +2390,11 @@ def kreator_idcf():
     t = re.sub(r'<h([234])([^>]*)>', lambda m: f'<h{int(m.group(1)) + 1}{m.group(2)}>', t)
     for st in ('h4', 'h3', 'h2'):
         t = t.replace(f'</{st}>', f'</h{int(st[1]) + 1}>')
+    # klasy źródłowego pliku zdejmujemy PRZED wstawieniem figur — inaczej ekrany traciłyby
+    # klasę „shot", a z nią skalowanie do szerokości strony w druku (wychodziły poza margines)
+    t = re.sub(r'class="[^"]*"', '', t)
     # ekrany procedury renderujemy jak wszystkie inne: podpis z manifestu, rozmiar naturalny
     t = re.sub(r'<img[^>]*src="([^"]+)"[^>]*>', lambda m: shot(m.group(1)) or '', t)
-    t = re.sub(r'class="[^"]*"', '', t)
     return t
 
 
@@ -2604,8 +2616,14 @@ details.gal>summary{cursor:pointer;padding:8px 12px;background:var(--bg2);border
   border-radius:7px;font-size:13.3px}
 /* ── stopka / druk ── */
 footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-size:12.3px;color:var(--ink2)}
+/* dokument drukowany jest w formacie A4 (domyślny Letter obcinał szersze tabele) */
+@page{size:A4;margin:13mm 11mm}
 @media print{
   nav.side{display:none}
+  /* zabezpieczenie na wypadek ekranu bez klasy „shot" (treść z plików zewnętrznych).
+     Reguła obejmuje wyłącznie obrazy w figurach: „main img" nadpisałoby wysokość kafelków
+     (img.tile 19×19) i rozdęło tabele stanów o ponad 100 stron. */
+  main figure img{max-width:100%}
   .layout{display:block}
   main{padding:0;max-width:none}
   /* w druku wszystko rozwinięte, ale z zachowaniem tytułów kart (kod + nazwa pliku) */
@@ -2629,7 +2647,8 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
   figure.shot,.cblock,.refbox{break-inside:avoid}
   /* w druku ekran skalujemy do szerokości strony, na ekranie zostaje rozmiar naturalny */
   figure.shot{width:auto;overflow:visible}
-  figure.shot img{max-width:100%;height:auto}
+  /* ekran nie zajmuje całej strony: 33 najwyższe zrzuty schodzą do 185 mm, reszta bez zmian */
+  figure.shot img{max-width:100%;max-height:185mm;height:auto;width:auto}
   tr{break-inside:auto}       /* wiersze czynności z powielonym ekranem bywają dłuższe niż strona */
   #cmt-toolbar,#cmt-panel,.cmt-pin{display:none!important}
 }
