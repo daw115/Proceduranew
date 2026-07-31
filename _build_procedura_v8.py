@@ -1295,7 +1295,7 @@ def render_faza(f):
         for fb in f['fallbacki']:
             kod = f'<div class="fkod">{esc(fb["kod"])}</div>' if fb.get('kod') else ''
             ref = f' <a class="mini lnk" href="{fb["ref"]}">więcej ▸</a>' if fb.get('ref') else ''
-            rows.append(f'<tr><td class="cid">{esc(fb["id"])}</td>'
+            rows.append(f'<tr id="fb-{esc(fb["id"])}"><td class="cid">{esc(fb["id"])}</td>'
                         f'<td class="ctit"><strong>{esc(fb["tytul"])}</strong>'
                         f'<div class="warun">{esc(fb["warunek"])}</div>{kod}</td>'
                         f'<td class="cdesc">{fb["dzialanie"]}{ref}'
@@ -1870,11 +1870,26 @@ HAPPY_SHOTS = {
         'screens/ccm/ccm-024.png': 'Dymek: dostarczona wersja nie jest wyższa od zapisanej',
         'screens/ccm/ccm-045.png': 'Dymek: oczekiwanie na potwierdzenie ACK'}),
 }
-# każda sekcja rozdz. 6 dostaje najpierw stan pulpitu, potem ekrany z CCM
+# każda sekcja dostaje najpierw stan pulpitu, potem ekrany z CCM
 FRAG_HAPPY = add_section_shots(FRAG_HAPPY, {
     k: (pulpit_event(*EVENT_PULPIT[k]) if k in EVENT_PULPIT else '')
        + (shots(*HAPPY_SHOTS[k]) if k in HAPPY_SHOTS else '')
     for k in dict.fromkeys(list(EVENT_PULPIT) + list(HAPPY_SHOTS))})
+
+# podział fragmentu: przebieg poprawny idzie do części „Przebieg normalny",
+# tryby zastępcze i scenariusze awaryjne do części „Procedury awaryjne"
+_cut = FRAG_HAPPY.find('<h4 id="hd-iva-backup"')
+assert _cut > 0, 'nie znaleziono granicy przebieg/awarie we fragmencie happyday'
+FRAG_NOMINAL, FRAG_AWARIE = FRAG_HAPPY[:_cut], FRAG_HAPPY[_cut:]
+
+
+def strip_head(frag):
+    """Zdejmij pierwszy nagłówek fragmentu; jego id przejmuje nagłówek rozdziału."""
+    return re.sub(r'^\s*<h[1-6][^>]*>.*?</h[1-6]>\s*', '', frag, count=1, flags=re.S)
+
+
+FRAG_WALID = strip_head(FRAG_WALID)     # tytuł przechodzi na <h2 id="walidacja">
+FRAG_MASKI = strip_head(FRAG_MASKI)     # tytuł przechodzi na <h2 id="maski">
 
 # Rozdz. 11: maski i timestampy Perun czyta się z ekranu, nie z samej tabeli.
 FRAG_MASKI = add_section_shots(FRAG_MASKI, {
@@ -2028,6 +2043,17 @@ figure.shot.ref figcaption{font-size:10.8px;padding:4px 7px}
 .cact h3{margin-top:14px}
 ol.steps{padding-left:22px}
 ol.steps li{margin:6px 0}
+/* ── separator części dokumentu ── */
+.part{margin:52px 0 26px;padding:16px 20px;border-radius:10px;background:var(--accent);
+  color:#fff;font-size:21px;font-weight:600;letter-spacing:.01em}
+.part span{display:block;font-size:11.6px;letter-spacing:.22em;text-transform:uppercase;
+  opacity:.78;margin-bottom:3px;font-weight:600}
+nav.side a.pt{margin-top:14px;font-size:10.8px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);font-weight:700;border-bottom:1px solid var(--line2);padding-bottom:5px}
+/* ── skorowidz awaryjny ── */
+table.skorowidz td:first-child{width:38%}
+table.skorowidz td.flow{width:22%}
+table.skorowidz .who{font-size:11.4px;color:var(--ink2);margin-top:2px}
 /* ── stan pulpitu per zdarzenie ── */
 .evp{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;
   padding:12px 15px 14px;margin:16px 0;background:var(--bg2)}
@@ -2079,6 +2105,10 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
   table.ref,main table:not([class]),table.states{font-size:9.4px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   h2{break-after:avoid}
+  /* część zaczyna nową stronę; bez wypełnienia, żeby nie zalewać wydruku tuszem */
+  .part{break-before:page;background:#fff;color:var(--ink);border-top:3px solid var(--ink);
+    border-radius:0;padding:10px 0 6px;font-size:18px}
+  .part span{opacity:1;color:var(--ink2)}
   figure.shot,.cblock,.refbox{break-inside:avoid}
   tr{break-inside:auto}       /* wiersze czynności z powielonym ekranem bywają dłuższe niż strona */
   #cmt-toolbar,#cmt-panel,.cmt-pin{display:none!important}
@@ -2111,48 +2141,80 @@ CAPS_BE = {
 # 9. SKŁADANIE DOKUMENTU
 # ══════════════════════════════════════════════════════════════════════════
 NAV = [
-    ('1. Wprowadzenie i zakres', '#s1', []),
-    ('2. Uniwersalny pulpit FIDx', '#s2', [
-        ('2.1 Pulpit IDCC(a)', '#s2-uklad'), ('2.2 Pulpit IDCC(b)–(e)', '#s2-uklad-be'),
-        ('2.3 Podstawienie iteracji', '#s2-podst'), ('2.4 Bramki TET/CET', '#s2-czasy'),
-        ('2.5 Legenda kafelków', '#s2-legenda'), ('2.6 Profile kolumn', '#s2-profile')]),
-    ('3. Obsługa CCM — czynności ręczne', '#s3', [(a['tytul'].split('—')[0].strip(), '#' + a['id'])
-                                                  for a in CCM_ACTIONS]),
-    ('4. Grupa I — IDCC(a)', '#s4', [('Pulpit IDCC(a)', '#s4-pulpit')] +
+    ('part', 'Wprowadzenie do procesu', '#cz1'),
+    ('ch', 'Proces IDCC: cel, zakres i podział na grupy', '#s1', []),
+    ('ch', 'Kontekst procesu (BPD)', '#bpd', [
+        ('Skróty i zakres PSE', '#proc-pse'), ('IDCC(a): kroki BPD', '#proc-a'),
+        ('IDCC(b)–(d): kroki BPD', '#proc-bcd')]),
+
+    ('part', 'Definicje', '#cz2'),
+    ('ch', 'Pulpit dyspozytorski: układ i język', '#s2', [
+        ('Układ pulpitu IDCC(a)', '#s2-uklad'), ('Układ pulpitu IDCC(b)–(e)', '#s2-uklad-be'),
+        ('Podstawienie iteracji', '#s2-podst'), ('Profile kolumn', '#s2-profile')]),
+    ('ch', 'Legenda kafelków', '#s2-legenda', []),
+    ('ch', 'Bramki czasowe TET/CET i harmonogram', '#s2-czasy', [
+        ('Harmonogram HLBP', '#harmonogram'), ('Tabela zbiorcza v4.1', '#hlbp-zbiorcza')]),
+    ('ch', 'Identyfikatory: maski, numery, ścieżki', '#maski', [
+        ('Maski pliku IVA', '#maski-iva'), ('Numery Message Viewer', '#maski-mv'),
+        ('Timestampy Perun4V', '#maski-perun'), ('Ścieżki MinIO', '#maski-minio')]),
+
+    ('part', 'Przebieg normalny', '#cz3'),
+    ('ch', 'Przebieg nominalny iteracji', '#s6', [
+        ('Sześć kroków iteracji', '#hd-6krokow'), ('IDCC(a): monitoring FID1-928', '#hd-a')]),
+    ('ch', 'Obsługa CCM: czynności ręczne', '#s3', [(a['tytul'].split('—')[0].strip(), '#' + a['id'])
+                                                    for a in CCM_ACTIONS]),
+    ('ch', 'Grupa I: IDCC(a)', '#s4', [('Pulpit IDCC(a)', '#s4-pulpit')] +
      [(f['nazwa'].split('—')[0].strip(), '#' + f['id']) for f in FAZY_A]),
-    ('5. Grupa II — IDCC(b)–(e)', '#s5', [('Pulpit iteracji śróddziennej', '#s5-pulpit')] +
+    ('ch', 'Grupa II: IDCC(b)–(e)', '#s5', [('Pulpit iteracji śróddziennej', '#s5-pulpit')] +
      [(f['nazwa'].split('—')[0].strip(), '#' + f['id']) for f in FAZY_BCD]),
-    ('6. Przebieg nominalny i scenariusze B1–B4', '#s6', [
-        ('Sześć kroków iteracji', '#hd-6krokow'), ('IVA BACKUP — zasady', '#hd-iva-backup'),
-        ('ERR-I', '#hd-erri'), ('Process failed', '#hd-pf'),
-        ('B1 — brak transferu sFTP', '#B1'), ('B2 — za mały plik', '#B2'),
-        ('B3 — czarny agregat', '#B3'), ('B4 — ręczny upload IVA', '#B4')]),
-    ('7. Katalog stanów kafelków', '#stany', []),
-    ('8. Kody ACK i komunikaty błędów', '#ack', []),
-    ('9. Ryzyka procesu IDCC', '#ryzyka', [
-        ('9.1 Skorowidz U01–U23', '#ukody'), ('9.2 Karty ryzyk R01–R29', '#rkarty')]),
-    ('10. Narzędzia i kanały', '#narzedzia', [('Kontakty operacyjne', '#kontakty')]),
-    ('11. Dane referencyjne', '#refer', [
-        ('Maski plików i ścieżki', '#maski'), ('Buckety MinIO', '#buckety'),
-        ('Harmonogram HLBP', '#harmonogram'), ('Procedury P01–P06', '#procedury'),
-        ('Mapa relacji', '#mapa'), ('Kwestie otwarte', '#todo')]),
-    ('12. Kontekst procesu (BPD)', '#bpd', [
-        ('Skróty i zakres PSE', '#proc-pse'), ('IDCC(a) — kroki BPD', '#proc-a'),
-        ('IDCC(b)–(d) — kroki BPD', '#proc-bcd'), ('Walidacja domeny FBA (DA/LTA)', '#walidacja')]),
-    ('13. Szablony maili Core ID', '#maile', []),
-    ('14. Checklisty dyżuru i stickery', '#check', [
-        ('14.1 Checklisty kontrolne', '#check-listy'), ('14.2 Stickery', '#stickery')]),
+    ('ch', 'Walidacja domeny FBA (DA/LTA)', '#walidacja', [
+        ('Tryb normalny (NOR)', '#wal-nor'), ('Tryb backup (BUP)', '#wal-bup'),
+        ('Typowe błędy i reakcje', '#wal-bledy')]),
+
+    ('part', 'Ryzyka', '#cz4'),
+    ('ch', 'Ryzyka procesu IDCC', '#ryzyka', [
+        ('Skorowidz U01–U23', '#ukody'), ('Karty ryzyk R01–R29', '#rkarty')]),
+    ('ch', 'Kody ACK i komunikaty błędów', '#ack', []),
+
+    ('part', 'Procedury awaryjne', '#cz5'),
+    ('ch', 'Skorowidz awaryjny: objaw → procedura', '#skorowidz', []),
+    ('ch', 'Tryby zastępcze i scenariusze awaryjne', '#awarie', [
+        ('IVA BACKUP: zasady', '#hd-iva-backup'), ('ERR-I', '#hd-erri'),
+        ('Process failed', '#hd-pf'), ('B1: brak transferu sFTP', '#B1'),
+        ('B2: za mały plik', '#B2'), ('B3: czarny agregat', '#B3'),
+        ('B4: ręczny upload IVA', '#B4')]),
+    ('ch', 'Katalog stanów kafelków', '#stany', []),
+    ('ch', 'Procedury P01–P06 i narzędziowe', '#procedury', []),
+
+    ('part', 'Materiały dyżurowe', '#cz6'),
+    ('ch', 'Narzędzia, kanały i kontakty', '#narzedzia', [('Kontakty operacyjne', '#kontakty')]),
+    ('ch', 'Dane referencyjne', '#refer', [
+        ('Buckety MinIO', '#buckety'), ('Mapa relacji', '#mapa'), ('Kwestie otwarte', '#todo')]),
+    ('ch', 'Szablony maili Core ID', '#maile', []),
+    ('ch', 'Checklisty dyżuru i stickery', '#check', [
+        ('Checklisty kontrolne', '#check-listy'), ('Stickery', '#stickery')]),
 ]
+
+RZYM = ['I', 'II', 'III', 'IV', 'V', 'VI']
 
 
 def render_nav():
+    """Spis treści: separatory części + rozdziały z numerami policzonymi przy budowie."""
     out = ['<div class="brand">PROCEDURA IDCC — TSO / PSE</div>',
            f'<div class="ver">{DOCVER} · {DOCDATE}</div>',
            '<a href="#top">▲ Początek dokumentu</a><hr>']
-    for lab, href, subs in NAV:
-        out.append(f'<a href="{href}"><strong>{esc(lab)}</strong></a>')
+    czesc = 0
+    for wpis in NAV:
+        if wpis[0] == 'part':
+            czesc += 1
+            out.append(f'<a class="pt" href="{wpis[2]}">CZĘŚĆ {RZYM[czesc - 1]} · {esc(wpis[1])}</a>')
+            continue
+        _, lab, href, subs = wpis
+        n = NUMS.get(href.lstrip('#'))
+        out.append(f'<a href="{href}"><strong>{esc((n + ". " if n else "") + lab)}</strong></a>')
         for sl, sh in subs:
-            out.append(f'<a class="l2" href="{sh}">{esc(sl)}</a>')
+            sn = NUMS.get(sh.lstrip('#'))
+            out.append(f'<a class="l2" href="{sh}">{esc((sn + " " if sn else "") + sl)}</a>')
     return '\n'.join(out)
 
 
@@ -2262,6 +2324,27 @@ STICKER_STEPS = [
 ]
 
 
+def render_skorowidz():
+    """Skorowidz awaryjny: objaw na pulpicie → fallback przy fazie.
+
+    Fallbacki zostają przy swoich fazach (kontekst iteracji), a ta tabela jest wejściem
+    po objawie: dyspozytor czyta warunek i skacze do właściwego wiersza.
+    """
+    rows = []
+    for grupa, fazy, gid in (('Grupa I: IDCC(a)', FAZY_A, 's4'), ('Grupa II: IDCC(b)–(e)', FAZY_BCD, 's5')):
+        for f in fazy:
+            for fb in f.get('fallbacki', []):
+                kod = f' <span class="code">{esc(fb["kod"])}</span>' if fb.get('kod') else ''
+                rows.append(
+                    f'<tr><td>{esc(fb["warunek"])}</td>'
+                    f'<td class="flow"><a href="#{f["id"]}">{esc(f["nazwa"].split("—")[0].strip())}</a>'
+                    f'<div class="who">{esc(grupa)}</div></td>'
+                    f'<td><a href="#fb-{esc(fb["id"])}">{esc(fb["tytul"])}</a>{kod}</td></tr>')
+    return ('<table class="ref skorowidz"><thead><tr><th>Objaw / warunek</th><th>Faza</th>'
+            '<th>Procedura fallbackowa</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+
+
 def render_checklisty():
     out = []
     for title, items in CHECKLISTY:
@@ -2283,12 +2366,13 @@ BODY = f"""
 <a id="top"></a>
 <h1>Procedura operacyjna procesu IDCC dla dyspozytora PSE (TSO)</h1>
 <p class="lead">Instrukcja obsługi procesu Intraday Capacity Calculation (IDCC) w regionie Core.
-Zakres: czynności <strong>automatyczne</strong>, <strong>dyspozytorskie</strong> i
-<strong>fallbackowe</strong>, prowadzone na <strong>jednym uniwersalnym pulpicie FIDx</strong>
-w aplikacji CCM. Wersja {DOCVER}, {DOCDATE}.</p>
+Dokument prowadzi od zrozumienia procesu i jego pojęć, przez przebieg normalny dyżuru,
+po ryzyka i procedury awaryjne. Wersja {DOCVER}, {DOCDATE}.</p>
 
-<h2 id="s1">1. Wprowadzenie i zakres</h2>
-<h3>1.1 Cel dokumentu</h3>
+<div class="part" id="cz1"><span>Część I</span>Wprowadzenie do procesu</div>
+
+<h2 id="s1">§ Proces IDCC: cel, zakres i podział na grupy</h2>
+<h3>§ Cel dokumentu</h3>
 <p>Dokument opisuje przebieg procesu IDCC z perspektywy PSE jako TSO regionu Core. Obejmuje
 cztery etapy: dane wejściowe dostarczane przez PSE, walidację indywidualną domeny Flow-Based,
 walidację domeny ATC oraz publikację ograniczeń alokacyjnych i finalnych zdolności NTC.</p>
@@ -2301,7 +2385,7 @@ pulpitu kontrola jest zaliczona.</li>
 gdy automat nie dostarczy pliku.</li>
 </ul>
 
-<h3>1.2 Zakres iteracji i podział na grupy</h3>
+<h3>§ Zakres iteracji i podział na grupy</h3>
 <p>Dokument dzieli proces na <strong>dwie grupy o odrębnych procedurach</strong>. Grupę I stanowi
 iteracja dzienna IDCC(a), grupę II cztery iteracje śróddzienne o wspólnym przebiegu.</p>
 <table class="ref">
@@ -2341,7 +2425,7 @@ Godziny podano przy każdej fazie w rozbiciu na iteracje, a komplet bramek zebra
     'screens/nor/image5.png': 'Przepływ danych między systemami: Connector 2.0, Perun4V, MinIO, sFTP',
     'screens/nor/image1.png': 'Mapa etapów procesu FBA z zaznaczonym krokiem walidacji domeny'})}
 
-<h3>1.3 Rola i odpowiedzialność dyspozytora</h3>
+<h3>§ Rola i odpowiedzialność dyspozytora</h3>
 <ul>
 <li>Proces jest w przeważającej części <strong>automatyczny</strong>. Dyspozytor
 <strong>monitoruje</strong> kafelki na pulpicie CCM i <strong>reaguje</strong>, gdy automat
@@ -2355,7 +2439,7 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 <li>⚠ <strong>Każde ryzyko zgłoś do: CIZ, WPO, PSE-I (PSE Innowacje).</strong></li>
 </ul>
 
-<h3>1.4 Źródła</h3>
+<h3>§ Źródła</h3>
 <ul class="src">
 <li>CCM, Instrukcja Użytkownika Dyspozytora v2.6 (ekrany pulpitu)</li>
 <li>HLBP draft timings CCCt 4.2 v1 + Procedura skrócona IDCC_bcd v4.1 (bramki czasowe)</li>
@@ -2365,8 +2449,18 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 <li>AC manuall ZP · IDCF_InstrUżytk_v5 (Kreator) · pełna baza ryzyk IDCC R01–R29</li>
 </ul>
 
-<h2 id="s2">2. Uniwersalny pulpit FIDx</h2>
-<h3 id="s2-uklad">2.1 Układ pulpitu IDCC(a)</h3>
+<h2 id="bpd">§ Kontekst procesu: Business Process Description</h2>
+<p class="lead">Wyciąg z opisu procesu Core IDCC ograniczony do kroków istotnych dla PSE.
+Rozdział wyjaśnia, <em>dlaczego</em> poszczególne pliki powstają. Czynności operacyjne
+opisano w rozdziale <a href="#s4">4</a> dla IDCC(a) i <a href="#s5">5</a> dla IDCC(b)–(e).</p>
+{FRAG_GLOS}
+{FRAG_A}
+{FRAG_BCD}
+
+<div class="part" id="cz2"><span>Część II</span>Definicje</div>
+
+<h2 id="s2">§ Pulpit dyspozytorski: układ i język</h2>
+<h3 id="s2-uklad">§ Układ pulpitu IDCC(a)</h3>
 <p>Pulpit dyspozytorski przedstawia proces jako listę <strong>przepływów</strong> pogrupowanych
 w <strong>obszary</strong>. Każdy wiersz to jeden plik lub agregat. Kolumny po prawej stronie to
 <strong>kanały</strong>, w których dokument jest śledzony.</p>
@@ -2375,7 +2469,7 @@ IVA FBA, z jednym zestawem godzin podanym wprost. Ekrany pulpitu i procedura tej
 <a href="#s4">4</a>.</p>
 {render_pulpit(PULPIT_A, universal=False, times=True)}
 
-<h3 id="s2-uklad-be">2.2 Układ pulpitu IDCC(b)–(e)</h3>
+<h3 id="s2-uklad-be">§ Układ pulpitu IDCC(b)–(e)</h3>
 <p>Iteracje śróddzienne mają jeden wspólny układ, obszerniejszy o walidację domeny FBA i paczki
 do Perun4V. Poniżej pełny układ w postaci uniwersalnej; podstaw <code>x</code> zgodnie z rozdz.
 <a href="#s2-podst">2.3</a>. Procedura tej grupy: rozdz. <a href="#s5">5</a>.</p>
@@ -2409,7 +2503,7 @@ lub <code>cca/</code>).</td><td>Connector 2.0 nie skopiował pliku; brak dostęp
 <td>Awaria sFTP; paczka niekompletna; brak wersji w ZP.</td></tr>
 </tbody></table>
 
-<h3 id="s2-podst">2.3 Podstawienie iteracji: jak czytać kod FIDx</h3>
+<h3 id="s2-podst">§ Podstawienie iteracji: jak czytać kod FIDx</h3>
 <p>Kod uniwersalny zamienia się na kod rzeczywisty przez podstawienie prefiksu:</p>
 <table class="ref">
 <thead><tr><th>Iteracja</th><th>Podstawienie <code>FIDx-</code></th><th>Podstawienie <code>IDx</code></th>
@@ -2429,32 +2523,7 @@ lub <code>cca/</code>).</td><td>Connector 2.0 nie skopiował pliku; brak dostęp
 <code>XID3C_RA</code> (IDCC(c)) i <code>XID3_RA</code> (IDCC(d)). W dokumencie zapisywany
 jest uniwersalnie jako <code>XIDx_RA</code>.</p>
 
-<h3 id="s2-czasy">2.4 Bramki czasowe TET/CET dla wszystkich pozycji pulpitu</h3>
-<p>Jedna macierz zastępuje trzy osobne pulpity. Wartości w formacie <code>TET / CET</code>.</p>
-{render_times_matrix()}
-<div class="callout"><strong>Wartości operacyjne (Procedura skrócona v4.1).</strong>
-Stosuj je przy rozbieżności z draftem HLBP:
-<ul>
-<li>Paczka FBA+ATC: <strong>20:32 / 21:09</strong> (b), <strong>02:57 / 03:27</strong> (c),
-<strong>08:28 / 09:02</strong> (d).</li>
-<li>IVA FBA: <strong>21:33 / 22:11</strong> (b), <strong>04:04 / 04:36</strong> (c),
-<strong>09:34 / 10:09</strong> (d).</li>
-<li>Deadline XBID: <strong>21:45</strong> (b), <strong>04:30</strong> (c),
-<strong>09:45</strong> (d), <strong>15:00 (maks. 17:20)</strong> (a).</li>
-<li>IVA BACKUP v1 / v2+: ~20:25 / ~20:45 (b), ~03:00 / ~03:30 (c), ~09:00 / ~09:30 (d).</li>
-<li><strong>Okno walidacji: 40 min, zawsze co najmniej 25 min.</strong></li>
-</ul></div>
-
-<h3 id="s2-legenda">2.5 Legenda kafelków</h3>
-{render_legend()}
-{shots(['screens/ccm/ccm-017.png'])}
-<h4>Przykłady odczytu wierszy pulpitu</h4>
-<p>Rzeczywiste wiersze pulpitu w różnych stanach, do porównania podczas dyżuru. Pełne zestawy
-kombinacji dla każdej pozycji zebrano w <a href="#stany">katalogu stanów</a>.</p>
-{shots(['screens/ccm/ccm-052.png', 'screens/ccm/ccm-053.png', 'screens/ccm/ccm-054.png',
-        'screens/ccm/ccm-055.png', 'screens/ccm/ccm-056.png'])}
-
-<h3 id="s2-profile">2.6 Profile kolumn: które kanały dotyczą której pozycji</h3>
+<h3 id="s2-profile">§ Profile kolumn: które kanały dotyczą której pozycji</h3>
 <p>Profil określa zestaw kolumn monitorowanych dla danej pozycji, a tym samym liczbę możliwych
 kombinacji stanów.</p>
 <table class="ref">
@@ -2474,24 +2543,61 @@ kombinacji stanów.</p>
 <details class="gal"><summary>Pełne macierze stanów wg profili (3COL, 2CCT, 2MS, MIN, SFTP)</summary>
 {PROFILE_HTML}</details>
 
-<h2 id="s3">3. Obsługa CCM: czynności ręczne krok po kroku</h2>
+<h2 id="s2-legenda">§ Legenda kafelków</h2>
+{render_legend()}
+{shots(['screens/ccm/ccm-017.png'])}
+<h4>Przykłady odczytu wierszy pulpitu</h4>
+<p>Rzeczywiste wiersze pulpitu w różnych stanach, do porównania podczas dyżuru. Pełne zestawy
+kombinacji dla każdej pozycji zebrano w <a href="#stany">katalogu stanów</a>.</p>
+{shots(['screens/ccm/ccm-052.png', 'screens/ccm/ccm-053.png', 'screens/ccm/ccm-054.png',
+        'screens/ccm/ccm-055.png', 'screens/ccm/ccm-056.png'])}
+
+<h2 id="s2-czasy">§ Bramki czasowe TET/CET i harmonogram HLBP</h2>
+<p>Jedna macierz zastępuje trzy osobne pulpity. Wartości w formacie <code>TET / CET</code>.</p>
+{render_times_matrix()}
+<div class="callout"><strong>Wartości operacyjne (Procedura skrócona v4.1).</strong>
+Stosuj je przy rozbieżności z draftem HLBP:
+<ul>
+<li>Paczka FBA+ATC: <strong>20:32 / 21:09</strong> (b), <strong>02:57 / 03:27</strong> (c),
+<strong>08:28 / 09:02</strong> (d).</li>
+<li>IVA FBA: <strong>21:33 / 22:11</strong> (b), <strong>04:04 / 04:36</strong> (c),
+<strong>09:34 / 10:09</strong> (d).</li>
+<li>Deadline XBID: <strong>21:45</strong> (b), <strong>04:30</strong> (c),
+<strong>09:45</strong> (d), <strong>15:00 (maks. 17:20)</strong> (a).</li>
+<li>IVA BACKUP v1 / v2+: ~20:25 / ~20:45 (b), ~03:00 / ~03:30 (c), ~09:00 / ~09:30 (d).</li>
+<li><strong>Okno walidacji: 40 min, zawsze co najmniej 25 min.</strong></li>
+</ul></div>
+
+{FRAG_HARM}
+
+<h2 id="maski">§ Identyfikatory: maski plików, numery komunikatów i ścieżki</h2>
+<p class="lead">Dane referencyjne do ręcznej obsługi plików (źródło: QuickRef, Procedura skrócona
+v4.1, HLBP CCCt 4.2).</p>
+{FRAG_MASKI}
+
+<div class="part" id="cz3"><span>Część III</span>Przebieg normalny</div>
+
+<h2 id="s6">§ Przebieg nominalny iteracji</h2>
+{FRAG_NOMINAL}
+
+<h2 id="s3">§ Obsługa CCM: czynności ręczne krok po kroku</h2>
 <p class="lead">Katalog operacji wykonywanych przez dyspozytora na pulpicie. Do tych czynności
 odwołują się fallbacki opisane w rozdziale <a href="#s4">4</a> (IDCC(a)) i <a href="#s5">5</a> (IDCC(b)–(e)).</p>
 {render_ccm_actions()}
 
-<h2 id="s4">4. Grupa I: IDCC(a), iteracja dzienna</h2>
+<h2 id="s4">§ Grupa I: IDCC(a), iteracja dzienna</h2>
 <p class="lead">IDCC(a) prowadzi się według odrębnej procedury, na własnym, krótkim pulpicie:
 bez paczki do Perun4V i bez pliku IVA FBA. PSE dostarcza ograniczenia alokacyjne, monitoruje
 zwrotny wynik walidacji ATC i finalne NTC. Przy decouplingu SDAC PSE dostarcza dodatkowo wyniki
 Shadow Auction. Iteracja ma jeden zestaw godzin, podany wprost w tabelach.</p>
-<h3 id="s4-pulpit">4.1 Pulpit IDCC(a)</h3>
+<h3 id="s4-pulpit">§ Pulpit IDCC(a)</h3>
 <p>Przypomnienie układu; znaczenie kolumn: rozdz. <a href="#s2-uklad">2.1</a>. Dalej fazy
 w kolejności obszarów na pulpicie, każda otwarta tabelą bramek czasowych.</p>
 {render_pulpit(PULPIT_A, universal=False, times=True)}
 {shots(PULPIT_A_SHOTS, CAPS_A)}
 {''.join(render_faza(f) for f in FAZY_A)}
 
-<h2 id="s5">5. Grupa II: IDCC(b)–(e), iteracje śróddzienne</h2>
+<h2 id="s5">§ Grupa II: IDCC(b)–(e), iteracje śróddzienne</h2>
 <p class="lead">Cztery iteracje śróddzienne mają <strong>identyczną procedurę</strong> i identyczne
 zestawy stanów kafelków, dlatego opisano je jednym wzorcem na uniwersalnym pulpicie FIDx.
 Każda faza zawiera czynności automatyczne (A), dyspozytorskie (D) i fallbackowe (F), a kolejność
@@ -2507,16 +2613,65 @@ czasowe A/B nie zmieniają kolejności czynności.</li>
 <li>Kody <code>ID2_x / ID3C_x / ID3_x</code> przy fallbackach to numery scenariuszy
 z Business Process Description.</li>
 </ul></div>
-<h3 id="s5-pulpit">5.1 Pulpit iteracji śróddziennej</h3>
+<h3 id="s5-pulpit">§ Pulpit iteracji śróddziennej</h3>
 <p>Układ pulpitu w postaci uniwersalnej: rozdz. <a href="#s2-uklad-be">2.2</a>. Poniżej fazy
 w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowych dla trzech iteracji.</p>
 {shots(PULPIT_BE_SHOTS, CAPS_BE)}
 {''.join(render_faza(f) for f in FAZY_BCD)}
 
-<h2 id="s6">6. Przebieg nominalny i scenariusze awaryjne B1–B4</h2>
-{FRAG_HAPPY}
+<h2 id="walidacja">§ Walidacja domeny FBA (DA/LTA): przebieg operacyjny</h2>
+{FRAG_WALID}
+{gallery('Ekrany procedury NOR_03 (przebieg nominalny walidacji domeny FBA)', 'screens/nor/',
+         'Materiał z FBA_TSO_NOR_03 v0.21: schematy decyzyjne, przepływ danych CN2/Perun/MinIO/sFTP '
+         'oraz ekrany narzędzi na kolejnych krokach walidacji.')}
+{gallery('Ekrany procedury BUP_03 (przebieg awaryjny walidacji domeny FBA)', 'screens/bup/',
+         'Materiał z FBA_TSO_BUP_03 v0.32: scenariusze awaryjne F109→F308, w tym brak plików, awarie '
+         'Connectora, ręczne uzupełnianie paczek i wysyłki backupowe.')}
 
-<h2 id="stany">7. Katalog stanów kafelków (uniwersalny, per kod FIDx)</h2>
+<div class="part" id="cz4"><span>Część IV</span>Ryzyka</div>
+
+<h2 id="ryzyka">§ Ryzyka procesu IDCC</h2>
+<h3 id="ukody">§ Ryzyka uniwersalne U01–U23: skorowidz</h3>
+<p class="lead">Kody U<i>xx</i> to uniwersalne nazwy ryzyk używane w całym dokumencie: przy stanach
+kafelków (rozdz. <a href="#stany">7</a>), przy narzędziach (rozdz. <a href="#narzedzia">10</a>)
+i w <a href="#mapa">mapie relacji</a>. Każdy wpis wskazuje odpowiadającą kartę ryzyka
+R<i>xx</i> oraz scenariusz w dokumentach walidacyjnych NOR/BUP.</p>
+{UKODY_HTML}
+<h3 id="rkarty">§ Pełne karty ryzyk R01–R29</h3>
+<p class="lead">Każda karta zawiera opis wpływu na proces IDCC, procedurę szczegółową, skrót
+strzałkami oraz powiązania z innymi ryzykami i procedurami.</p>
+{RISKS_HTML}
+
+<h2 id="ack">§ Kody ACK i komunikaty błędów</h2>
+{ACK_HTML}
+<h3>Błędy nazwy pliku przy wysyłce ręcznej</h3>
+<table class="ref">
+<thead><tr><th>Kod</th><th>Komunikat</th><th>Działanie</th></tr></thead>
+<tbody>
+<tr><td>39</td><td>Nieprawidłowa nazwa pliku: niezgodny kod FID</td>
+<td>Sprawdź, czy nazwa zawiera właściwy kod iteracji (np. <code>FID2-657</code>, nie <code>FID3-657</code>).</td></tr>
+<tr><td>40</td><td>Nieprawidłowa nazwa pliku: niezgodna data</td>
+<td>Sprawdź datę w nazwie pliku (<code>rrrrmmdd</code>). Data musi odpowiadać wybranej dobie handlowej.</td></tr>
+<tr><td>40</td><td>Backup version lower (IVA BACKUP)</td>
+<td>Nie wysyłaj backupu z wersją niższą lub równą wersji IVA z Perun4V. Poczekaj na wyższą wersję z CCA.</td></tr>
+</tbody></table>
+{shots(['screens/ccm/ccm-123.png', 'screens/ccm/ccm-124.png', 'screens/ccm/ccm-149.png'])}
+
+
+<div class="part" id="cz5"><span>Część V</span>Procedury awaryjne</div>
+
+<h2 id="skorowidz">§ Skorowidz awaryjny: objaw → procedura</h2>
+<p class="lead">Wejście po objawie. Znajdź warunek, który widzisz na pulpicie, i przejdź do
+procedury fallbackowej. Pełne opisy pozostają przy fazach, w rozdziałach
+<a href="#s4">4</a> i <a href="#s5">5</a>, żeby nie tracić kontekstu iteracji.</p>
+{render_skorowidz()}
+
+<h2 id="awarie">§ Tryby zastępcze i scenariusze awaryjne</h2>
+<p class="lead">IVA BACKUP, ERR-I, Process failed i scenariusze B1–B4. Każdy scenariusz otwiera
+wycinek pulpitu ze stanami, które realnie występują w katalogu.</p>
+{FRAG_AWARIE}
+
+<h2 id="stany">§ Katalog stanów kafelków (uniwersalny, per kod FIDx)</h2>
 <p class="lead">Dla każdej pozycji pulpitu podano komplet możliwych kombinacji kafelków, opis
 sytuacji i procedurę awaryjną. Zestawy stanów są <strong>identyczne dla wszystkich iteracji</strong>
 IDCC(b)/(c)/(d), dlatego katalog prowadzony jest na kodach uniwersalnych. Kliknij pozycję,
@@ -2532,78 +2687,38 @@ Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:<
          'sfotografowane na pulpicie dla pozycji GLSK.')}
 {render_state_cards()}
 
-<h2 id="ack">8. Kody ACK i komunikaty błędów</h2>
-{ACK_HTML}
-<h3>Błędy nazwy pliku przy wysyłce ręcznej</h3>
-<table class="ref">
-<thead><tr><th>Kod</th><th>Komunikat</th><th>Działanie</th></tr></thead>
-<tbody>
-<tr><td>39</td><td>Nieprawidłowa nazwa pliku: niezgodny kod FID</td>
-<td>Sprawdź, czy nazwa zawiera właściwy kod iteracji (np. <code>FID2-657</code>, nie <code>FID3-657</code>).</td></tr>
-<tr><td>40</td><td>Nieprawidłowa nazwa pliku: niezgodna data</td>
-<td>Sprawdź datę w nazwie pliku (<code>rrrrmmdd</code>). Data musi odpowiadać wybranej dobie handlowej.</td></tr>
-<tr><td>40</td><td>Backup version lower (IVA BACKUP)</td>
-<td>Nie wysyłaj backupu z wersją niższą lub równą wersji IVA z Perun4V. Poczekaj na wyższą wersję z CCA.</td></tr>
-</tbody></table>
-{shots(['screens/ccm/ccm-123.png', 'screens/ccm/ccm-124.png', 'screens/ccm/ccm-149.png'])}
+<h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
+{PROC_HTML}
 
-<h2 id="ryzyka">9. Ryzyka procesu IDCC</h2>
-<h3 id="ukody">9.1 Ryzyka uniwersalne U01–U23: skorowidz</h3>
-<p class="lead">Kody U<i>xx</i> to uniwersalne nazwy ryzyk używane w całym dokumencie: przy stanach
-kafelków (rozdz. <a href="#stany">7</a>), przy narzędziach (rozdz. <a href="#narzedzia">10</a>)
-i w mapie relacji (<a href="#mapa">11</a>). Każdy wpis wskazuje odpowiadającą kartę ryzyka
-R<i>xx</i> oraz scenariusz w dokumentach walidacyjnych NOR/BUP.</p>
-{UKODY_HTML}
-<h3 id="rkarty">9.2 Pełne karty ryzyk R01–R29</h3>
-<p class="lead">Każda karta zawiera opis wpływu na proces IDCC, procedurę szczegółową, skrót
-strzałkami oraz powiązania z innymi ryzykami i procedurami.</p>
-{RISKS_HTML}
+<div class="part" id="cz6"><span>Część VI</span>Materiały dyżurowe</div>
 
-<h2 id="narzedzia">10. Narzędzia i kanały</h2>
+<h2 id="narzedzia">§ Narzędzia, kanały i kontakty</h2>
 {TOOLS_HTML}
 {KONTAKTY_HTML}
 
-<h2 id="refer">11. Dane referencyjne</h2>
-{FRAG_MASKI}
+<h2 id="refer">§ Dane referencyjne</h2>
 <h3 id="buckety">Buckety MinIO</h3>
 {BUCKETS_HTML}
-<h3 id="procedury">Procedury P01–P06 i procedury narzędziowe</h3>
-{PROC_HTML}
 <h3 id="mapa">Mapa relacji narzędzie ↔ ryzyko ↔ procedura</h3>
 {MATRIX_HTML}
-{FRAG_HARM}
 <h3 id="todo">Kwestie otwarte do potwierdzenia u właścicieli systemów</h3>
 <p class="note">Punkty wymagające potwierdzenia przez zespół CCA, PSE Innowacje lub dyspozytorów.
 Do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</p>
 {TODO_HTML}
 
-<h2 id="bpd">12. Kontekst procesu: Business Process Description</h2>
-<p class="lead">Wyciąg z opisu procesu Core IDCC ograniczony do kroków istotnych dla PSE.
-Rozdział wyjaśnia, <em>dlaczego</em> poszczególne pliki powstają. Czynności operacyjne
-opisano w rozdziale <a href="#s4">4</a> dla IDCC(a) i <a href="#s5">5</a> dla IDCC(b)–(e).</p>
-{FRAG_GLOS}
-{FRAG_A}
-{FRAG_BCD}
-{FRAG_WALID}
-{gallery('Ekrany procedury NOR_03 (przebieg nominalny walidacji domeny FBA)', 'screens/nor/',
-         'Materiał z FBA_TSO_NOR_03 v0.21: schematy decyzyjne, przepływ danych CN2/Perun/MinIO/sFTP '
-         'oraz ekrany narzędzi na kolejnych krokach walidacji.')}
-{gallery('Ekrany procedury BUP_03 (przebieg awaryjny walidacji domeny FBA)', 'screens/bup/',
-         'Materiał z FBA_TSO_BUP_03 v0.32: scenariusze awaryjne F109→F308, w tym brak plików, awarie '
-         'Connectora, ręczne uzupełnianie paczek i wysyłki backupowe.')}
-
-<h2 id="maile">13. Szablony maili Core ID</h2>
+<h2 id="maile">§ Szablony maili Core ID</h2>
 {FRAG_MAIL}
 
-<h2 id="check">14. Checklisty dyżuru i stickery</h2>
-<h3 id="check-listy">14.1 Checklisty kontrolne</h3>
+<h2 id="check">§ Checklisty dyżuru i stickery</h2>
+<h3 id="check-listy">§ Checklisty kontrolne</h3>
 <p class="lead">Odhacz pozycję po sprawdzeniu jej w CCM. Strzałka przy pozycji prowadzi do miejsca
 w procedurze, które opisuje daną kontrolę.</p>
 {render_checklisty()}
-<h3 id="stickery">14.2 Stickery: krótkie kroki działania</h3>
+<h3 id="stickery">§ Stickery: krótkie kroki działania</h3>
 <p class="lead">Karty do wydruku i naklejenia przy stanowisku. Każdy krok jest hiperłączem do
 właściwego miejsca w procedurze. Ten sam wsad trafia do pliku <code>STICKERY_IDCC.md</code>.</p>
 {render_stickery()}
+
 
 <footer>
 <p><strong>PROCEDURA IDCC, TSO / PSE, {DOCVER}</strong> · wygenerowano {DOCDATE} ·
@@ -2612,6 +2727,55 @@ plik źródłowy generatora: <code>_build_procedura_v8.py</code></p>
 Eskalacja procesowa: telefon do CCC/RCC wg listy operacyjnej.</p>
 </footer>
 """
+
+# ── numeracja rozdziałów i przeliczenie odwołań ───────────────────────────
+# Nagłówki oznaczone „§" dostają numer wynikający z kolejności w dokumencie, a nie wpisany
+# ręcznie: przestawienie rozdziału nie wymaga poprawiania numerów w treści ani w nawigacji.
+NUMS = {}
+_cnt = [0, 0]
+
+
+def _numer(m):
+    lvl, attrs, txt = m.group(1), m.group(2), m.group(3)
+    if lvl == '2':
+        _cnt[0] += 1
+        _cnt[1] = 0
+        n = str(_cnt[0])
+    else:
+        _cnt[1] += 1
+        n = f'{_cnt[0]}.{_cnt[1]}'
+    aid = re.search(r'id="([^"]+)"', attrs)
+    if aid:
+        NUMS[aid.group(1)] = n
+    kropka = '.' if lvl == '2' else ''
+    return f'<h{lvl}{attrs}>{n}{kropka} {txt}</h{lvl}>'
+
+
+BODY = re.sub(r'<h([23])([^>]*)>§\s*(.*?)</h\1>', _numer, BODY, flags=re.S)
+# § poza nagłówkami jest treścią („Procedura v5.2 §9"), więc sprawdzamy tylko nagłówki
+assert not re.search(r'<h[23][^>]*>§', BODY), 'nieprzetworzony znacznik numeracji nagłówka'
+
+
+def fix_refs(t):
+    """Odwołanie w postaci linku o treści liczbowej dostaje aktualny numer rozdziału."""
+    def r(m):
+        href, txt = m.group(1), m.group(2)
+        n = NUMS.get(href)
+        if not n:
+            return m.group(0)
+        # podmieniamy pierwszą liczbę, nie pierwszy znak z klasy [0-9.]: inaczej
+        # kropka w „rozdz." zostałaby zamieniona na numer („rozdz5 2.4")
+        nowy = re.sub(r'\d+(?:\.\d+)?', n, txt, count=1)
+        return f'<a href="#{href}">{nowy}</a>'
+    return re.sub(r'<a href="#([^"]+)">((?:rozdz\.\s*)?\d+(?:\.\d+)?)</a>', r, t)
+
+
+BODY = fix_refs(BODY)
+
+# link o treści liczbowej wskazujący na nienumerowany nagłówek zostawiłby stary numer
+_zle = [m.group(0) for m in re.finditer(r'<a href="#([^"]+)">(?:rozdz\.\s*)?\d+(?:\.\d+)?</a>', BODY)
+        if m.group(1) not in NUMS]
+assert not _zle, f'odwołania liczbowe do nienumerowanych celów: {_zle[:5]}'
 
 COMMENTS = ''
 _cw = ROOT / '_comments_widget.html'
@@ -2651,7 +2815,8 @@ OUT.write_text(HTML, encoding='utf-8')
 # ── raport z budowy ───────────────────────────────────────────────────────
 n_states = sum(len(d['states']) for d in UHINTS.values())
 print(f'✓ {OUT.name}  ({len(HTML) / 1024:.0f} KB)')
-print(f'  sekcji głównych      : {len(NAV)}')
+print(f'  części / rozdziałów  : {sum(1 for w in NAV if w[0] == "part")} / '
+      f'{sum(1 for w in NAV if w[0] == "ch")}')
 print(f'  faz IDCC(b)–(e)      : {len(FAZY_BCD)}  (czynności: '
       f'{sum(len(f["czynnosci"]) for f in FAZY_BCD)}, fallbacków: {sum(len(f["fallbacki"]) for f in FAZY_BCD)})')
 print(f'  faz IDCC(a)          : {len(FAZY_A)}  (czynności: '

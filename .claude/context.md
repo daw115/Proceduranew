@@ -232,6 +232,33 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   więc profil czytany jest z `FIDx-710_BACKUP` (ta sama konwencja co `times_row()`).
 - Dokument: 670 KB, 962 obrazy (0 nieładujących się), 215 kotwic / 840 linków, PDF 193 strony.
 
+## v8 — przebudowa układu na części I–VI (31.07, szósta tura)
+- Układ prowadzi teraz przez dyżur, a nie przez obiekty. **6 części / 21 rozdziałów**:
+  I Wprowadzenie do procesu (1 proces i zakres, 2 BPD),
+  II Definicje (3 pulpit, 4 legenda kafelków, 5 bramki TET/CET + harmonogram, 6 identyfikatory/maski),
+  III Przebieg normalny (7 przebieg nominalny, 8 czynności ręczne CCM, 9 grupa I, 10 grupa II,
+  11 walidacja domeny FBA), IV Ryzyka (12 U/R, 13 kody ACK),
+  V Procedury awaryjne (14 skorowidz objaw→procedura, 15 tryby zastępcze i B1–B4, 16 katalog stanów,
+  17 procedury P01–P06), VI Materiały dyżurowe (18 narzędzia i kontakty, 19 dane referencyjne,
+  20 maile, 21 checklisty i stickery).
+- **Decyzje użytkownika**: fallbacki F zostają przy fazach (kontekst iteracji), a część V otwiera
+  skorowidz z linkami; numeracja ciągła 1–21 z nagłówkami części jako separatorami.
+- `render_skorowidz()` — tabela objaw → faza → procedura z 42 fallbacków (FAZY_A + FAZY_BCD);
+  wiersze fallbacków dostały kotwice `id="fb-<ID>"`.
+- BPD przeniesione z końca na początek (to jest wprowadzenie), `frag7_walidacja` wydzielone
+  z BPD do części III razem z galeriami NOR/BUP, `frag7_happyday` rozcięte na przebieg nominalny
+  (część III) i tryby awaryjne (część V) w miejscu `hd-iva-backup`.
+- **Numeracja liczona przy budowie**: nagłówek oznaczony `§` dostaje numer z kolejności w dokumencie
+  (`_numer()`), a `fix_refs()` przelicza treść linków liczbowych wg mapy `NUMS`. Przestawienie
+  rozdziału nie wymaga już poprawiania numerów w tekście ani w nawigacji; NAV też bierze numery
+  z `NUMS`. Asercja odrzuca link o treści liczbowej wskazujący na nienumerowany cel (tak wyszło
+  odesłanie do mapy relacji, zamienione na link tekstowy).
+  UWAGA: podmiana numeru musi używać `\d+(?:\.\d+)?`, nie `[0-9.]+` — inaczej trafia w kropkę
+  w „rozdz." i daje „rozdz5 2.4".
+- Kotwice bez zmian, więc stickery, checklisty i komentarze recenzenta działają dalej.
+- Druk: każda część zaczyna nową stronę, nagłówek części bez wypełnienia tłem.
+- Dokument: 684 KB, 265 kotwic / 943 linki (0 martwych), 962 obrazy, PDF 199 stron.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
