@@ -212,6 +212,26 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Stan po turze: HTML 643 KB, 214 kotwic / 809 linków wewnętrznych (0 martwych), 892 obrazy
   (0 nieładujących się), 0 błędów konsoli, PDF 185 stron / 16,1 MB.
 
+## v8 — stan pulpitu per zdarzenie + kontrola kolumn (31.07, piąta tura)
+- **Ekrany pulpitów FIDx i FID1 są nietykalne** (decyzja użytkownika). Zestawy `PULPIT_A_SHOTS`
+  (rozdz. 4.1) i `PULPIT_BE_SHOTS` (rozdz. 5.1) zostają na swoich miejscach; rozdz. 2 pokazuje
+  tylko tabele układu, a nowy punkt 2.1 (IDCC(a)) odsyła po ekrany do rozdz. 4.
+- **Wycinki pulpitu per zdarzenie** (`pulpit_event()` + `EVENT_PULPIT`, 9 bloków / 48 kafelków
+  w rozdz. 6): dla każdego zdarzenia (przebieg nominalny, IVA BACKUP, ERR-I, Process failed,
+  B1–B4, brak ACK) tabela z wierszami pulpitu i kafelkami wstawionymi w odpowiednie kolumny.
+  `real_state()` szuka kombinacji w katalogu stanów i **asercja odrzuca kombinacje nieistniejące**,
+  więc w dokumencie nie da się pokazać znacznika, który realnie nie występuje; opis sytuacji
+  brany jest z tego samego wpisu katalogu. Kod w wierszu linkuje do karty stanów `#st-...`.
+- **Trzy wiersze pulpitu miały kafelek w złej kolumnie** (znalezione przy tej asercji):
+  `Raporty IDx z Perun` i `Raporty IDx ATC z Perun` (RAP_PERUN_IDx*) miały MinIO zamiast
+  sFTP/ZP, `MD250` (FID1-250) miało CCtool wysł. + zwalid. zamiast sFTP/ZP. Potwierdzone w obu
+  źródłach (`popup_content_IDCC.json` profil SFTP + kolumny w staticHints). Poprawione też
+  w checkliście dyżuru.
+- `check_pulpit_cols()` w buildzie porównuje kolumny każdego wiersza z profilem pozycji
+  (2CCT / 3COL / 2MS / MIN / SFTP); rozjazd = exit 1. Wyjątek: IVA Backup dzieli kod z IVA,
+  więc profil czytany jest z `FIDx-710_BACKUP` (ta sama konwencja co `times_row()`).
+- Dokument: 670 KB, 962 obrazy (0 nieładujących się), 215 kotwic / 840 linków, PDF 193 strony.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

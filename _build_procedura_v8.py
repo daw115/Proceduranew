@@ -375,7 +375,7 @@ PULPIT = [
         (1, 'Reference Program (RefProg)', 'FIDx-632', [MIN]),
         (1, 'Initial FB Domain (RefProg Bal)', 'FIDx-645', [MIN]),
         (1, 'Initial Intraday ATCs', 'FIDx-882', [MIN]),
-        (0, 'Raporty IDx z Perun', 'RAP_PERUN_IDx', [MIN]),
+        (0, 'Raporty IDx z Perun', 'RAP_PERUN_IDx', [SFTP]),
     ]),
     ('IDCC(x) — Walidacja domeny ATC', [
         ('G', 'Vertices of Initial FB Domain / CB Validation file ATC', 'FIDx-701_ATC', [MIN]),
@@ -393,7 +393,7 @@ PULPIT = [
         (1, 'Vertices of Initial FB Domain / CB Validation file ATC', 'FIDx-701_ATC', [MIN]),
         (1, 'Plik ze środkami zaradczymi z aplikacji KreatorDACF_CGMES', 'XIDx_RA', [MIN]),
         (0, 'IVA_ATC', 'FIDx-710_ATC', [MIN]),
-        (0, 'Raporty IDx ATC z Perun', 'RAP_PERUN_IDx_ATC', [MIN]),
+        (0, 'Raporty IDx ATC z Perun', 'RAP_PERUN_IDx_ATC', [SFTP]),
         ('G', 'ATC Based Validation', 'FIDx-928', [CCT, CCV]),
         (1, 'Initial FB Domain (RefProg Bal)', 'FIDx-645', [MIN]),
         (1, 'IVA_ATC', 'FIDx-710_ATC', [MIN]),
@@ -411,7 +411,7 @@ PULPIT_A = [
     ('IDCC(a) — ATC Based Validation', [(0, 'ATC Based Validation', 'FID1-928', [CCT, CCV])]),
     ('IDCC(a) — Allocation Constraints', [(0, 'AC', 'FID1-831', [CCT, CCV])]),
     ('IDCC(a) — Finalne wyniki NTC', [(0, 'Final Intraday NTC', 'FID1-921', [SFTP])]),
-    ('IDCC(a) — Shadow Auction', [(0, 'MD250', 'FID1-250', [CCT, CCV])]),
+    ('IDCC(a) — Shadow Auction', [(0, 'MD250', 'FID1-250', [SFTP])]),
 ]
 
 ITERS = ['IDCC(b)', 'IDCC(c)', 'IDCC(d)']
@@ -453,6 +453,74 @@ def render_pulpit(spec, universal=True, times=True, iteracja='IDCC(a)'):
     return (f'<div class="pulpit-wrap"><table class="pulpit">'
             f'<thead><tr><th>Nazwa obszaru</th><th>Nazwa przepływu</th><th>Kod</th>{tcols}{ths}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+
+COLKEY = {lab: k for k, lab in COLS}
+PULPIT_ROW = {}          # kod → (nazwa przepływu, aktywne kolumny); pierwszy wpis z pulpitu wygrywa
+for _spec in (PULPIT, PULPIT_A):
+    for _area, _items in _spec:
+        for _lvl, _name, _code, _chans in _items:
+            PULPIT_ROW.setdefault((univ(_code), _name), (_area, _chans))
+
+
+PROF2COLS = {'2CCT': {CCT, CCV}, '3COL': {CCT, CCV, MIN}, '2MS': {MIN, SFTP},
+             'MIN': {MIN}, 'SFTP': {SFTP}}
+
+
+def check_pulpit_cols():
+    """Kolumny wiersza pulpitu muszą zgadzać się z profilem pozycji z katalogu źródłowego.
+
+    Rozjazd oznacza kafelek pokazany w niewłaściwym kanale, czyli błędną instrukcję.
+    """
+    bad = []
+    for spec in (PULPIT, PULPIT_A):
+        for area, items in spec:
+            for lvl, name, code, chans in items:
+                # IVA Backup dzieli kod z IVA, ale jest osobną pozycją katalogu (jak w times_row)
+                u = 'FIDx-710_BACKUP' if name == 'IVA Backup' else univ(code)
+                prof = (meta_row(u, name) or meta_row(u)).get('profil')
+                want = PROF2COLS.get(prof)
+                if want and set(chans) != want:
+                    bad.append(f'{name} ({code}): pulpit={sorted(chans)}, profil {prof}={sorted(want)}')
+    return sorted(set(bad))
+
+
+def real_state(code, want):
+    """Stan z katalogu o dokładnie takim zestawie kolumn i statusów ({klucz kolumny: ENUM})."""
+    for s in UHINTS.get(code, {}).get('states', []):
+        got = {COLKEY[c]: e for c, e in s['cols'] if c in COLKEY}
+        if got == want:
+            return s
+    return None
+
+
+def pulpit_event(tytul, wiersze, wstep=''):
+    """Wycinek pulpitu ze stanami kafelków dla jednego zdarzenia.
+
+    wiersze: [(kod, nazwa przepływu, {klucz kolumny: ENUM})]. Każdy zestaw musi istnieć
+    w katalogu stanów (asercja), więc w dokumencie nie pojawia się kombinacja nierealna;
+    opis sytuacji brany jest z tego samego wpisu katalogu.
+    """
+    ths = ''.join(f'<th class="chan">{esc(l)}</th>' for _, l in COLS)
+    rows = []
+    for code, name, want in wiersze:
+        st = real_state(code, want)
+        assert st, f'stan spoza katalogu: {code} {want}'
+        assert (code, name) in PULPIT_ROW, f'wiersz spoza pulpitu: {code} / {name}'
+        cells = ''
+        for k, lab in COLS:
+            en = want.get(k)
+            cells += (f'<td class="chan">{tile_only(en, f"{lab}: {STATUS_PL.get(en, (en,))[0]}")}</td>'
+                      if en else '<td class="chan"></td>')
+        anchor = 'st-' + re.sub(r'[^A-Za-z0-9]+', '-', code)
+        rows.append(f'<tr><td class="flow">{esc(name)}</td>'
+                    f'<td class="code"><a href="#{anchor}">{esc(code)}</a></td>{cells}'
+                    f'<td class="sit">{esc(st["sit"])}</td></tr>')
+    w = f'<p>{wstep}</p>' if wstep else ''
+    return (f'<div class="evp"><h5>{esc(tytul)}</h5>{w}<div class="pulpit-wrap">'
+            f'<table class="pulpit evtab"><thead><tr><th>Nazwa przepływu</th><th>Kod</th>{ths}'
+            f'<th>Sytuacja wg katalogu stanów</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div></div>')
 
 
 def render_times_matrix():
@@ -1680,24 +1748,86 @@ FRAG_HAPPY = FRAG_HAPPY.replace('href="#hd-b1"', 'href="#B1"')
 
 
 def add_section_shots(frag, spec):
-    """Dokłada siatkę ekranów na końcu sekcji fragmentu (przed kolejnym nagłówkiem).
+    """Dokłada blok na końcu sekcji fragmentu (przed kolejnym nagłówkiem).
 
-    spec: {id_nagłówka: ([pliki], {plik: podpis})}. Sekcja bez ekranów zostaje bez zmian.
+    spec: {id_nagłówka: wartość}, gdzie wartość to ([pliki], {plik: podpis}) albo gotowy HTML.
     """
+    def block(v):
+        return v if isinstance(v, str) else shots(*v)
+
     parts = re.split(r'(<h[2-6][^>]*>)', frag)
     out, cur = [], None
     for p in parts:
         if p.startswith('<h'):
             if cur and cur in spec:
-                out.append(shots(*spec[cur]))
+                out.append(block(spec[cur]))
             m = re.search(r'id="([^"]+)"', p)
             cur = m.group(1) if m else None
         out.append(p)
     if cur and cur in spec:
-        out.append(shots(*spec[cur]))
+        out.append(block(spec[cur]))
     missing = [k for k in spec if f'id="{k}"' not in frag]
-    assert not missing, f'brak kotwic dla ekranów: {missing}'
+    assert not missing, f'brak kotwic dla bloków: {missing}'
     return ''.join(out)
+
+
+# ── stan pulpitu per zdarzenie ────────────────────────────────────────────
+# Znaczniki brane wprost z katalogu stanów (staticHints): pokazujemy tylko kombinacje,
+# które dla danego kodu realnie występują. Nazwy wierszy muszą zgadzać się z pulpitem.
+_S, _F, _E = 'SUCCESS', 'FAILURE', 'EXCEEDED'
+EVENT_PULPIT = {
+    'hd-6krokow': ('Pulpit po poprawnym przebiegu iteracji', [
+        ('FIDx-607', 'GLSK', {'cct': _S, 'ccv': _S}),
+        ('FIDx-617', 'CBCORA', {'cct': _S, 'ccv': _S}),
+        ('PERUN_IDx', 'Paczka ZIP IDx do Perun', {'min': _S, 'sftp': _S}),
+        ('FIDx-710', 'IVA', {'cct': _S, 'ccv': _S, 'min': _S}),
+        ('RAP_PERUN_IDx', 'Raporty IDx z Perun', {'sftp': _S}),
+        ('PERUN_IDx_ATC', 'Paczka ZIP IDx_ATC do Perun', {'min': _S, 'sftp': _S}),
+        ('FIDx-928', 'ATC Based Validation', {'cct': _S, 'ccv': _S}),
+        ('FIDx-831', 'AC', {'cct': _S, 'ccv': _S}),
+        ('FIDx-921', 'Final Intraday NTC', {'sftp': _S}),
+    ], 'Tak wygląda komplet kafelków, gdy iteracja przebiega bez zakłóceń. Każde odstępstwo '
+       'od tego obrazu prowadzi do jednego ze scenariuszy poniżej.'),
+    'hd-iva-backup': ('Pulpit przy korzystaniu z IVA BACKUP', [
+        ('FIDx-710', 'IVA Backup', {'min': _S}),
+        ('FIDx-710', 'IVA', {'cct': 'SENTMANUALLY', 'ccv': _S, 'min': 'SENTMANUALLY'}),
+    ], 'Wiersz IVA Backup zielony oznacza, że plik zastępczy jest gotowy na MinIO. '
+       'Po wysyłce z CCM wiersz IVA przechodzi w status wysłania ręcznego („W").'),
+    'hd-erri': ('Pulpit przy ERR-I', [
+        ('FIDx-710', 'IVA', {'cct': _S, 'ccv': _S, 'min': _S}),
+        ('FIDx-710', 'IVA Backup', {'min': 'ACKNOTRECEIVED'}),
+    ], 'IVA dociera normalnie, więc kafelki IVA pozostają zielone. Sygnałem ERR-I jest raport '
+       'CCA i lista TS w Perun4V; na pulpicie obserwuj wiersz IVA Backup.'),
+    'hd-pf': ('Pulpit przy Process failed', [
+        ('FIDx-710', 'IVA', {'cct': 'WARNING', 'ccv': 'WARNING', 'min': 'WARNING'}),
+        ('FIDx-710', 'IVA Backup', {'min': _S}),
+    ], 'Brak wyniku walidacji zbliża wiersz IVA do TET (kafelki pomarańczowe). '
+       'Jeżeli IVA Backup jest zielona, wyślij ją do CCTool.'),
+    'B1': ('Pulpit przy braku transferu sFTP', [
+        ('PERUN_IDx', 'Paczka ZIP IDx do Perun', {'min': _S, 'sftp': _F}),
+    ], 'Paczka jest na MinIO, ale nie przeszła kanałem sFTP do Perun4V: kafelek MinIO zielony, '
+       'kafelek sFTP/ZP czerwony.'),
+    'B2': ('Pulpit przy pliku o złym rozmiarze', [
+        ('FIDx-710', 'IVA', {'cct': 'FILESIZEBAD', 'ccv': 'UNKNOWN', 'min': 'FILESIZEBAD'}),
+        ('FIDx-831', 'AC', {'cct': 'FILESIZEBAD', 'ccv': 'ACKNOTRECEIVED'}),
+    ], 'Czerwony kafelek z „!" to niepoprawny rozmiar pliku. Rozmiar i próg odczytasz w oknie '
+       '<a href="#c6">Informacje</a>.'),
+    'B3': ('Pulpit przy braku paczki ZIP', [
+        ('PERUN_IDx', 'Paczka ZIP IDx do Perun', {'min': _E, 'sftp': _E}),
+        ('FIDx-665', 'Individual Filtered Critical Branches (CB)', {'min': _E}),
+    ], 'Czarny kafelek oznacza przekroczony CET bez dostarczenia. Rozwiń agregat '
+       '(<a href="#c7">C.7</a>) i sprawdź, której składowej brakuje.'),
+    'B4': ('Pulpit po ręcznym uploadzie IVA', [
+        ('FIDx-710', 'IVA', {'cct': 'SENTMANUALLY', 'ccv': _S, 'min': 'SENTMANUALLY'}),
+    ], 'Po ręcznej wysyłce kafelki przechodzą w ciemnozielony „W", a kolumna CCtool zwalid. '
+       'zmienia się na zieloną dopiero po pozytywnym ACK.'),
+    'hd-inne': ('Pulpit przy braku ACK', [
+        ('FIDx-831', 'AC', {'cct': _S, 'ccv': 'ACKNOTRECEIVED'}),
+        ('FIDx-831', 'AC', {'cct': _S, 'ccv': _F}),
+        ('FIDx-831', 'AC', {'cct': _E, 'ccv': _E}),
+    ], 'Trzy typowe zakończenia po wysyłce: oczekiwanie na ACK („?"), ACK negatywny '
+       '(czerwony) i przekroczony CET (czarny).'),
+}
 
 
 # Rozdz. 6 nie miał ani jednego ekranu, choć wszystkie scenariusze mają udokumentowane ujęcia.
@@ -1740,7 +1870,11 @@ HAPPY_SHOTS = {
         'screens/ccm/ccm-024.png': 'Dymek: dostarczona wersja nie jest wyższa od zapisanej',
         'screens/ccm/ccm-045.png': 'Dymek: oczekiwanie na potwierdzenie ACK'}),
 }
-FRAG_HAPPY = add_section_shots(FRAG_HAPPY, HAPPY_SHOTS)
+# każda sekcja rozdz. 6 dostaje najpierw stan pulpitu, potem ekrany z CCM
+FRAG_HAPPY = add_section_shots(FRAG_HAPPY, {
+    k: (pulpit_event(*EVENT_PULPIT[k]) if k in EVENT_PULPIT else '')
+       + (shots(*HAPPY_SHOTS[k]) if k in HAPPY_SHOTS else '')
+    for k in dict.fromkeys(list(EVENT_PULPIT) + list(HAPPY_SHOTS))})
 
 # Rozdz. 11: maski i timestampy Perun czyta się z ekranu, nie z samej tabeli.
 FRAG_MASKI = add_section_shots(FRAG_MASKI, {
@@ -1894,6 +2028,16 @@ figure.shot.ref figcaption{font-size:10.8px;padding:4px 7px}
 .cact h3{margin-top:14px}
 ol.steps{padding-left:22px}
 ol.steps li{margin:6px 0}
+/* ── stan pulpitu per zdarzenie ── */
+.evp{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;
+  padding:12px 15px 14px;margin:16px 0;background:var(--bg2)}
+.evp h5{margin:0 0 6px;font-size:14px;color:var(--accent)}
+.evp p{margin:0 0 10px;font-size:13.2px}
+.evp .pulpit-wrap{border:0;overflow-x:auto}
+table.evtab{min-width:720px;background:#fff}
+table.evtab th{position:static}
+table.evtab td.chan{text-align:center}
+table.evtab td.sit{font-size:12.2px;color:var(--ink2);min-width:230px}
 /* ── checklisty ── */
 .chk{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--bg2);margin:12px 0}
 .chk h4{margin-top:0}
@@ -2026,7 +2170,7 @@ CHECKLISTY = [
         ('Rozwinięty agregat — komplet 9 składowych zielonych', '#c7'),
         ('Perun4V — właściwy BD, użytkownik sFTP@pse.pl, 0 Failed TS', '#maski-perun'),
         ('IVA (FIDx-710) — 3 zielone kafelki', '#F3'),
-        ('Raporty IDx z Perun — MinIO zielony', '#st-RAP-PERUN-IDx'),
+        ('Raporty IDx z Perun — sFTP/ZP wysł. zielony', '#st-RAP-PERUN-IDx'),
         ('Paczka ATC (PERUN_IDx_ATC) — MinIO i sFTP/ZP wysł. zielone', '#F4'),
         ('IVA_ATC (FIDx-710_ATC) i Raporty ATC — zielone', '#st-FIDx-710-ATC'),
         ('ATC Based Validation (FIDx-928) — zielony w terminie TET', '#st-FIDx-928'),
@@ -2524,6 +2668,11 @@ if missing:
     sys.exit(1)
 
 # ── walidacja kotwic wewnętrznych ─────────────────────────────────────────
+_colbad = check_pulpit_cols()
+if _colbad:
+    print(f'  ⚠ wiersze pulpitu niezgodne z profilem ({len(_colbad)}): {_colbad}')
+    sys.exit(1)
+
 _ids = set(re.findall(r'id="([^"]+)"', HTML)) | {'top'}
 _links = re.findall(r'href="#([^"]+)"', HTML)
 _dead = sorted({a for a in _links if a not in _ids})
