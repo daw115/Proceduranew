@@ -331,6 +331,43 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — instrukcja użytkownika CCM wchłonięta do procedury (31.07, dziesiąta tura)
+- Audyt źródeł, które nie wchodzą do dokumentu. Wnioski:
+  - `CCM_Instrukcja_Użytkownika_Dyspozytora_ID (2).pdf` (50 stron) to jedyne duże źródło poza
+    dokumentem, a przycisk „Pomoc" na pulpicie otwiera właśnie ten plik. **Sześć rozdziałów
+    instrukcji nie miało odpowiednika** w procedurze.
+  - `Drzewka_ryzyk_IDCC.html` (365 tys. znaków, 126 drzewek) pomijamy świadomie: to inna
+    prezentacja tych samych danych, które katalog stanów (rozdz. 16) ma już w tabelach.
+  - `Procedura_obslugi_punkt_IDCC.html`, `Opisy_plikow_IDCC.html`, `Karty_plikow_FIDx.md`
+    są pokryte treścią dokumentu (podział na stanowiska 5/6, opisy w kartach stanów).
+  - `Instrukcja_bazodanowca_IDCC.html` dotyczy bazy popupów, nie dyżuru, więc zostaje poza.
+- **Pięć nowych czynności ręcznych CCM (13 → 18)**: C.14 praca na kilku pulpitach, C.15 ustawienia
+  widoku (tryb edycji, czcionka, szerokość kolumn), C.16 grupowanie obszarów i pozycji plus blokada
+  kłódką, C.17 wysyłka wyjątków (FIDx-710_ATC i raporty z Perun) z tabelą sześciu masek przepływów,
+  C.18 kontrola rozmiaru pliku i opóźnienia monitorowania ACK. C.13 odchudzone do samej pomocy
+  (szerokość kolumn przeniesiona do C.15).
+- **Tabela kodów CCM 20–75** (rozdz. 13, kotwica `#ccm-kody`): 23 komunikaty walidacyjne aplikacji
+  z kolumną „Reakcja dyżurna". To inny zbiór niż kody ACK z CCCt i dokument mówi to wprost;
+  wcześniej były tylko kody 39/40.
+- **Mapa pokrycia instrukcji** (`#ccm-pokrycie`, koniec rozdz. 8): 20 wierszy rozdział instrukcji →
+  strona → miejsce w procedurze. Dowód, że plik PDF spod przycisku „Pomoc" nie jest już potrzebny.
+- **Katalog stanów FID1-921** (rozdz. 16.2, 11 stanów finalnego NTC dla IDCC(a)) z
+  `Przyklady_FID1-921.md`; `przyklady_831()` przyjmuje teraz nazwę pliku. Karta uniwersalna
+  FIDx-921 podaje same kombinacje kafelków, katalog dodaje ścieżkę postępowania.
+- `ctabela()` renderuje tabelę danych wewnątrz czynności (maski przepływów w C.17).
+- **Odrzucona ścieżka: dosłowna transkrypcja PDF.** Warstwa tekstowa instrukcji ma artefakty
+  justowania („U   żytkowników", „p owoduje", „podejrze nia") — w trybie `layout` widać przerwy,
+  w trybie domyślnym są nie do odróżnienia od spacji między wyrazami. Zrzut byłby cofnięciem
+  jakości z tur 7–9, więc treść jest przepisana na kroki dyspozytorskie, a nie kopiowana.
+  Mapowanie 150 ekranów `screens/ccm/` na strony instrukcji potwierdzone (LCS po wymiarach
+  obrazów, 147/147 trafień, numeracja plików idzie zgodnie ze stronami) — przydatne, gdyby
+  transkrypcja kiedyś wróciła.
+- Weryfikacja w headless Chrome: 1 h1, 22 h2, 597 figur, 1238 obrazów (0 nieładujących się),
+  0 martwych kotwic, 0 zagnieżdżonych `<a>`, brak przewijania poziomego przy 1280 px, 0 błędów
+  konsoli. Dokument 939 KB, 284 kotwice / 1101 linków wewnętrznych, PDF **323 strony** / 18,0 MB.
+- Zależność buildu: bez zmian (`markdown`, `openpyxl`, `pillow`, `python-docx`) — instrukcja PDF
+  była czytana tylko na etapie analizy, generator jej nie otwiera.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

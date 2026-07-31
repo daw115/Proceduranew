@@ -1443,13 +1443,101 @@ CCM_ACTIONS = [
          ikony=['screens/ccm/ccm-146.png']),
     dict(id='c13', tytul='C.13 — Pomoc i instrukcja użytkownika',
          kroki=[
-             'Przycisk <strong>Pomoc</strong> w nagłówku pulpitu otwiera „Instrukcję Użytkownika obsługującego '
-             'proces ID" w formacie PDF.',
-             'Szerokość kolumn tabeli dostosuj, przeciągając krawędź w nagłówku.',
+             'Przycisk <strong>Pomoc</strong> w nagłówku pulpitu, obok przycisku <strong>Legenda</strong>, '
+             'otwiera w nowym oknie „Instrukcję Użytkownika obsługującego proces ID" w formacie PDF.',
+             'Treść tej instrukcji jest przepisana do niniejszej procedury — mapa pokrycia zamyka ten '
+             'rozdział, więc sięganie po plik PDF nie jest potrzebne.',
          ],
-         img=['screens/ccm/ccm-090.png', 'screens/ccm/ccm-087.png'],
-         ikony=['screens/ccm/ccm-089.png', 'screens/ccm/ccm-083.png', 'screens/ccm/ccm-084.png',
-                'screens/ccm/ccm-086.png']),
+         img=['screens/ccm/ccm-090.png'],
+         ikony=['screens/ccm/ccm-089.png']),
+    dict(id='c14', tytul='C.14 — Praca na kilku pulpitach jednocześnie',
+         kroki=[
+             'Każde otwarcie pulpitu ikoną <strong>oka 👁</strong> uruchamia nową kartę przeglądarki. '
+             'Nazwa karty odpowiada nazwie pulpitu, więc pulpity rozpoznajesz bez przełączania.',
+             'Na dyżurze trzymaj otwarte równolegle: pulpit iteracji śróddziennej, pulpit '
+             '<strong>„IDCC (do 3C) z ATC i SFTP"</strong> (tor ATC i kolumna sFTP) oraz pulpit IDCC(a).',
+             'Każda karta ma własną dobę handlową i własny licznik odświeżania. Po zmianie doby na jednej '
+             'karcie sprawdź pozostałe, zanim wykonasz na nich czynność ręczną.',
+         ],
+         img=['screens/ccm/ccm-015.png']),
+    dict(id='c15', tytul='C.15 — Ustawienia widoku pulpitu',
+         kroki=[
+             'Tryb edycji włącz ikoną <strong>koła zębatego</strong> obok przycisku „Odśwież". '
+             'Pojawiają się cztery ikony: zmniejszenie czcionki, zwiększenie czcionki, zapis zmian '
+             'i porzucenie zmian.',
+             'Kolumny o zmiennej szerokości podświetlają się na zielono. Najedź na podświetlony obszar, '
+             'kliknij i przeciągnij krawędź w lewo lub w prawo.',
+             'Zmiany zatwierdź przyciskiem zapisu. Porzucenie zmian przywraca układ sprzed edycji.',
+             'Zalecenie: układ kolumn ustaw na początku dyżuru, zanim zaczniesz obserwować kafelki.',
+         ],
+         img=['screens/ccm/ccm-087.png'],
+         ikony=['screens/ccm/ccm-083.png', 'screens/ccm/ccm-084.png', 'screens/ccm/ccm-086.png',
+                'screens/ccm/ccm-085.png']),
+    dict(id='c16', tytul='C.16 — Grupowanie obszarów i pozycji, blokada widoku',
+         kroki=[
+             'Obszary zgrupowane zwijaj i rozwijaj strzałkami w nagłówku obszaru: '
+             '<strong>strzałka w dół</strong> rozwija, <strong>strzałka w górę</strong> zwija.',
+             'Zgrupowane pozycje (przepływy w obszarze) mają własne strzałki i rozwijają się '
+             '<strong>automatycznie</strong> według reguł zdefiniowanych przez administratora aplikacji.',
+             'Ikona <strong>kłódki</strong> w prawym górnym rogu przełącza tryb widoku: '
+             '<strong>niebieska</strong> — przy każdym odświeżeniu obowiązują reguły administratora; '
+             '<strong>czerwona</strong> — widok zablokowany, odświeżenie nie zwija ani nie rozwija pozycji.',
+             'Blokada obowiązuje na wszystkich dobach biznesowych danego pulpitu. Odświeżenie pulpitu jej '
+             'nie zdejmuje, przeładowanie aplikacji — tak.',
+             'Zalecenie: przed czynnością ręczną na składowej agregatu zablokuj widok kłódką, żeby '
+             'automatyczne zwinięcie pozycji nie ukryło wiersza w trakcie pracy.',
+         ],
+         img=['screens/ccm/ccm-104.png', 'screens/ccm/ccm-102.png', 'screens/ccm/ccm-098.png'],
+         ikony=['screens/ccm/ccm-095.png', 'screens/ccm/ccm-096.png', 'screens/ccm/ccm-105.png',
+                'screens/ccm/ccm-108.png']),
+    dict(id='c17', tytul='C.17 — Wysyłka wyjątków: pliki IVA_ATC i raporty z Perun',
+         kroki=[
+             'Dotyczy pozycji, dla których CCM dopuszcza wysyłkę pliku w formacie wygenerowanym przez sFTP: '
+             '<strong>FIDx-710_ATC</strong> oraz <strong>raportów walidacyjnych z Perun4V</strong>.',
+             'Przebieg jest taki sam jak przy zwykłej wysyłce ręcznej (<a href="#c9">C.9</a>): '
+             'LPM na kafelek → <strong>Wyślij</strong> → wskaż plik → zatwierdź.',
+             'Nazwa pliku musi odpowiadać masce przepływu — inaczej wysyłka kończy się błędem '
+             '<strong>kod 39</strong> (nazwa) albo <strong>kod 40</strong> (data). Maski obowiązujące dla '
+             'wyjątków zebrano w tabeli poniżej.',
+             'Po prawidłowej wysyłce komunikat w rogu potwierdza przyjęcie pliku, a wiersz pozycji '
+             'przyjmuje status wysłania ręcznego.',
+         ],
+         tabela=dict(
+             tytul='Maski plików dopuszczonych do wysyłki wyjątkowej',
+             head=['Pozycja', 'Przepływ', 'Maska nazwy pliku'],
+             rows=[
+                 ['FID2-710_ATC', 'FID2-710_ATC-SFTP_PERUN-MINIO_CCA',
+                  'rrrrmmdd-FID2-710-v*-10XPL-TSO------P-to-10V1001C--00264T.xml'],
+                 ['FID3C-710', 'FID3C-710_SFTP_PERUN-EDX_KAFKA_CCCTOOL',
+                  'rrrrmmdd-FID3C-710-v*-10XPL-TSO------P-to-10V1001C--00264T.xml'],
+                 ['RAP_PERUN_ID2', 'RAP_PERUN_ID2-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+                 ['RAP_PERUN_ID2_ATC', 'RAP_PERUN_ID2_ATC-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+                 ['RAP_PERUN_ID3C', 'RAP_PERUN_ID3C-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+                 ['RAP_PERUN_ID3C_ATC', 'RAP_PERUN_ID3C_ATC-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+             ],
+             stopka='Gwiazdka oznacza numer wersji pliku (dla raportów: numer generowanego pliku).'),
+         img=['screens/ccm/ccm-125.png', 'screens/ccm/ccm-126.png', 'screens/ccm/ccm-127.png',
+              'screens/ccm/ccm-128.png', 'screens/ccm/ccm-129.png', 'screens/ccm/ccm-130.png']),
+    dict(id='c18', tytul='C.18 — Kontrola rozmiaru pliku i opóźnienia ACK',
+         kroki=[
+             'Status <strong>czerwony z wykrzyknikiem</strong> oznacza, że dostarczony plik jest mniejszy '
+             'niż minimalny rozmiar zdefiniowany w konfiguracji pulpitu.',
+             'Monitorowany jest rozmiar pliku trafiającego do bucketu MinIO. Dla plików spakowanych '
+             'prezentowany rozmiar dotyczy archiwum, nie zawartości.',
+             'Rozmiar sprawdź przez LPM na kafelek → <strong>Informacje</strong>: otrzymany rozmiar, '
+             'oczekiwany rozmiar i lokalizacja pliku. Okno zamknij przyciskiem <strong>Zamknij</strong>.',
+             'Dla pozycji oczekujących na ACK obowiązuje skonfigurowane opóźnienie monitorowania: do jego '
+             'upływu dymek kafelka podaje <strong>czas pozostały</strong> do sygnalizacji braku ACK.',
+             'Po upływie opóźnienia status zmienia się na <strong>czerwony ze znakiem zapytania</strong>, '
+             'a dymek podaje czas, jaki upłynął w oczekiwaniu na ACK.',
+         ],
+         img=['screens/ccm/ccm-138.png', 'screens/ccm/ccm-139.png', 'screens/ccm/ccm-140.png',
+              'screens/ccm/ccm-141.png'],
+         ikony=['screens/ccm/ccm-137.png', 'screens/ccm/ccm-142.png']),
 ]
 
 
@@ -1506,10 +1594,136 @@ def render_ccm_actions():
         kroki = ''.join(f'<li>{k}</li>' for k in a['kroki'])
         out.append(f'<div class="cact" id="{a["id"]}"><h3>{esc(a["tytul"])}</h3>'
                    f'<ol class="steps">{kroki}</ol>'
+                   f'{ctabela(a.get("tabela"))}'
                    f'{shots(a.get("img", []))}'
                    f'{("<p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p>" + iconstrip(a["ikony"])) if a.get("ikony") else ""}'
                    f'</div>')
     return '\n'.join(out)
+
+
+def ctabela(t):
+    """Tabela danych wewnątrz czynności ręcznej (np. maski plików przy wysyłce wyjątkowej)."""
+    if not t:
+        return ''
+    head = ''.join(f'<th>{esc(h)}</th>' for h in t['head'])
+    rows = ''.join('<tr>' + ''.join(f'<td><code>{esc(c)}</code></td>' if i else f'<td>{esc(c)}</td>'
+                                    for i, c in enumerate(r)) + '</tr>' for r in t['rows'])
+    stopka = f'<p class="note">{esc(t["stopka"])}</p>' if t.get('stopka') else ''
+    return (f'<p class="iconshead">{esc(t["tytul"])}:</p>'
+            f'<table class="ref"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{stopka}')
+
+
+# ── mapa pokrycia instrukcji użytkownika CCM ──────────────────────────────
+# rozdział instrukcji (strona) → miejsce w tej procedurze; dowód, że dokument
+# zastępuje plik PDF otwierany przyciskiem „Pomoc" na pulpicie
+CCM_MANUAL_MAP = [
+    ('Cel i zakres dokumentu, używane skróty', '5', 'Rozdz. <a href="#s1">1</a> i <a href="#bpd">2</a>'),
+    ('Logowanie i wybór pulpitu', '6', '<a href="#c1">C.1</a>'),
+    ('Wybór pulpitu i doby monitorowanej', '7–9', '<a href="#c1">C.1</a>, <a href="#c2">C.2</a>'),
+    ('Praca na pulpicie: tryby odświeżania', '10', '<a href="#c3">C.3</a>'),
+    ('Praca na kilku pulpitach', '10', '<a href="#c14">C.14</a>'),
+    ('Monitorowanie statusów dokumentów, opis statusów', '11–24',
+     '<a href="#s2-legenda">Legenda kafelków</a>, <a href="#c5">C.5</a>, <a href="#c6">C.6</a>, '
+     'katalog stanów (rozdz. <a href="#stany">16</a>)'),
+    ('Dodatkowe monitorowanie: powiadomienia i ich konfiguracja', '25–27', '<a href="#c4">C.4</a>'),
+    ('Ustawienia widoku pulpitu', '27–28', '<a href="#c15">C.15</a>'),
+    ('Wyświetlanie instrukcji użytkownika', '28', '<a href="#c13">C.13</a>'),
+    ('Wyświetlanie informacji o pliku', '29–30', '<a href="#c6">C.6</a>, <a href="#c18">C.18</a>'),
+    ('Grupowanie obszarów i pozycji, blokada kłódką', '30–32',
+     '<a href="#c7">C.7</a>, <a href="#c16">C.16</a>'),
+    ('Wysyłanie plików z CCM przed upłynięciem CET', '33–36', '<a href="#c9">C.9</a>'),
+    ('Wysyłanie plików z CCM po upłynięciu CET', '37', '<a href="#c10">C.10</a>'),
+    ('Walidacje wysyłanych plików (maska, data)', '38', '<a href="#c9">C.9</a>, <a href="#c17">C.17</a>'),
+    ('Wysyłanie wyjątków dla raportów z Perun i IVA', '39–41', '<a href="#c17">C.17</a>'),
+    ('Pobieranie plików z aplikacji CCM', '42–43', '<a href="#c8">C.8</a>'),
+    ('Monitorowanie wielkości pliku', '44', '<a href="#c18">C.18</a>'),
+    ('Opóźnienie monitorowania plików ACK', '45', '<a href="#c18">C.18</a>'),
+    ('Wysyłka IVA BACKUP jako IVA w horyzoncie Intraday', '46–48',
+     '<a href="#c12">C.12</a>, tryby zastępcze (rozdz. <a href="#awarie">15</a>)'),
+    ('Komunikaty walidacyjne (kody błędów)', '49–50', '<a href="#ccm-kody">Kody 20–75</a>'),
+]
+
+
+def render_ccm_coverage():
+    rows = ''.join(f'<tr><td>{esc(tytul)}</td><td class="c">{esc(strona)}</td><td>{gdzie}</td></tr>'
+                   for tytul, strona, gdzie in CCM_MANUAL_MAP)
+    return (f'<table class="ref"><thead><tr><th>Rozdział instrukcji CCM 1.0.15.2</th>'
+            f'<th>Strona</th><th>Gdzie w tej procedurze</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table>')
+
+
+# ── komunikaty walidacyjne CCM (instrukcja użytkownika, str. 49–50) ───────
+CCM_KODY = [
+    ('Porównanie plików LTA_PSE i F114', '20', 'Błąd przy porównaniu plików',
+     'Nie znaleziono pliku do rozpakowania (brak pliku w przesłanej paczce ZIP).',
+     'Uzupełnij paczkę o brakujący plik i wyślij ponownie.'),
+    ('Porównanie plików LTA_PSE i F114', '21', 'Błąd przy porównaniu plików',
+     'Brak wymaganych wpisów ze znacznikiem PL w plikach do porównania.',
+     'Sprawdź, czy plik obejmuje obszar PL; przy braku danych PL zgłoś do CCC.'),
+    ('Porównanie plików LTA_PSE i F114', '22', 'Błąd przy porównaniu plików',
+     'Brak spójności w danych time interval.',
+     'Zweryfikuj zakres godzinowy obu plików; rozjazd zgłoś do CCC.'),
+    ('Porównanie plików LTA_PSE i F114', '23', 'Błąd przy porównaniu plików',
+     'Nieprawidłowa data biznesowa w time interval.',
+     'Popraw dobę handlową w pliku i wyślij ponownie.'),
+    ('Wysyłka backup', '24', 'Wysyłka backup jest niemożliwa',
+     'Nie znaleziono wpisu dla widoku pulpitu o podanym id.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka backup', '27', 'Operacja jest niemożliwa',
+     'Nie znaleziono pozycji o podanym id.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka backup', '28', 'Wysyłka backup jest niemożliwa',
+     'Nie znaleziono docelowego wpisu widoku pulpitu dla wysyłki dokumentu backupowego.',
+     'Zgłoś administratorowi CCM.'),
+    ('Wysyłka backup', '30', 'Operacja jest niemożliwa',
+     'Nie znaleziono wpisu w definicjach dokumentów dla podanego kodu dokumentu.',
+     'Zgłoś administratorowi CCM.'),
+    ('Wycofanie statusu ręcznego', '35', 'Zmiana statusu jest niemożliwa',
+     'Zmiana statusu nie jest możliwa, ponieważ proces nie istnieje.',
+     'Zgłoś administratorowi CCM; stan pozycji odnotuj w karcie dyżuru.'),
+    ('Wysyłka pliku', '37', 'Wysyłka pliku jest niemożliwa',
+     'Brak konfiguracji maski pliku w Connectorze.',
+     'Zgłoś administratorowi CCM; plik dostarcz kanałem zastępczym.'),
+    ('Wysyłka pliku', '38', 'Wysyłka pliku jest niemożliwa',
+     'Brak wpisu w bazie danych o podanym przepływie.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku', '39', 'Niepoprawna nazwa pliku',
+     'Nazwa pliku niezgodna z maską pliku (wzór maski znajduje się w definicji przepływu w CN2).',
+     'Popraw nazwę zgodnie z maską (<a href="#maski">rozdz. maski plików</a>) i ponów wysyłkę.'),
+    ('Wysyłka pliku', '40', 'Niepoprawna nazwa pliku',
+     'Nieprawidłowa data w nazwie pliku; data musi być zgodna z monitorowaną dobą.',
+     'Popraw datę w nazwie albo przełącz pulpit na właściwą dobę (<a href="#c2">C.2</a>).'),
+    ('Wysyłka pliku', '41', 'Wysyłka pliku jest niemożliwa',
+     'Brak konfiguracji dla dokumentu, pliku XML.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku', '42', 'Wysyłka pliku jest niemożliwa',
+     'Błąd konfiguracji MinIO: nie znaleziono bucketu po kluczu.', 'Zgłoś administratorowi CCM.'),
+    ('Pobranie pliku', '43', 'Operacja nie jest możliwa',
+     'Nie znaleziono wpisu widoku pulpitu o podanym id.', 'Zgłoś administratorowi CCM.'),
+    ('Pobranie pliku', '44', 'Pobranie pliku jest niemożliwe',
+     'Pobranie pliku dostępne tylko dla statusu dostarczony albo gdy wielkość pliku jest nieprawidłowa.',
+     'Poczekaj na dostarczenie pliku; przy pilnej potrzebie pobierz plik z MinIO.'),
+    ('Wyświetlanie pulpitu', '50', 'Nie znaleziono pulpitu o podanym ID',
+     'Pulpit o podanym ID nie istnieje.', 'Zgłoś administratorowi CCM.'),
+    ('Wyświetlanie pulpitu', '51', 'Pulpit o podanym ID nie jest aktywny',
+     'Pulpit o podanym id nie jest aktywny.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku z poziomu CCM', '72', 'Brak konfiguracji inkrementacji wersji zawartości pliku',
+     'Brak utworzonej konfiguracji do wysyłki pliku.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku z poziomu CCM', '73', 'Numery wersji w nazwie i w zawartości pliku nie zgadzają się',
+     'Numery wersji w nazwie pliku i w zawartości pliku nie zgadzają się.',
+     'Popraw numer wersji w nazwie albo w treści pliku i ponów wysyłkę.'),
+    ('Automatyczna wysyłka IVA Backup', '74', 'Błąd podczas wykonywania akcji dla pulpitu',
+     'Błąd podczas uruchamiania automatu do wysyłki backup.',
+     'Uruchom wysyłkę ręcznie (<a href="#c12">C.12</a>); przy powtórzeniu zgłoś administratorowi CCM.'),
+    ('Ustawianie statusu ręcznego', '75', 'Zmiana statusu zablokowana',
+     'Status IN_PROGRESS: trwa inna operacja na tym dokumencie.',
+     'Poczekaj na zakończenie operacji i powtórz nadanie statusu (<a href="#c11">C.11</a>).'),
+]
+
+
+def render_ccm_kody():
+    rows = ''.join(f'<tr><td>{esc(akcja)}</td><td class="c">{esc(kod)}</td><td>{esc(blad)}</td>'
+                   f'<td>{esc(tresc)}</td><td>{reakcja}</td></tr>'
+                   for akcja, kod, blad, tresc, reakcja in CCM_KODY)
+    return (f'<table class="ref"><thead><tr><th>Akcja</th><th>Kod</th><th>Błąd</th>'
+            f'<th>Pełny komunikat</th><th>Reakcja dyżurna</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table>')
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -2034,12 +2248,12 @@ def strip_head(frag):
     return re.sub(r'^\s*<h[1-6][^>]*>.*?</h[1-6]>\s*', '', frag, count=1, flags=re.S)
 
 
-def przyklady_831():
-    """Pełny katalog 28 stanów AC dla IDCC(a) z pliku Przyklady_FID1-831.md.
+def przyklady_831(nazwa='Przyklady_FID1-831.md'):
+    """Pełny katalog stanów pliku IDCC(a) z pliku Przyklady_FID1-*.md.
 
     Dokument ma być kompletny, więc katalog wchodzi w całości zamiast odesłania do pliku.
     """
-    t = (ROOT / 'Przyklady_FID1-831.md').read_text(encoding='utf-8')
+    t = (ROOT / nazwa).read_text(encoding='utf-8')
     t = t.split('\n', 1)[1]                                   # tytuł zastąpi nagłówek rozdziału
     h = markdown.markdown(t, extensions=['tables', 'sane_lists'])
     h = h.replace('Karta_ryzyk_IDCC.md#', '#').replace('Ryzyka_pelna_baza_IDCC.html#', '#')
@@ -2056,6 +2270,8 @@ V52_ATC = v52_slice('s5atc', 's6')
 V52_BACKUP = v52_slice('s6', 's7')
 V52_SCEN = v52_slice('s7m7', 's7m8')
 PRZYKLADY_831 = przyklady_831()
+PRZYKLADY_921 = przyklady_831('Przyklady_FID1-921.md')
+LICZBA_921 = PRZYKLADY_921.count('<h5>Stan ')
 
 
 def _mapa_obrazow():
@@ -2912,8 +3128,16 @@ v4.1, HLBP CCCt 4.2).</p>
 <li><b>Zakres:</b> pojedyncze operacje w interfejsie, opisane krok po kroku, z ekranami.</li>
 <li><b>Powiązanie:</b> odwołują się do nich fallbacki z rozdziału <a href="#s4">4</a>
 (IDCC(a)) i <a href="#s5">5</a> (IDCC(b)–(e)).</li>
+<li><b>Źródło:</b> instrukcja użytkownika CCM 1.0.15.2, przepisana na kroki dyspozytorskie;
+mapa pokrycia zamyka rozdział.</li>
 </ul></div>
 {render_ccm_actions()}
+
+<h3 id="ccm-pokrycie">Pokrycie instrukcji użytkownika CCM</h3>
+<p>Przycisk <strong>Pomoc</strong> na pulpicie otwiera 50-stronicową „Instrukcję Użytkownika
+obsługującego proces ID" (CCM 1.0.15.2). Każdy jej rozdział ma odpowiednik w tej procedurze,
+podany niżej.</p>
+{render_ccm_coverage()}
 
 <h2 id="s4">§ Grupa I: IDCC(a), iteracja dzienna</h2>
 <div class="lead"><p>IDCC(a) prowadź według odrębnej procedury, na własnym pulpicie.</p>
@@ -3012,6 +3236,17 @@ walidacyjnych NOR/BUP.</li>
 </tbody></table>
 {shots(['screens/ccm/ccm-123.png', 'screens/ccm/ccm-124.png', 'screens/ccm/ccm-149.png'])}
 
+<h3 id="ccm-kody">Komunikaty walidacyjne aplikacji CCM (kody 20–75)</h3>
+<div class="lead"><p>Komunikaty, którymi CCM odrzuca operację wykonywaną z pulpitu.</p>
+<ul class="kv">
+<li><b>Zakres:</b> porównanie plików LTA_PSE i F114, wysyłka backupowa, wysyłka i pobranie pliku,
+status ręczny, wyświetlanie pulpitu.</li>
+<li><b>Odczyt kodu:</b> numer pojawia się w komunikacie w rogu ekranu, razem z treścią błędu.</li>
+<li><b>Kody ACK z CCCt</b> (tabela wyżej) to inny zbiór: dotyczą losu pliku po wysłaniu,
+a nie samej operacji na pulpicie.</li>
+</ul></div>
+{render_ccm_kody()}
+
 
 <div class="part" id="cz5"><span>Część V</span>Procedury awaryjne</div>
 
@@ -3090,6 +3325,18 @@ w całości.</li>
 </ul></div>
 <details class="gal"><summary>Rozwiń katalog 28 stanów AC (FID1-831)</summary>
 {PRZYKLADY_831}</details>
+
+<h3 id="stany-921">§ Katalog stanów finalnego NTC dla IDCC(a): FID1-921</h3>
+<div class="lead"><p>Publikacja ID NTCs do XBID zamyka iterację dzienną i ma jeden kafelek
+(kolumna sFTP/ZP wysł.), więc katalog prowadzi po kolorach.</p>
+<ul class="kv">
+<li><b>Zakres:</b> {LICZBA_921} stanów kafelka wraz z działaniami backupowymi dla każdego z nich.</li>
+<li><b>Bramki:</b> TET 14:45, CET 14:55; źródłem wyniku jest Core CC Tool (ID1-921).</li>
+<li><b>Uzupełnienie:</b> karta uniwersalna <a href="#st-FIDx-921">FIDx-921</a> podaje same
+kombinacje kafelków; ten katalog prowadzi przez ścieżkę postępowania dla każdej z nich.</li>
+</ul></div>
+<details class="gal"><summary>Rozwiń katalog {LICZBA_921} stanów finalnego NTC (FID1-921)</summary>
+{PRZYKLADY_921}</details>
 
 <h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
 {PROC_HTML}
@@ -3229,6 +3476,7 @@ STYL = [
     ('po najechaniu na znak zapytania można sprawdzić ile upłynęło czasu',
      'po najechaniu na znak zapytania sprawdzisz, ile upłynęło czasu'),
     ('Po weryfikacji można nadać', 'Po weryfikacji nadaj'),
+    ('Każde ryzyko należy zgłosić do', 'Każde ryzyko zgłoś do'),
 ]
 
 

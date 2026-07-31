@@ -279,6 +279,11 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
 <a class="l2" href="#c11">C.11</a>
 <a class="l2" href="#c12">C.12</a>
 <a class="l2" href="#c13">C.13</a>
+<a class="l2" href="#c14">C.14</a>
+<a class="l2" href="#c15">C.15</a>
+<a class="l2" href="#c16">C.16</a>
+<a class="l2" href="#c17">C.17</a>
+<a class="l2" href="#c18">C.18</a>
 <a href="#s4"><strong>9. Grupa I: IDCC(a)</strong></a>
 <a class="l2" href="#s4-pulpit">9.1 Pulpit IDCC(a)</a>
 <a class="l2" href="#A1">Faza A1</a>
@@ -2039,6 +2044,9 @@ po SDAC narzędzie CCA sprawdza CNEC-e PL i publikowana jest wersja v2 z wynikie
 <li><b>Powiązanie:</b> odwołują się do nich fallbacki z rozdziału <a href="#s4">9</a>
 (IDCC(a)) i <a href="#s5">10</a> (IDCC(b)–(e)).</li>
 
+<li><b>Źródło:</b> instrukcja użytkownika CCM 1.0.15.2, przepisana na kroki dyspozytorskie;
+mapa pokrycia zamyka rozdział.</li>
+
 </ul></div>
 <div class="cact" id="c1"><h3>C.1: Logowanie i wybór pulpitu dyspozytorskiego</h3><ol class="steps">
 <li>Otwórz przeglądarkę i przejdź pod adres <code>https://ccm.spsm.pse.pl</code>. Na stanowisku dyspozytorskim logowanie jest zautomatyzowane.</li>
@@ -2110,9 +2118,46 @@ po SDAC narzędzie CCA sprawdza CNEC-e PL i publikowana jest wersja v2 z wynikie
 <li>⚠ Wersja BACKUP musi być <strong>wyższa</strong> niż wersja IVA z Perun: przy równej lub niższej wysyłka jest blokowana (ACK kod 40 „Backup version lower").</li>
 </ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-143.png" alt="Kanały statusu IVA/IVA Backup ID3C"><figcaption>Kanały statusu IVA/IVA Backup ID3C</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-144.png" alt="Menu PPM - Wyślij do CCTool (IVA Backup)"><figcaption>Menu PPM - Wyślij do CCTool (IVA Backup)</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-145.png" alt="Potwierdzenie wysyłki IVA Backup do CCTool"><figcaption>Potwierdzenie wysyłki IVA Backup do CCTool</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-147.png" alt="Toast - Wysłano prośbę"><figcaption>Toast - Wysłano prośbę</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-148.png" alt="Statusy kanałów IVA po wysyłce (ID3C)"><figcaption>Statusy kanałów IVA po wysyłce (ID3C)</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-149.png" alt="Pulpit - blokada wysyłki backup (zła wersja)"><figcaption>Pulpit - blokada wysyłki backup (zła wersja)</figcaption></figure></div><p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p><div class="iconstrip"><span class="icell" title="Przycisk Tak (potwierdzenie)"><img src="screens/ccm/ccm-146.png" alt="Przycisk Tak (potwierdzenie)"><small>Przycisk Tak (potwierdzenie)</small></span></div></div>
 <div class="cact" id="c13"><h3>C.13: Pomoc i instrukcja użytkownika</h3><ol class="steps">
-<li>Przycisk <strong>Pomoc</strong> w nagłówku pulpitu otwiera „Instrukcję Użytkownika obsługującego proces ID" w formacie PDF.</li>
-<li>Szerokość kolumn tabeli dostosuj, przeciągając krawędź w nagłówku.</li>
-</ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-090.png" alt="PDF: Instrukcja Użytkownika obsługującego proces ID"><figcaption>PDF: Instrukcja Użytkownika obsługującego proces ID</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-087.png" alt="Zmiana szerokości kolumny w nagłówku tabeli"><figcaption>Zmiana szerokości kolumny w nagłówku tabeli</figcaption></figure></div><p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p><div class="iconstrip"><span class="icell" title="Przycisk Pomoc"><img src="screens/ccm/ccm-089.png" alt="Przycisk Pomoc"><small>Przycisk Pomoc</small></span><span class="icell" title="Ikona ustawień (koło zębate)"><img src="screens/ccm/ccm-083.png" alt="Ikona ustawień (koło zębate)"><small>Ikona ustawień (koło zębate)</small></span><span class="icell" title="Ikony zoom minus/plus"><img src="screens/ccm/ccm-084.png" alt="Ikony zoom minus/plus"><small>Ikony zoom minus/plus</small></span><span class="icell" title="Wycinek nagłówka tabeli pulpitu"><img src="screens/ccm/ccm-086.png" alt="Wycinek nagłówka tabeli pulpitu"><small>Wycinek nagłówka tabeli pulpitu</small></span></div></div>
+<li>Przycisk <strong>Pomoc</strong> w nagłówku pulpitu, obok przycisku <strong>Legenda</strong>, otwiera w nowym oknie „Instrukcję Użytkownika obsługującego proces ID" w formacie PDF.</li>
+<li>Treść tej instrukcji jest przepisana do niniejszej procedury, mapa pokrycia zamyka ten rozdział, więc sięganie po plik PDF nie jest potrzebne.</li>
+</ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-090.png" alt="PDF: Instrukcja Użytkownika obsługującego proces ID"><figcaption>PDF: Instrukcja Użytkownika obsługującego proces ID</figcaption></figure></div><p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p><div class="iconstrip"><span class="icell" title="Przycisk Pomoc"><img src="screens/ccm/ccm-089.png" alt="Przycisk Pomoc"><small>Przycisk Pomoc</small></span></div></div>
+<div class="cact" id="c14"><h3>C.14: Praca na kilku pulpitach jednocześnie</h3><ol class="steps">
+<li>Każde otwarcie pulpitu ikoną <strong>oka 👁</strong> uruchamia nową kartę przeglądarki. Nazwa karty odpowiada nazwie pulpitu, więc pulpity rozpoznajesz bez przełączania.</li>
+<li>Na dyżurze trzymaj otwarte równolegle: pulpit iteracji śróddziennej, pulpit <strong>„IDCC (do 3C) z ATC i SFTP"</strong> (tor ATC i kolumna sFTP) oraz pulpit IDCC(a).</li>
+<li>Każda karta ma własną dobę handlową i własny licznik odświeżania. Po zmianie doby na jednej karcie sprawdź pozostałe, zanim wykonasz na nich czynność ręczną.</li>
+</ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-015.png" alt="Pulpit &#x27;IDCC (do 3C) z ATC i SFTP&#x27; z trzema kartami przeglądarki i kafelkami statusów plików FIDx."><figcaption>Pulpit &#x27;IDCC (do 3C) z ATC i SFTP&#x27; z trzema kartami przeglądarki i kafelkami statusów plików FIDx.</figcaption></figure></div></div>
+<div class="cact" id="c15"><h3>C.15: Ustawienia widoku pulpitu</h3><ol class="steps">
+<li>Tryb edycji włącz ikoną <strong>koła zębatego</strong> obok przycisku „Odśwież". Pojawiają się cztery ikony: zmniejszenie czcionki, zwiększenie czcionki, zapis zmian i porzucenie zmian.</li>
+<li>Kolumny o zmiennej szerokości podświetlają się na zielono. Najedź na podświetlony obszar, kliknij i przeciągnij krawędź w lewo lub w prawo.</li>
+<li>Zmiany zatwierdź przyciskiem zapisu. Porzucenie zmian przywraca układ sprzed edycji.</li>
+<li>Zalecenie: układ kolumn ustaw na początku dyżuru, zanim zaczniesz obserwować kafelki.</li>
+</ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-087.png" alt="Zmiana szerokości kolumny w nagłówku tabeli"><figcaption>Zmiana szerokości kolumny w nagłówku tabeli</figcaption></figure></div><p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p><div class="iconstrip"><span class="icell" title="Ikona ustawień (koło zębate)"><img src="screens/ccm/ccm-083.png" alt="Ikona ustawień (koło zębate)"><small>Ikona ustawień (koło zębate)</small></span><span class="icell" title="Ikony zoom minus/plus"><img src="screens/ccm/ccm-084.png" alt="Ikony zoom minus/plus"><small>Ikony zoom minus/plus</small></span><span class="icell" title="Wycinek nagłówka tabeli pulpitu"><img src="screens/ccm/ccm-086.png" alt="Wycinek nagłówka tabeli pulpitu"><small>Wycinek nagłówka tabeli pulpitu</small></span><span class="icell" title="Ikony statusu: OK (zielony) i błąd (czerwony)"><img src="screens/ccm/ccm-085.png" alt="Ikony statusu: OK (zielony) i błąd (czerwony)"><small>Ikony statusu: OK (zielony) i błąd (czerwony)</small></span></div></div>
+<div class="cact" id="c16"><h3>C.16: Grupowanie obszarów i pozycji, blokada widoku</h3><ol class="steps">
+<li>Obszary zgrupowane zwijaj i rozwijaj strzałkami w nagłówku obszaru: <strong>strzałka w dół</strong> rozwija, <strong>strzałka w górę</strong> zwija.</li>
+<li>Zgrupowane pozycje (przepływy w obszarze) mają własne strzałki i rozwijają się <strong>automatycznie</strong> według reguł zdefiniowanych przez administratora aplikacji.</li>
+<li>Ikona <strong>kłódki</strong> w prawym górnym rogu przełącza tryb widoku: <strong>niebieska</strong>, przy każdym odświeżeniu obowiązują reguły administratora; <strong>czerwona</strong>, widok zablokowany, odświeżenie nie zwija ani nie rozwija pozycji.</li>
+<li>Blokada obowiązuje na wszystkich dobach biznesowych danego pulpitu. Odświeżenie pulpitu jej nie zdejmuje, przeładowanie aplikacji, tak.</li>
+<li>Zalecenie: przed czynnością ręczną na składowej agregatu zablokuj widok kłódką, żeby automatyczne zwinięcie pozycji nie ukryło wiersza w trakcie pracy.</li>
+</ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-104.png" alt="Rozwinięta lista plików paczki ATC ID2"><figcaption>Rozwinięta lista plików paczki ATC ID2</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-102.png" alt="Wiersz paczki ZIP do Perun w walidacji IVA"><figcaption>Wiersz paczki ZIP do Perun w walidacji IVA</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-098.png" alt="Nagłówek pulpitu IDCC (do 3C) z ATC i SFTP"><figcaption>Nagłówek pulpitu IDCC (do 3C) z ATC i SFTP</figcaption></figure></div><p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p><div class="iconstrip"><span class="icell" title="Ikona rozwijania grupy (strzałka w dół)"><img src="screens/ccm/ccm-095.png" alt="Ikona rozwijania grupy (strzałka w dół)"><small>Ikona rozwijania grupy (strzałka w dół)</small></span><span class="icell" title="Ikona zwijania grupy (strzałka w górę)"><img src="screens/ccm/ccm-096.png" alt="Ikona zwijania grupy (strzałka w górę)"><small>Ikona zwijania grupy (strzałka w górę)</small></span><span class="icell" title="Ikona kłódki otwartej (odblokowane)"><img src="screens/ccm/ccm-105.png" alt="Ikona kłódki otwartej (odblokowane)"><small>Ikona kłódki otwartej (odblokowane)</small></span><span class="icell" title="Ikona kłódki zamkniętej (zablokowane)"><img src="screens/ccm/ccm-108.png" alt="Ikona kłódki zamkniętej (zablokowane)"><small>Ikona kłódki zamkniętej (zablokowane)</small></span></div></div>
+<div class="cact" id="c17"><h3>C.17: Wysyłka wyjątków: pliki IVA_ATC i raporty z Perun</h3><ol class="steps">
+<li>Dotyczy pozycji, dla których CCM dopuszcza wysyłkę pliku w formacie wygenerowanym przez sFTP: <strong>FIDx-710_ATC</strong> oraz <strong>raportów walidacyjnych z Perun4V</strong>.</li>
+<li>Przebieg jest taki sam jak przy zwykłej wysyłce ręcznej (<a href="#c9">C.9</a>): LPM na kafelek → <strong>Wyślij</strong> → wskaż plik → zatwierdź.</li>
+<li>Nazwa pliku musi odpowiadać masce przepływu: inaczej wysyłka kończy się błędem <strong>kod 39</strong> (nazwa) albo <strong>kod 40</strong> (data). Maski obowiązujące dla wyjątków zebrano w tabeli poniżej.</li>
+<li>Po prawidłowej wysyłce komunikat w rogu potwierdza przyjęcie pliku, a wiersz pozycji przyjmuje status wysłania ręcznego.</li>
+</ol><p class="iconshead">Maski plików dopuszczonych do wysyłki wyjątkowej:</p><table class="ref"><thead><tr><th>Pozycja</th><th>Przepływ</th><th>Maska nazwy pliku</th></tr></thead><tbody><tr><td>FID2-710_ATC</td><td><code>FID2-710_ATC-SFTP_PERUN-MINIO_CCA</code></td><td><code>rrrrmmdd-FID2-710-v*-10XPL-TSO------P-to-10V1001C--00264T.xml</code></td></tr><tr><td>FID3C-710</td><td><code>FID3C-710_SFTP_PERUN-EDX_KAFKA_CCCTOOL</code></td><td><code>rrrrmmdd-FID3C-710-v*-10XPL-TSO------P-to-10V1001C--00264T.xml</code></td></tr><tr><td>RAP_PERUN_ID2</td><td><code>RAP_PERUN_ID2-SFTP_PERUN2-MINIO_CCA</code></td><td><code>rrrrmmdd_*_Validation_Reports.zip</code></td></tr><tr><td>RAP_PERUN_ID2_ATC</td><td><code>RAP_PERUN_ID2_ATC-SFTP_PERUN2-MINIO_CCA</code></td><td><code>rrrrmmdd_*_Validation_Reports.zip</code></td></tr><tr><td>RAP_PERUN_ID3C</td><td><code>RAP_PERUN_ID3C-SFTP_PERUN2-MINIO_CCA</code></td><td><code>rrrrmmdd_*_Validation_Reports.zip</code></td></tr><tr><td>RAP_PERUN_ID3C_ATC</td><td><code>RAP_PERUN_ID3C_ATC-SFTP_PERUN2-MINIO_CCA</code></td><td><code>rrrrmmdd_*_Validation_Reports.zip</code></td></tr></tbody></table><p class="note">Gwiazdka oznacza numer wersji pliku (dla raportów: numer generowanego pliku).</p><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-125.png" alt="Plik FID2-710_ATC wysłany"><figcaption>Plik FID2-710_ATC wysłany</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-126.png" alt="Plik FID3C-710_ATC wysłany"><figcaption>Plik FID3C-710_ATC wysłany</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-127.png" alt="Raport RAP_PERUN_ID2 wysłany"><figcaption>Raport RAP_PERUN_ID2 wysłany</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-128.png" alt="Raport RAP_PERUN_ID2_ATC wysłany"><figcaption>Raport RAP_PERUN_ID2_ATC wysłany</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-129.png" alt="Raport RAP_PERUN_ID3C wysłany"><figcaption>Raport RAP_PERUN_ID3C wysłany</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-130.png" alt="Raport RAP_PERUN_ID3C_ATC wysłany"><figcaption>Raport RAP_PERUN_ID3C_ATC wysłany</figcaption></figure></div></div>
+<div class="cact" id="c18"><h3>C.18: Kontrola rozmiaru pliku i opóźnienia ACK</h3><ol class="steps">
+<li>Status <strong>czerwony z wykrzyknikiem</strong> oznacza, że dostarczony plik jest mniejszy niż minimalny rozmiar zdefiniowany w konfiguracji pulpitu.</li>
+<li>Monitorowany jest rozmiar pliku trafiającego do bucketu MinIO. Dla plików spakowanych prezentowany rozmiar dotyczy archiwum, nie zawartości.</li>
+<li>Rozmiar sprawdź przez LPM na kafelek → <strong>Informacje</strong>: otrzymany rozmiar, oczekiwany rozmiar i lokalizacja pliku. Okno zamknij przyciskiem <strong>Zamknij</strong>.</li>
+<li>Dla pozycji oczekujących na ACK obowiązuje skonfigurowane opóźnienie monitorowania: do jego upływu dymek kafelka podaje <strong>czas pozostały</strong> do sygnalizacji braku ACK.</li>
+<li>Po upływie opóźnienia status zmienia się na <strong>czerwony ze znakiem zapytania</strong>, a dymek podaje czas, jaki upłynął w oczekiwaniu na ACK.</li>
+</ol><div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-138.png" alt="Menu PPM na FID2-665 (status błędu)"><figcaption>Menu PPM na FID2-665 (status błędu)</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-139.png" alt="Informacja o zbyt małym rozmiarze pliku FID2-645"><figcaption>Informacja o zbyt małym rozmiarze pliku FID2-645</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-140.png" alt="Wiersz CBCORA ze statusem oczekiwania (?)"><figcaption>Wiersz CBCORA ze statusem oczekiwania (?)</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-141.png" alt="Tooltip - oczekiwanie na ACK (CBCORA)"><figcaption>Tooltip - oczekiwanie na ACK (CBCORA)</figcaption></figure></div><p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p><div class="iconstrip"><span class="icell" title="Legenda - status zły rozmiar pliku"><img src="screens/ccm/ccm-137.png" alt="Legenda - status zły rozmiar pliku"><small>Legenda - status zły rozmiar pliku</small></span><span class="icell" title="Ikona statusu OK (zielona)"><img src="screens/ccm/ccm-142.png" alt="Ikona statusu OK (zielona)"><small>Ikona statusu OK (zielona)</small></span></div></div>
+
+<h3 id="ccm-pokrycie">Pokrycie instrukcji użytkownika CCM</h3>
+<p>Przycisk <strong>Pomoc</strong> na pulpicie otwiera 50-stronicową „Instrukcję Użytkownika
+obsługującego proces ID" (CCM 1.0.15.2). Każdy jej rozdział ma odpowiednik w tej procedurze,
+podany niżej.</p>
+<table class="ref"><thead><tr><th>Rozdział instrukcji CCM 1.0.15.2</th><th>Strona</th><th>Gdzie w tej procedurze</th></tr></thead><tbody><tr><td>Cel i zakres dokumentu, używane skróty</td><td class="c">5</td><td>Rozdz. <a href="#s1">1</a> i <a href="#bpd">2</a></td></tr><tr><td>Logowanie i wybór pulpitu</td><td class="c">6</td><td><a href="#c1">C.1</a></td></tr><tr><td>Wybór pulpitu i doby monitorowanej</td><td class="c">7–9</td><td><a href="#c1">C.1</a>, <a href="#c2">C.2</a></td></tr><tr><td>Praca na pulpicie: tryby odświeżania</td><td class="c">10</td><td><a href="#c3">C.3</a></td></tr><tr><td>Praca na kilku pulpitach</td><td class="c">10</td><td><a href="#c14">C.14</a></td></tr><tr><td>Monitorowanie statusów dokumentów, opis statusów</td><td class="c">11–24</td><td><a href="#s2-legenda">Legenda kafelków</a>, <a href="#c5">C.5</a>, <a href="#c6">C.6</a>, katalog stanów (rozdz. <a href="#stany">17</a>)</td></tr><tr><td>Dodatkowe monitorowanie: powiadomienia i ich konfiguracja</td><td class="c">25–27</td><td><a href="#c4">C.4</a></td></tr><tr><td>Ustawienia widoku pulpitu</td><td class="c">27–28</td><td><a href="#c15">C.15</a></td></tr><tr><td>Wyświetlanie instrukcji użytkownika</td><td class="c">28</td><td><a href="#c13">C.13</a></td></tr><tr><td>Wyświetlanie informacji o pliku</td><td class="c">29–30</td><td><a href="#c6">C.6</a>, <a href="#c18">C.18</a></td></tr><tr><td>Grupowanie obszarów i pozycji, blokada kłódką</td><td class="c">30–32</td><td><a href="#c7">C.7</a>, <a href="#c16">C.16</a></td></tr><tr><td>Wysyłanie plików z CCM przed upłynięciem CET</td><td class="c">33–36</td><td><a href="#c9">C.9</a></td></tr><tr><td>Wysyłanie plików z CCM po upłynięciu CET</td><td class="c">37</td><td><a href="#c10">C.10</a></td></tr><tr><td>Walidacje wysyłanych plików (maska, data)</td><td class="c">38</td><td><a href="#c9">C.9</a>, <a href="#c17">C.17</a></td></tr><tr><td>Wysyłanie wyjątków dla raportów z Perun i IVA</td><td class="c">39–41</td><td><a href="#c17">C.17</a></td></tr><tr><td>Pobieranie plików z aplikacji CCM</td><td class="c">42–43</td><td><a href="#c8">C.8</a></td></tr><tr><td>Monitorowanie wielkości pliku</td><td class="c">44</td><td><a href="#c18">C.18</a></td></tr><tr><td>Opóźnienie monitorowania plików ACK</td><td class="c">45</td><td><a href="#c18">C.18</a></td></tr><tr><td>Wysyłka IVA BACKUP jako IVA w horyzoncie Intraday</td><td class="c">46–48</td><td><a href="#c12">C.12</a>, tryby zastępcze (rozdz. <a href="#awarie">15</a>)</td></tr><tr><td>Komunikaty walidacyjne (kody błędów)</td><td class="c">49–50</td><td><a href="#ccm-kody">Kody 20–75</a></td></tr></tbody></table>
 
 <h2 id="s4">9. Grupa I: IDCC(a), iteracja dzienna</h2>
 <div class="lead"><p>IDCC(a) prowadź według odrębnej procedury, na własnym pulpicie.</p>
@@ -4887,6 +4932,21 @@ walidacyjnych NOR/BUP.</li>
 </tbody></table>
 <div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-123.png" alt="Błąd nazwy pliku (kod 39) - zła nazwa FID"><figcaption>Błąd nazwy pliku (kod 39) - zła nazwa FID</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-124.png" alt="Błąd nazwy pliku (kod 40) - zła data"><figcaption>Błąd nazwy pliku (kod 40) - zła data</figcaption></figure><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-149.png" alt="Pulpit - blokada wysyłki backup (zła wersja)"><figcaption>Pulpit - blokada wysyłki backup (zła wersja)</figcaption></figure></div>
 
+<h3 id="ccm-kody">Komunikaty walidacyjne aplikacji CCM (kody 20–75)</h3>
+<div class="lead"><p>Komunikaty, którymi CCM odrzuca operację wykonywaną z pulpitu.</p>
+<ul class="kv">
+
+<li><b>Zakres:</b> porównanie plików LTA_PSE i F114, wysyłka backupowa, wysyłka i pobranie pliku,
+status ręczny, wyświetlanie pulpitu.</li>
+
+<li><b>Odczyt kodu:</b> numer pojawia się w komunikacie w rogu ekranu, razem z treścią błędu.</li>
+
+<li><b>Kody ACK z CCCt</b> (tabela wyżej) to inny zbiór: dotyczą losu pliku po wysłaniu,
+a nie samej operacji na pulpicie.</li>
+
+</ul></div>
+<table class="ref"><thead><tr><th>Akcja</th><th>Kod</th><th>Błąd</th><th>Pełny komunikat</th><th>Reakcja dyżurna</th></tr></thead><tbody><tr><td>Porównanie plików LTA_PSE i F114</td><td class="c">20</td><td>Błąd przy porównaniu plików</td><td>Nie znaleziono pliku do rozpakowania (brak pliku w przesłanej paczce ZIP).</td><td>Uzupełnij paczkę o brakujący plik i wyślij ponownie.</td></tr><tr><td>Porównanie plików LTA_PSE i F114</td><td class="c">21</td><td>Błąd przy porównaniu plików</td><td>Brak wymaganych wpisów ze znacznikiem PL w plikach do porównania.</td><td>Sprawdź, czy plik obejmuje obszar PL; przy braku danych PL zgłoś do CCC.</td></tr><tr><td>Porównanie plików LTA_PSE i F114</td><td class="c">22</td><td>Błąd przy porównaniu plików</td><td>Brak spójności w danych time interval.</td><td>Zweryfikuj zakres godzinowy obu plików; rozjazd zgłoś do CCC.</td></tr><tr><td>Porównanie plików LTA_PSE i F114</td><td class="c">23</td><td>Błąd przy porównaniu plików</td><td>Nieprawidłowa data biznesowa w time interval.</td><td>Popraw dobę handlową w pliku i wyślij ponownie.</td></tr><tr><td>Wysyłka backup</td><td class="c">24</td><td>Wysyłka backup jest niemożliwa</td><td>Nie znaleziono wpisu dla widoku pulpitu o podanym id.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka backup</td><td class="c">27</td><td>Operacja jest niemożliwa</td><td>Nie znaleziono pozycji o podanym id.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka backup</td><td class="c">28</td><td>Wysyłka backup jest niemożliwa</td><td>Nie znaleziono docelowego wpisu widoku pulpitu dla wysyłki dokumentu backupowego.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka backup</td><td class="c">30</td><td>Operacja jest niemożliwa</td><td>Nie znaleziono wpisu w definicjach dokumentów dla podanego kodu dokumentu.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wycofanie statusu ręcznego</td><td class="c">35</td><td>Zmiana statusu jest niemożliwa</td><td>Zmiana statusu nie jest możliwa, ponieważ proces nie istnieje.</td><td>Zgłoś administratorowi CCM; stan pozycji odnotuj w karcie dyżuru.</td></tr><tr><td>Wysyłka pliku</td><td class="c">37</td><td>Wysyłka pliku jest niemożliwa</td><td>Brak konfiguracji maski pliku w Connectorze.</td><td>Zgłoś administratorowi CCM; plik dostarcz kanałem zastępczym.</td></tr><tr><td>Wysyłka pliku</td><td class="c">38</td><td>Wysyłka pliku jest niemożliwa</td><td>Brak wpisu w bazie danych o podanym przepływie.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka pliku</td><td class="c">39</td><td>Niepoprawna nazwa pliku</td><td>Nazwa pliku niezgodna z maską pliku (wzór maski znajduje się w definicji przepływu w CN2).</td><td>Popraw nazwę zgodnie z maską (<a href="#maski">rozdz. maski plików</a>) i ponów wysyłkę.</td></tr><tr><td>Wysyłka pliku</td><td class="c">40</td><td>Niepoprawna nazwa pliku</td><td>Nieprawidłowa data w nazwie pliku; data musi być zgodna z monitorowaną dobą.</td><td>Popraw datę w nazwie albo przełącz pulpit na właściwą dobę (<a href="#c2">C.2</a>).</td></tr><tr><td>Wysyłka pliku</td><td class="c">41</td><td>Wysyłka pliku jest niemożliwa</td><td>Brak konfiguracji dla dokumentu, pliku XML.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka pliku</td><td class="c">42</td><td>Wysyłka pliku jest niemożliwa</td><td>Błąd konfiguracji MinIO: nie znaleziono bucketu po kluczu.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Pobranie pliku</td><td class="c">43</td><td>Operacja nie jest możliwa</td><td>Nie znaleziono wpisu widoku pulpitu o podanym id.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Pobranie pliku</td><td class="c">44</td><td>Pobranie pliku jest niemożliwe</td><td>Pobranie pliku dostępne tylko dla statusu dostarczony albo gdy wielkość pliku jest nieprawidłowa.</td><td>Poczekaj na dostarczenie pliku; przy pilnej potrzebie pobierz plik z MinIO.</td></tr><tr><td>Wyświetlanie pulpitu</td><td class="c">50</td><td>Nie znaleziono pulpitu o podanym ID</td><td>Pulpit o podanym ID nie istnieje.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wyświetlanie pulpitu</td><td class="c">51</td><td>Pulpit o podanym ID nie jest aktywny</td><td>Pulpit o podanym id nie jest aktywny.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka pliku z poziomu CCM</td><td class="c">72</td><td>Brak konfiguracji inkrementacji wersji zawartości pliku</td><td>Brak utworzonej konfiguracji do wysyłki pliku.</td><td>Zgłoś administratorowi CCM.</td></tr><tr><td>Wysyłka pliku z poziomu CCM</td><td class="c">73</td><td>Numery wersji w nazwie i w zawartości pliku nie zgadzają się</td><td>Numery wersji w nazwie pliku i w zawartości pliku nie zgadzają się.</td><td>Popraw numer wersji w nazwie albo w treści pliku i ponów wysyłkę.</td></tr><tr><td>Automatyczna wysyłka IVA Backup</td><td class="c">74</td><td>Błąd podczas wykonywania akcji dla pulpitu</td><td>Błąd podczas uruchamiania automatu do wysyłki backup.</td><td>Uruchom wysyłkę ręcznie (<a href="#c12">C.12</a>); przy powtórzeniu zgłoś administratorowi CCM.</td></tr><tr><td>Ustawianie statusu ręcznego</td><td class="c">75</td><td>Zmiana statusu zablokowana</td><td>Status IN_PROGRESS: trwa inna operacja na tym dokumencie.</td><td>Poczekaj na zakończenie operacji i powtórz nadanie statusu (<a href="#c11">C.11</a>).</td></tr></tbody></table>
+
 
 <div class="part" id="cz5"><span>Część V</span>Procedury awaryjne</div>
 
@@ -5754,7 +5814,7 @@ w całości.</li>
 - 🔴 <strong>Kategoria D: KRYTYCZNY</strong> (czarny / czarny) → zgłoszenie, brak możliwości naprawy</p>
 <p><strong>Zasada główna:</strong> ręczny znacznik (<code>W</code>, <code>W po CET</code>, <code>R</code>) w którejkolwiek kolumnie = Dyspozytor już wykonał interwencję / zatwierdził status = brak procedur backupowych.</p>
 <blockquote>
-<p>⚠ <strong>Każde ryzyko należy zgłosić do: CIZ, WPO, PSE-I (PSE Innowacje).</strong></p>
+<p>⚠ <strong>Każde ryzyko zgłoś do: CIZ, WPO, PSE-I (PSE Innowacje).</strong></p>
 </blockquote>
 <hr />
 <h4>Kategoria 🟢 A: STANY OK + Z RĘCZNYM ZNACZNIKIEM (24 stany, bez procedur backupowych)</h4>
@@ -6521,6 +6581,389 @@ w całości.</li>
 </table>
 <p><strong>Zasada:</strong> każdy stan z ręcznym znacznikiem (<code>W</code>, <code>W po CET</code>, <code>R</code>) w którejkolwiek kolumnie = Kategoria A (Dyspozytor już podjął decyzję / wykonał interwencję) = bez procedur backupowych; wymagany <a href="#P06">P06</a> wpis A.4.</p>
 <p><strong>Weryfikacja z Confluence (PDF s. 4-7):</strong> opisy IVA dla stanów z ręcznymi znacznikami <strong>nie mają sekcji „propozycja działania"</strong> → potwierdzono brak procedur backupowych.</p></details>
+
+<h3 id="stany-921">17.2 Katalog stanów finalnego NTC dla IDCC(a): FID1-921</h3>
+<div class="lead"><p>Publikacja ID NTCs do XBID zamyka iterację dzienną i ma jeden kafelek
+(kolumna sFTP/ZP wysł.), więc katalog prowadzi po kolorach.</p>
+<ul class="kv">
+
+<li><b>Zakres:</b> 11 stanów kafelka wraz z działaniami backupowymi dla każdego z nich.</li>
+
+<li><b>Bramki:</b> TET 14:45, CET 14:55; źródłem wyniku jest Core CC Tool (ID1-921).</li>
+
+<li><b>Uzupełnienie:</b> karta uniwersalna <a href="#st-FIDx-921">FIDx-921</a> podaje same
+kombinacje kafelków; ten katalog prowadzi przez ścieżkę postępowania dla każdej z nich.</li>
+
+</ul></div>
+<details class="gal"><summary>Rozwiń katalog 11 stanów finalnego NTC (FID1-921)</summary>
+<p><strong>TET:</strong> 14:45 | <strong>CET:</strong> 14:55 | <strong>Profil pulpitu:</strong> SFTP (tylko kolumna sFTP/ZP wyśl.)
+<strong>Źródło:</strong> Core CC Tool (centralny wynik CCCt: ID1-921 ID NTCs)
+<strong>Cel:</strong> publikacja <strong>ID NTCs do XBID</strong> jako wynik procesu IDCC(a)</p>
+<blockquote>
+<p>⚠ <strong>Każde ryzyko zgłoś do: CIZ, WPO, PSE-I (PSE Innowacje).</strong></p>
+</blockquote>
+<hr />
+<h5>Stan 1: <code>szary</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>szary</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Plik nie wymagany: pozostało &gt;30 min do TET (14:45). Stan normalny.</p>
+<h6>3. Działania backupowe</h6>
+<p>Brak: monitoring.</p>
+<hr />
+<h5>Stan 2: <code>pomarańczowy</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pomarańczowy</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Zbliża się TET (14:45). NTC z procesu IDCC(a) nie zostało jeszcze opublikowane do XBID.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 <a href="#narzedzia">Sprawdzenie w Core CC Tool: czy NTC wygenerowane</a></h4>
+<p>CCCt → logowanie → selektor procesu → <strong><code>ID1</code></strong> → <strong><code>Message Viewer</code></strong> → <strong><code>Message Definition</code></strong> → wpisz <strong><code>FID1-921</code></strong> lub <strong><code>ID1-921</code></strong> → <strong><code>Apply</code></strong></p>
+<p><strong>Decyzja:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status w CCCt</th>
+<th>Działanie</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>Processed</code></strong> lub plik widoczny</td>
+<td>NTC wygenerowane: czekać na transport sFTP/ZP (monitoring)</td>
+</tr>
+<tr>
+<td><strong>Brak wpisu</strong></td>
+<td>Proces centralny CCCt nie zakończony → kontakt <strong>CCC (<a href="#narzedzia">N13</a>)</strong></td>
+</tr>
+</tbody>
+</table>
+<h4>3.2 <a href="#narzedzia">Diagnostyka Connector 2.0</a></h4>
+<ul>
+
+<li>Sprawdź procesy CN2 (<a href="#N05">Connector 2.0</a>)</li>
+
+<li>Awaria → <strong>Zgłoś</strong> (CIZ, WPO, PSE-I)</li>
+
+</ul>
+<hr />
+<h5>Stan 3: <code>czerwony</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>czerwony</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Zbliża się CET (14:55), NTC niedostarczone lub błąd transportu sFTP/ZP. Stan alarmowy.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 <a href="#narzedzia">Weryfikacja w Core CC Tool</a></h4>
+<ul>
+
+<li>CCCt → <code>ID1 process</code> → Message Viewer → <code>FID1-921</code></li>
+
+<li>Status <code>Processed</code> → NTC istnieje, problem w transporcie sFTP/ZP → 3.2</li>
+
+<li>Brak wpisu → centralny proces CCCt nie zakończony → CCC pilnie</li>
+
+</ul>
+<h4>3.2 <a href="#narzedzia">Diagnostyka Connector 2.0 / sFTP</a></h4>
+<ul>
+
+<li>Sprawdź CN2 i sFTP</li>
+
+<li>Awaria → zgłoś pilnie</li>
+
+</ul>
+<h4>3.3 Zgłoszenie</h4>
+<ul>
+
+<li><strong>CCC (<a href="#narzedzia">N13</a>)</strong>, telefonicznie</li>
+
+<li><strong>Zgłoś</strong> (CIZ, WPO, PSE-I)</li>
+
+</ul>
+<hr />
+<h5>Stan 4: <code>czarny</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>czarny</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p><strong>KRYTYCZNE</strong>, minął CET (14:55), NTC niedostarczone do XBID. Brak lokalnego fallbacku. W IDCC(b) może aktywować się <strong><a href="Ryzyka_per_aplikacja_IDCC.md#xbid">XBID-R02 Late NTC delivery</a></strong> (proces IDCC(b) wstrzymany do 22:30).</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 Zgłoszenie natychmiastowa</h4>
+<ul>
+
+<li>Telefon <strong>CCC (<a href="#narzedzia">N13</a>)</strong></li>
+
+<li><strong>Zgłoś</strong> (CIZ, WPO, PSE-I)</li>
+
+</ul>
+<h4>3.2 Monitoring odzyskania</h4>
+<ul>
+
+<li>Sprawdź, czy CCCt zakończył proces centralny (<a href="#narzedzia">N15</a>)</li>
+
+<li>Jeśli NTC pojawi się po CET → fioletowy (Stan 7); akceptowalne z opóźnieniem</li>
+
+<li>Brak wznowienia przed 22:30 → IDCC(b) wstrzymane → zgłoszenie XBID-R02</li>
+
+</ul>
+<h4>3.3 <a href="#P06">P06: Wpis A.4</a></h4>
+<ul>
+
+<li>Pełny opis zdarzenia z przyczyną</li>
+
+</ul>
+<hr />
+<h5>Stan 5: <code>zielony</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zielony</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p><strong>Happy Day</strong>, NTC z IDCC(a) prawidłowo opublikowane do XBID przez sFTP/ZP.</p>
+<h6>3. Działania backupowe</h6>
+<p>Brak: proces przebiegł poprawnie.</p>
+<hr />
+<h5>Stan 6: <code>ciemnozielony W</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ciemnozielony W</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>NTC wysłane ręcznie z poziomu CCM przed CET (PPM → Wyślij). Stan backupowy.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 <a href="#P06">P06: Wpis A.4</a></h4>
+<ul>
+
+<li>Uzasadnij przyczynę ręcznej wysyłki (typowo awaria CN2/sFTP)</li>
+
+</ul>
+<hr />
+<h5>Stan 7: <code>fioletowy</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fioletowy</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>NTC dostarczone do XBID po CET, ale OK. Proces zakończony z opóźnieniem.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 <a href="#P06">P06: Wpis A.4</a></h4>
+<ul>
+
+<li>Najedź na fioletowy → odczytaj czas dostarczenia</li>
+
+<li>Wpis z uzasadnieniem opóźnienia</li>
+
+</ul>
+<hr />
+<h5>Stan 8: <code>ciemnozielony W po CET</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ciemnozielony W po CET</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Ręczna wysyłka NTC po CET (opcja „Wyślij po CET" w CCM). Proces zakończony po terminie.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 <a href="#P06">P06: Wpis A.4</a></h4>
+<ul>
+
+<li>Pełne uzasadnienie opóźnienia</li>
+
+<li>Zgłoś (informacyjnie)</li>
+
+</ul>
+<hr />
+<h5>Stan 9: <code>zielony R</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zielony R</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Status ręczny 'R' nadany przez Dyspozytora po weryfikacji w CCCt.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 <a href="#P06">P06: Wpis A.4</a></h4>
+<ul>
+
+<li>Uzasadnij dlaczego status ręczny</li>
+
+</ul>
+<hr />
+<h5>Stan 10: <code>czerwony ?</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>czerwony ?</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Wysyłka trwa: sFTP/ZP w trakcie transportu, brak potwierdzenia w wyznaczonym czasie (&gt;2-3 min).</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 Oczekiwanie</h4>
+<ul>
+
+<li>Czekaj 5 min od TET</li>
+
+</ul>
+<h4>3.2 <a href="#narzedzia">Weryfikacja w CCCt</a> (po 5 min)</h4>
+<ul>
+
+<li>Message Viewer → FID1-921 → status</li>
+
+<li>Processed → CCM nie odświeżył; zgłoś</li>
+
+<li>Brak wpisu → awaria CN2 → zgłoś</li>
+
+</ul>
+<hr />
+<h5>Stan 11: <code>czerwony !</code></h5>
+<h6>1. Kafelki</h6>
+<table>
+<thead>
+<tr>
+<th>sFTP/ZP wyśl.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>czerwony !</td>
+</tr>
+</tbody>
+</table>
+<h6>2. Co oznaczają kafelki</h6>
+<p>Plik dostarczony, ale rozmiar &lt; minimum. Prawdopodobnie niekompletne dane NTC.</p>
+<h6>3. Działania backupowe</h6>
+<h4>3.1 Weryfikacja rozmiaru</h4>
+<ul>
+
+<li>CCM → LPM → <strong>Informacje</strong></li>
+
+<li>Odczytaj rzeczywisty rozmiar vs oczekiwany</li>
+
+</ul>
+<h4>3.2 <a href="#P04">P04: Pobranie z MinIO + weryfikacja</a></h4>
+<ul>
+
+<li>Sprawdź zawartość pliku NTC</li>
+
+<li>Niepoprawne dane → zgłoszenie <strong>CCC (<a href="#narzedzia">N13</a>)</strong>: centralny proces CCCt mógł zwrócić niepoprawny wynik</li>
+
+</ul>
+<h4>3.3 Zawartość OK pomimo rozmiaru</h4>
+<ul>
+
+<li>Zgłoś (zmiana konfiguracji minimum rozmiaru pliku)</li>
+
+</ul>
+<hr />
+<h5>Definicja pliku</h5>
+<p><strong>Plik:</strong> FID1-921 (Final Intraday NTC, IDCC(a))</p>
+<p><strong>Plik przychodzący z:</strong> <strong>Core CC Tool (centralny proces)</strong> brak <a href="#narzedzia">N15</a>. Kod centralny CCCt: <strong>ID1-921</strong> (ID NTCs).
+<strong>Plik wychodzący do:</strong> <strong>XBID</strong>, system aukcyjny intraday (<a href="#narzedzia">N17</a>).
+<strong>Transport:</strong> Connector 2.0 → MinIO → sFTP/ZP (kolumna sFTP/ZP wyśl. w CCM).</p>
+<p><strong>Budowa pliku:</strong>
+- <strong>Format:</strong> XML
+- <strong>Maska nazwy:</strong> <code>rrrrMMdd-FID1-921-v*-&lt;sender&gt;-to-&lt;receiver&gt;.xml</code>
+- <strong>Zawartość:</strong> Final Intraday Net Transfer Capacities (NTC): finalne wartości zdolności przesyłowych intraday dla iteracji IDCC(a), dla wszystkich kierunków transgranicznych w obszarze Core
+- <strong>Struktura logiczna:</strong> TimeSeries per kierunek, wartości NTC per godzina (MTU = 60 min)
+- <strong>Wersjonowanie:</strong> v1 (typowo); kolejne wersje gdy poprawki centralne
+- <strong>Charakter:</strong> wynik <strong>centralny CCCt</strong> (nie generowany przez TSO PSE); TSO PSE wyłącznie monitoruje publikację</p>
+<p><strong>Uwagi specyficzne dla FID1-921:</strong>
+- Brak lokalnego fallbacku: TSO nie generuje NTC samodzielnie
+- W przypadku Late delivery: automatyczne wznowienie po IDA2 (deadline 22:30 dla IDCC(b))
+- <a href="#zasady">rozdz. 16</a><em>„Kody ID1-NNN są generowane przez CCCt centralnie; dyspozytor PSE wyłącznie monitoruje ich publikację, nie wykonuje czynności wykonawczych"</em></p></details>
 
 <h2 id="procedury">18. Procedury P01–P06 i procedury narzędziowe</h2>
 <h3>Procedury reagujące na ryzyka (P01–P06)</h3>
