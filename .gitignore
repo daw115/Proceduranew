@@ -4,5 +4,6 @@ __pycache__/
 Procedura_new/
 Procedura (1).zip
 tmp_*
+_print_*.html
 *.pyc
 .claude/worktrees/

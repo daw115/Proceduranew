@@ -115,6 +115,82 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   aneks nie wciąga już ogona; defensywne czyszczenie </body>/</html> ze slice'ów.
 - Test funkcjonalny headless Chrome: render() OK, seed 2 komentarzy → panel + pinezki OK.
 
+## v8 — przebudowa wokół uniwersalnego pulpitu (31.07)
+- `_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html` (~610 KB, 14 rozdziałów). Założenie
+  główne: JEDEN uniwersalny pulpit FIDx dla IDCC(b)–(e) (iteracja = podstawienie prefiksu
+  FID2/FID3C/FID3), IDCC(a) osobno; opisane WSZYSTKIE czynności: automatyczne (A),
+  dyspozytorskie (D) i fallbackowe (F) — 8 faz b–e (48 czynności, 31 fallbacków) + 6 faz a
+  (15 czynności, 11 fallbacków); 13 czynności ręcznych CCM z ekranami.
+- Katalog stanów uniwersalny: 24 karty kodów / 313 stanów (zamiast 78 plików per iteracja w v7).
+- Domknięcie treści w tej sesji:
+  - rozdz. 9.1 „Ryzyka uniwersalne U01–U23" (wycinek Inwentarza) — naprawia 246 wiszących
+    linków `#Uxx`; U→R linkowane tylko dla kodów istniejących w bazie ryzyk (R08/R10 nie istnieją).
+  - rozdz. 11 „Kwestie otwarte" (TODO-3…8 z Inwentarza) — cel linku `#todo` z opisu bucketu `mam/`.
+  - ekrany: 111 → 291 wpiętych (galerie zwijane: Kreator IDCF, 32 stany GLSK FID607, NOR_03,
+    BUP_03; dymki błędów i przykładowe wiersze pulpitu przy legendzie). Niewpięte 8 = mikroikony.
+- Naprawy błędów budowy:
+  - wycinek tabeli ACK ciął się na `|---|` (separator markdown) → tabela kończyła się na nagłówku;
+    ogranicznik zmieniony na `<a id="procedures">`.
+  - nagłówki z wycinków Inwentarza wchodziły jako `<h1>/<h2>` ze starą numeracją („1.A.", „3.G.")
+    i konkurowały z rozdziałami v8 → `reheading()`: h1 out, h2→h3 bez numeru, h3→h4.
+  - tabele z markdownu (21 szt.) były bez stylu → CSS `main table:not([class])` jak `.ref`.
+  - `~~przekreślenie~~` (brak w python-markdown) → `<del>`; „HTML §9" → „Procedura v5.2 §9".
+- Build waliduje teraz kotwice wewnętrzne (672 linki / 209 kotwic, 0 martwych) i pliki obrazów —
+  martwa kotwica = exit 1.
+- `_gen_pdf_chrome.py` (nowy) — druk przez headless Chrome z rozwinięciem `<details>`;
+  `_gen_pdf.py` (fpdf2) NIE nadaje się do v8 (gubi tekst, wypisuje surowe tagi).
+  CSS druku: pulpit skalowany do szerokości strony, `::details-content` widoczne, tytuły kart zachowane.
+- Weryfikacja w przeglądarce: 14 h2 (dokładnie rozdziały), 1 h1, 0 martwych kotwic, 0 błędów konsoli,
+  0 obrazów 404, brak przewijania poziomego przy 1280 px.
+
+## v8 — przegląd językowy i styl inżynierski (31.07, druga tura)
+- **Zero długich myślników** w dokumencie (było 1379). `nodash()` w generatorze działa na gotowym
+  HTML (tekst + atrybuty title/alt), więc obejmuje WSZYSTKIE źródła: staticHints, Inwentarz,
+  karty ryzyk, fragmenty frag7_*/process2_*. Reguły: „—" jako jedyna treść komórki → „brak";
+  „krótka etykieta — opis" → dwukropek; pozostałe wtrącenia → przecinek; myślnik otwierający
+  węzeł po znaczniku zamykającym → przecinek (kontynuacja zdania), po znaczniku otwierającym → usuwany.
+  Każda linia węzła przetwarzana osobno (listy). Myślniki w źródłach zostają, bo są delimiterem
+  dla `split('—')` przy budowie nawigacji; normalizacja następuje na wyjściu.
+  UWAGA na regex: dopasowanie musi używać lookahead `(?=<)`, inaczej skonsumowany znak `<`
+  psuje rozpoznanie kolejnego znacznika i zdania sklejają się bez separatora
+  (objaw: „Wiersz <strong>AC (FIDx-831)</strong>oba kafelki zielone").
+- Teksty autorskie przepisane na styl inżynierski: krótkie zdania oznajmujące, tryb rozkazujący,
+  wyliczenia jako listy (`<li>` każdy w nowej linii źródła). Przepisane: lead rozdziałów 1–14,
+  zasada dokumentu, rola dyspozytora, wartości operacyjne v4.1, jak czytać tabelę, D0.2, D7.1, D7.2.
+- Ujednolicony tryb rozkazujący także w tekstach importowanych (`IMPERATIV` w `univ_text`):
+  „należy zweryfikować" → „zweryfikuj", „Zweryfikować" → „Zweryfikuj" itd. Pozostały tylko
+  poprawne formy typu „TSO mają zweryfikować".
+- **Powielanie ekranów przy odwołaniach** (`refshot()` + `auto_refshot()`): czynność lub fallback
+  powołujący się na operację w CCM dostaje kluczowy ekran tej operacji na miejscu, bez skoku do
+  rozdz. 3. Wyzwalacze: jawny `ref='#cX'` oraz wzorce tekstowe (`TEXT2ACTION`: IVA BACKUP → C.12,
+  status ręczny → C.11, Manual Upload → C.9, Informacje → C.6 itd.). 18 powiązań przy czynnościach
+  + 4 ekrany operacji na wstępie katalogu stanów (rozdz. 7); 22 bloki, 305 figur.
+  Wzorce zawężone po przeglądzie trafień: „Manual Upload" w liście dostępów i „IVA BACKUP"
+  w adresacie zgłoszenia nie wyzwalają już ekranu (fałszywe trafienia D0.2 i D7.2).
+- Naprawiona usterka źródłowa staticHints: brak separatora w „Core CC Tool szczegóły w bazie ryzyk".
+- Dokument: 625 KB, 0 martwych kotwic (703 linki wewnętrzne), 727 pozycji list, 0 błędów konsoli.
+
+## v8 — podział na dwie grupy procedur (31.07, trzecia tura)
+- **Kolejność zmieniona: IDCC(a) przed IDCC(b)–(e).** Rozdz. 4 = „Grupa I: IDCC(a), iteracja dzienna"
+  (własny pulpit, jeden zestaw godzin), rozdz. 5 = „Grupa II: IDCC(b)–(e), iteracje śróddzienne"
+  (jeden wzorzec, procedury identyczne). Rozdz. 1.2 opisuje podział na grupy tabelą z rowspan.
+- **Godziny per przypadek**: `faza_times()` otwiera każdą fazę tabelą „Bramki czasowe w tej fazie
+  (TET / CET)" wygenerowaną z PULPIT/PULPIT_A + TIMES. Dla grupy II kolumny to IDCC(b) FID2 /
+  IDCC(c) FID3C / IDCC(d)+(e) FID3, dla grupy I jedna kolumna IDCC(a). 10 tabel.
+  Dopasowanie obszaru ignoruje dopisek w nawiasie, a faza „składowe agregatu" pokazuje pozycje
+  poziomu 1 zamiast nagłówków.
+- **Dwa błędy w danych czasowych naprawione** (dotyczyły też macierzy z rozdz. 2.3):
+  1. `TIMES` było kluczowane surową nazwą przepływu zawierającą numer iteracji („Raporty ID3C
+     z Perun"), więc każda iteracja tworzyła osobny wpis i godziny (c)/(d) znikały → klucz
+     przepuszczony przez `univ_text()`.
+  2. `times_row()` zwracało trafienie po nazwie zamiast scalenia; przy niespójnych nazwach
+     („Final Intraday NTC" vs „NTCs") gubiło IDCC(c) → teraz `{**merged, **exact}`.
+  Kontrola: 0 braków w tabelach faz; jedyny pozostały brak to DACF_IGM_UCT (tylko IDCC(b)).
+- **Ekrany dopasowane do przypadku**: pulpit IDCC(a) (ccm-004/056/051/026) vs pulpit śróddzienny
+  (ccm-015/098/059); fazy A2/A4/A5 dostały ekrany FID1, fazy F1/F3/F4/F5 ekrany FID2 i FID3C
+  z podpisami wskazującymi iterację (`podpisy=` w definicji fazy → `cap_over` w `shots()`).
+  321 figur.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
