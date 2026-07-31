@@ -395,6 +395,60 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument bez zmian treściowych; PDF **441 stron A4** / 18,4 MB (poprzednio 323 strony Letter
   w skali 0,65).
 
+## v8 — warstwa formalna dokumentu proceduralnego (31.07, dwunasta tura)
+Przegląd pod kątem „czy to jest inżynierski dokument proceduralny" wykazał braki warstwy
+formalnej przy kompletnej treści. Wszystkie uzupełnione w tej turze.
+
+- **Karta dokumentu** (sekcja przed Częścią I, kotwica `#karta`, BEZ znacznika `§`, więc
+  numeracja rozdziałów 1–23 zostaje nietknięta): metryka (11 pól, wypełnia właściciel),
+  historia zmian v5.2 → v8.0, zasady stosowania (pierwszeństwo instrukcji ruchowych, tryb
+  odstępstwa, zgłaszanie błędów procedury, cykl przeglądu, forma obowiązująca = HTML),
+  system oznaczeń (rozdziały, C.x, fazy, A/D/F, P, R/U, kody, scenariusze) oraz tabela
+  dokumentów źródłowych (12 pozycji: wersja, data, sposób wykorzystania, rozdział docelowy).
+  Rozdz. „Źródła" (1.5) odsyła do karty zamiast powielać listę.
+- **Poprawki faktograficzne w cytowaniu źródeł** (znalezione przy budowie tabeli źródeł):
+  - BUP_03 cytowany jako **v0.32 z 05.01.2026**, a plik i jego metryka mówią **v0.31
+    z 01.08.2025 (Final)**. Poprawione w `frag7_walidacja.html` (3 miejsca).
+  - Twierdzenie „zmiana v0.32: dawniej F109" jest nieprawdziwe: v0.31 mówi wprost, że
+    **F109 i F308 stosuje się zamiennie** (tak samo F123 i F515). Opis poprawiony.
+  - Instrukcja CCM opisywana wersją aplikacji (1.0.15.2) zamiast wersją dokumentu:
+    poprawnie **2.6 z 24.03.2026 (aplikacja CCM 1.0.15.2)**, 3 miejsca.
+- **Role i eskalacja** (rozdz. 1.4, kotwica `#role`): 9 ról (stanowiska 5 i 6, TSCNET, Coreso,
+  USY IDCC, USY ECP/EDX, administrator CCM, PSE Innowacje, CIZ/WPO) z zakresem, momentem
+  angażowania i kanałem; drabina eskalacji 3 poziomów z wyzwalaczem, działaniem i terminem
+  odniesionym do bramek TET/CET (bez zmyślania czasów reakcji).
+- **42 fallbacki rozliczalne**: model `F()` przyjmuje `kto`, `termin`, `kryterium`, `eskalacja`;
+  renderowane jako blok `ul.fbpola` pod działaniem. Wartości wyprowadzone z treści działania
+  (kto), bramek fazy (termin) i stanu docelowego odpowiadającej czynności D (kryterium);
+  8 fallbacków bez czynności PSE ma wprost „Nie dotyczy: brak czynności wykonawczych PSE".
+  Build sprawdza komplet pól i przerywa przy braku (`fallbacki rozliczalne: 42 / 42`).
+  Uzupełniony też jedyny brakujący stan docelowy czynności (D1.2).
+- **Zapisy z dyżuru** (nowy rozdz. 22): karta A.4 jako formularz (11 kolumn z P06, 4 puste
+  wiersze, miejsce na podpisy), tabela „kiedy wpis jest obowiązkowy" (8 zdarzeń z linkami do
+  czynności), miejsce przechowywania i kontrola zapisów jako pola do uzupełnienia.
+  45 odwołań „karta A.4" w tekście prowadzi teraz do formularza (`on_plain_text`, z rozwinięciem
+  linku w nagłówkach, żeby nagłówek nie linkował do samego siebie). Checklisty dostały nagłówek
+  z polami doba/iteracja/dyspozytor/godzina i miejsce na podpis.
+- **Rejestr kwestii otwartych** zastąpił wycinek „TODO" z Inwentarza: 3 rozstrzygnięte + 8
+  otwartych, każda pozycja z właścicielem i wskazaniem, czego dotyczy. KW-03 (ścieżka statusu
+  ręcznego) rozstrzygnięta treścią instrukcji CCM przepisaną w C.11. **Zero znaków „❓"
+  w tekście operacyjnym**: 9 wystąpień zamienionych na odsyłacz `KW-xx` (`kwestie()`), build
+  przerywa, gdy w dokumencie zostanie znak zapytania.
+- **PDF jako dokument nadzorowany** (`_gen_pdf_chrome.py` + nowa zależność **PyMuPDF**,
+  wyłącznie w kroku drukującym; build HTML bez zmian):
+  - generator zapisuje `docmap.json` (74 nagłówki h2/h3 w kolejności dokumentu),
+  - strony spisu treści rysowane w PyMuPDF (DejaVu, kropki prowadzące) i doklejane na początek,
+    numery przeliczone o offset; asercja: nieznaleziony nagłówek = exit 1,
+  - żywa pagina: identyfikator i wersja, tytuł rozdziału, „Strona X z Y" (tytuł chowany, gdy
+    nie mieści się między etykietą a numerem),
+  - zakładki PDF (74) i metadane (tytuł, autor, temat, słowa kluczowe).
+  PUŁAPKA: szerokości tekstu trzeba mierzyć `fitz.Font(fontfile=…).text_length`, nie metrykami
+  `helv` — inaczej kropki prowadzące wychodzą poza numer strony.
+- Kontrola: 455 stron A4, 74 zakładki, **0 pozycji spisu treści niezgodnych z faktyczną stroną**,
+  0 stron bez stopki, 0 obrazów poza obszarem strony, 0 utraconych komórek i podpisów
+  (HTML ↔ PDF), 24 h2 / 1 h1, 0 martwych kotwic, 0 zagnieżdżonych `<a>`, 0 błędów konsoli.
+  Dokument 984 KB, 305 kotwic / 1252 linki wewnętrzne.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
