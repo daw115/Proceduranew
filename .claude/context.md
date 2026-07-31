@@ -331,6 +331,46 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — triage stanów + ostatnie dokumenty źródłowe (31.07, dziesiąta tura)
+- **Kategorie działania A–D w katalogu stanów** (`parse_kategorie()`, `kategoria()`, `kat_badge()`).
+  Źródło: `Drzewka_ryzyk_IDCC.html` (126 drzewek decyzyjnych per plik, kategorie A OK /
+  B MONITORING / C BACKUP WYMAGANY / D KRYTYCZNY). Dopasowanie idzie **po zestawie kafelków**,
+  nie po tekście sytuacji: opisy redagowano po wygenerowaniu drzewek, więc po tekście trafia
+  tylko 171/313, po kafelkach 313/313. Drzewka rysują pusty kafelek („puste") tam, gdzie
+  staticHints ma UNKNOWN, stąd dopasowanie zapasowe po podmianie PUSTE↔UNKNOWN
+  (bez niego brakowało 17 stanów).
+  - Nowa kolumna „Kategoria" w tabelach stanów, licznik A/B/C/D w nagłówku każdej karty,
+    rozdz. 16 otwiera legenda z rozkładem: **A 146 / B 49 / C 92 / D 26** (313 stanów).
+  - Wiersze C i D wyróżnione tłem; `data-kat` na `<tr>` (uwaga przy grepie: selektory CSS
+    `tr[data-kat="C"]` też się liczą, stąd 316 trafień zamiast 313).
+  - Asercja `KAT_MISS` = exit 1: dokument nie pokaże stanu bez triage.
+- **Ostatnie dokumenty źródłowe wciągnięte do procedury** (domknięcie zasady „wszystko
+  w jednym pliku"):
+  - `Przyklady_FID1-921.md` → rozdz. 16.3, katalog 11 stanów Final Intraday NTC dla IDCC(a).
+    `przyklady_831()` przemianowane na `przyklady_md(nazwa)` i użyte dwa razy.
+  - `Opisy_plikow_IDCC.html` → rozdz. 6.5 „Opisy plików per typ i profil pulpitu": 5 grup
+    (2CCT / SFTP / 2MS+MIN / 3COL / SFTP modele), 52 znaczniki profilu; kod w tabeli linkuje
+    do karty stanów, źródło do definicji narzędzia.
+  - `Procedura_obslugi_punkt_IDCC.html` → rozdz. 22.1 „Obsługa procesu na punkcie": karta
+    na stanowisko 5 i 6. `kafelki_inline()` + `KOLOR2ENUM` zamieniają kafelki rysowane w źródle
+    stylem inline (`background:#00B050` + znak R/W/!/?) na te same obrazy z `img_ccm/tiles`,
+    co w reszcie dokumentu (11 kafelków, 0 pozostałych `span.tt`).
+  - `Ryzyka_per_aplikacja_IDCC.md` → rozdz. 12.3 „Ryzyka według aplikacji": 32 karty z 12
+    aplikacji, druga oś nawigacji po ryzykach (wejście od strony narzędzia, nie pliku).
+    PUŁAPKA kotwic: własne kotwice fragmentu dostają przedrostek `ra-`, bo `#kreator` jest
+    zajęte przez rozdział procedury; prefiksowanie musi iść **przed** zamianą odesłań
+    zewnętrznych, inaczej złapie świeżo utworzone `#N01`/`#P01`/`#U01`.
+    Kotwice kart `<Aplikacja>-Rnn` nadawane z nagłówków (markdown ich nie generuje).
+- **Usterka źródłowa v5.2**: w komórkach tabeli scenariuszy zostały nieprzetworzone wyróżnienia
+  markdownu (7 miejsc typu `**Zakaz: fallback 20% Fmax z DA.**`) i trafiały do v8 jako gwiazdki.
+  `v52_slice()` zamienia je na `<strong>`; build ma asercję na surowy markdown w treści (exit 1).
+- Kontrola w przeglądarce (Playwright + Chromium): 0 błędów konsoli, 0 martwych kotwic,
+  brak przewijania poziomego przy 1280 px, 313 wierszy z kategorią, 52 znaczniki profilu.
+  Obrazy zgłaszane jako „niekompletne" to lazy-loading poniżej ekranu, pliki istnieją.
+- Dokument: 1022 KB, 325 kotwic / 1251 linków wewnętrznych (0 martwych), 1228 obrazów,
+  232 tabele, PDF **325 stron** / 18,8 MB.
+- Zależność kontroli: `playwright` (Chromium z `/opt/pw-browsers`, `CHROME_BIN` dla PDF).
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

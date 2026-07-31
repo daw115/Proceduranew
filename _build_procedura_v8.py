@@ -18,7 +18,7 @@ Założenia v8 (budowa od nowa):
 """
 import hashlib, json, re, html, sys
 from pathlib import Path
-from collections import OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 
 import docx
 import markdown
@@ -333,6 +333,60 @@ ENUM2TILE = {
     'FAILURE': 'czerwony.png', 'ACKNOTRECEIVED': 'czerwony_q.png', 'FILESIZEBAD': 'czerwony_excl.png',
     'EXCEEDED': 'czarny.png', 'PROCESSRUNNING': 'szary_q.png', 'UNKNOWN': 'szary.png',
 }
+
+
+# ── kategorie działania A–D (triage) ──────────────────────────────────────
+# Źródło: Drzewka_ryzyk_IDCC.html — drzewka decyzyjne per plik, w których każdy stan jest
+# przypisany do kategorii. Dopasowanie idzie po zestawie kafelków, nie po tekście sytuacji:
+# opisy były redagowane po wygenerowaniu drzewek, kombinacja kafelków jest niezmienna.
+KAT_TILE = {'zielony': 'SUCCESS', 'zielony R': 'FORCEDSUCCESS', 'ciemnozielony W': 'SENTMANUALLY',
+            'W po CET': 'SENTMANUALLYAFTERCET', 'fioletowy': 'CONN_AFTER_CET',
+            'pomarańczowy': 'WARNING', 'czerwony': 'FAILURE', 'czerwony ?': 'ACKNOTRECEIVED',
+            'czerwony !': 'FILESIZEBAD', 'czarny': 'EXCEEDED', 'szary ?': 'PROCESSRUNNING',
+            'szary': 'UNKNOWN', 'puste': 'PUSTE'}
+KAT_OPIS = {
+    'A': ('OK', 'Stan poprawny. Bez działań, wyłącznie odnotowanie.'),
+    'B': ('MONITORING', 'Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką.'),
+    'C': ('BACKUP WYMAGANY', 'Uruchom procedurę backupową z kolumny obok.'),
+    'D': ('KRYTYCZNY', 'Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj.'),
+}
+
+
+def parse_kategorie():
+    t = (ROOT / 'Drzewka_ryzyk_IDCC.html').read_text(encoding='utf-8')
+    res = {}
+    for blok in re.findall(r'<details class="file".*?</details>', t, re.S):
+        kod = re.search(r'<summary>([A-Za-z0-9_\-]+)\s*—', blok).group(1)
+        parts = re.split(r'<span class="ncat">Kategoria ([A-D]) —', blok)
+        for i in range(1, len(parts), 2):
+            kat, body = parts[i], parts[i + 1]
+            for st in re.findall(r'<span class="nstate">(.*?)</span>\s*<ul>', body, re.S):
+                tiles = tuple(KAT_TILE.get(x, x)
+                              for x in re.findall(r'class="tt"[^>]*title="([^"]*)"', st))
+                res.setdefault(univ(kod), {}).setdefault(tiles, kat)
+    return res
+
+
+UKAT = parse_kategorie()
+KAT_MISS = []
+
+
+def kategoria(code, cols):
+    """Kategoria działania dla stanu. Klucz: kod uniwersalny + zestaw statusów kafelków.
+
+    Drzewka rysują pusty kafelek („puste") tam, gdzie staticHints ma UNKNOWN, stąd
+    dopasowanie zapasowe po podmianie."""
+    key = tuple(en for _, en in cols)
+    d = UKAT.get(code, {})
+    k = d.get(key) or d.get(tuple('PUSTE' if e == 'UNKNOWN' else e for e in key))
+    if not k:
+        KAT_MISS.append((code, key))
+    return k or '?'
+
+
+def kat_badge(k):
+    nazwa, opis = KAT_OPIS.get(k, ('?', 'Brak przypisania kategorii.'))
+    return f'<span class="kat kat{k}" title="{esc(opis)}"><b>{k}</b> {esc(nazwa)}</span>'
 
 
 def tile(colname, enum):
@@ -1532,23 +1586,43 @@ def render_state_cards():
         meta = meta_row(code)
         t = times_row(code)
         tt = ' · '.join(f'{it} {v[0]}/{v[1]}' for it, v in t.items()) if t else '—'
-        rows = []
+        rows, kats = [], Counter()
         for s in d['states']:
             tiles = ''.join(tile(cn, en) for cn, en in s['cols'])
-            rows.append(f'<tr><td class="tiles">{tiles}</td><td>{univ_text(s["sit"])}</td>'
+            k = kategoria(code, s['cols'])
+            kats[k] += 1
+            rows.append(f'<tr data-kat="{k}"><td class="tiles">{tiles}</td>'
+                        f'<td class="katcol">{kat_badge(k)}</td><td>{univ_text(s["sit"])}</td>'
                         f'<td class="proc">{univ_text(s["proc"])}</td></tr>')
         anchor = 'st-' + re.sub(r'[^A-Za-z0-9]+', '-', code)
+        licznik = ' '.join(f'<span class="kat kat{k} mini" title="{esc(KAT_OPIS[k][1])}">'
+                           f'{k} {kats[k]}</span>' for k in 'ABCD' if kats[k])
         out.append(
             f'<details class="card" id="{anchor}"><summary><span class="ccode">{esc(code)}</span> '
-            f'<span class="cname">{esc(d["name"])}</span> <span class="cnt">{len(d["states"])} stanów</span></summary>'
+            f'<span class="cname">{esc(d["name"])}</span> <span class="cnt">{len(d["states"])} stanów</span> '
+            f'<span class="katsum">{licznik}</span></summary>'
             f'<div class="cmeta"><p><strong>Opis:</strong> {esc(meta.get("opis", "—"))}</p>'
             f'<p><strong>Ścieżka pliku:</strong> {esc(meta.get("sciezka", "—"))}</p>'
             f'<p><strong>Źródło:</strong> {esc(meta.get("zrodlo", "—"))} &nbsp;|&nbsp; '
             f'<strong>Profil pulpitu:</strong> {esc(meta.get("profil", "—"))} &nbsp;|&nbsp; '
             f'<strong>TET/CET:</strong> {esc(tt)}</p></div>'
-            f'<table class="states"><thead><tr><th>Kafelki na pulpicie</th><th>Sytuacja</th>'
-            f'<th>Procedura awaryjna</th></tr></thead><tbody>{"".join(rows)}</tbody></table></details>')
+            f'<table class="states"><thead><tr><th>Kafelki na pulpicie</th><th>Kategoria</th>'
+            f'<th>Sytuacja</th><th>Procedura awaryjna</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></details>')
     return '\n'.join(out)
+
+
+def render_kat_legend():
+    """Legenda kategorii działania + rozkład stanów w całym katalogu."""
+    licz = Counter()
+    for code, d in UHINTS.items():
+        for s in d['states']:
+            licz[kategoria(code, s['cols'])] += 1
+    rows = ''.join(
+        f'<tr><td class="tl">{kat_badge(k)}</td><td>{esc(KAT_OPIS[k][1])}</td>'
+        f'<td class="enum">{licz[k]}</td></tr>' for k in 'ABCD')
+    return ('<table class="ref legend katleg"><thead><tr><th>Kategoria</th><th>Co robi dyspozytor</th>'
+            f'<th>Stanów</th></tr></thead><tbody>{rows}</tbody></table>')
 
 
 def render_legend():
@@ -2026,6 +2100,8 @@ def v52_slice(od, do):
     # numeracja rozdziałów v5.2 („6.2.", „7M.7.") myli się z numeracją tego dokumentu
     seg = re.sub(r'(<h[3-5][^>]*>)\s*\d+[A-Z]?[\d.]*\.\s*', r'\1', seg)
     seg = seg.replace('rozdział 9', 'rozdział ryzyk')
+    # w źródle v5.2 zostały nieprzetworzone wyróżnienia markdownu wewnątrz komórek tabeli
+    seg = re.sub(r'\*\*([^*<>\n]{2,80})\*\*', r'<strong>\1</strong>', seg)
     return seg
 
 
@@ -2034,12 +2110,123 @@ def strip_head(frag):
     return re.sub(r'^\s*<h[1-6][^>]*>.*?</h[1-6]>\s*', '', frag, count=1, flags=re.S)
 
 
-def przyklady_831():
-    """Pełny katalog 28 stanów AC dla IDCC(a) z pliku Przyklady_FID1-831.md.
+# kolor tła kafelka w dokumentach źródłowych (styl inline) + znak na kafelku → enum statusu
+KOLOR2ENUM = {
+    ('#00B050', ''): 'SUCCESS', ('#00B050', 'R'): 'FORCEDSUCCESS',
+    ('#2E7D32', 'W'): 'SENTMANUALLY', ('#1B5E20', 'W↑CET'): 'SENTMANUALLYAFTERCET',
+    ('#7030A0', ''): 'CONN_AFTER_CET', ('#ED7D31', ''): 'WARNING',
+    ('#C00000', ''): 'FAILURE', ('#C00000', '!'): 'FILESIZEBAD', ('#C00000', '?'): 'ACKNOTRECEIVED',
+    ('#000000', ''): 'EXCEEDED', ('#BFBFBF', ''): 'UNKNOWN', ('#FFFFFF', ''): 'UNKNOWN',
+}
+
+
+def kafelki_inline(t):
+    """Kafelki rysowane stylem inline w dokumentach źródłowych → obrazy kafelków z img_ccm."""
+    def rep(m):
+        styl_, znak = m.group(1), m.group(2).strip()
+        kolor = re.search(r'background:\s*(#[0-9A-Fa-f]{6})', styl_)
+        enum = KOLOR2ENUM.get((kolor.group(1).upper() if kolor else '', znak))
+        return tile_only(enum) if enum else m.group(0)
+
+    return re.sub(r'<span class="tt"[^>]*style="([^"]*)"[^>]*>(.*?)</span>', rep, t)
+
+
+def obsluga_punktu():
+    """Procedura skrócona obsługi punktu (Procedura_obslugi_punkt_IDCC.html).
+
+    Karta na stanowisko: cykl obsługi, kolor kafelka → działanie, reguły kluczowe.
+    Kafelki rysowane w źródle stylem inline zamieniamy na te same obrazy, co w całym
+    dokumencie; box „Odniesienia" znika, bo wszystkie cele są już w tym pliku."""
+    t = (ROOT / 'Procedura_obslugi_punkt_IDCC.html').read_text(encoding='utf-8')
+    t = t[t.index('<body'):]
+    t = re.sub(r'^.*?<div class="topbar">.*?</div>\s*</div>\s*', '', t, count=1, flags=re.S)
+    t = re.sub(r'</body>.*$', '', t, flags=re.S)
+    t = re.sub(r'<div class="box"><h2>Odniesienia</h2>.*?</div>\s*$', '', t, flags=re.S)
+    t = kafelki_inline(t)
+    t = t.replace('<div class="box">', '').replace('</div>', '')
+    t = re.sub(r'<h2>(.*?)</h2>', r'<h4 class="opis-h">\1</h4>', t)
+    t = t.replace('<table>', '<table class="ref punkt">')
+    t = t.replace('<div class="warn">', '<p class="note warn">')
+    # zdania, w których po myślniku stoi już dwukropek: nodash() dałby „TET: czujność: sprawdź"
+    t = t.replace('Zbliża się TET — czujność:', 'Zbliża się TET. Czujność:')
+    t = t.replace('KRYTYCZNE — minął CET:', 'KRYTYCZNE. Minął CET:')
+    t = re.sub(r'<a href="Procedura_KreatorIDCF_GLSK_CBCORA\.html">', '<a href="#kreator">', t)
+    t = re.sub(r'<a href="[^"]*\.html[^"]*">', '<a href="#top">', t)
+    t = t.replace('zgłoś (CIZ/WPO/PSE-I) + telefon RCC',
+                  'zgłoś (CIZ/WPO/PSE-I) + <a href="#kontakty">telefon RCC</a>')
+    t = t.replace('Zgłaszanie: CIZ, WPO, PSE-I.',
+                  'Zgłaszanie: CIZ, WPO, PSE-I (<a href="#kontakty">numery</a>).')
+    return t
+
+
+def opisy_plikow():
+    """Opisy plików per unikalny typ, pogrupowane profilem pulpitu (Opisy_plikow_IDCC.html).
+
+    Tabele wchodzą w całości; odsyłacze do plików zewnętrznych zamieniamy na kotwice
+    wewnętrzne, żeby dokument pozostał samowystarczalny."""
+    t = (ROOT / 'Opisy_plikow_IDCC.html').read_text(encoding='utf-8')
+    t = t[t.index('<body'):]
+    t = re.sub(r'^.*?</div>\s*', '', t, count=1, flags=re.S)        # topbar z tytułem
+    t = re.sub(r'</body>.*$', '', t, flags=re.S)
+    t = re.sub(r'<div class="box">|</div>', '', t)
+    t = re.sub(r'<h2>([A-E])\.\s*', r'<h4 class="opis-h">', t)      # litery grup zbędne
+    t = t.replace('</h2>', '</h4>')
+    # popupy przykładów → karta kodu w katalogu stanów; Inwentarz → definicja narzędzia
+    t = re.sub(r'<a href="Przyklady_FID[^"]*_popup\.html">([A-Za-z0-9_\-]+)</a>',
+               lambda m: f'<a href="#st-{re.sub(r"[^A-Za-z0-9]+", "-", m.group(1))}">{m.group(1)}</a>', t)
+    t = re.sub(r'<a href="Inwentarz_IDCC\.html#(N\d+)">', r'<a href="#\1">', t)
+    t = re.sub(r'<a href="Inwentarz_IDCC\.html[^"]*">', '<a href="#narzedzia">', t)
+
+    # kody bez popupu też mają swoją kartę w katalogu stanów; podlinkuj każdy istniejący
+    def _kod(m):
+        kod = m.group(1)
+        if kod in UHINTS:
+            return f'<td class="kod"><a href="#st-{re.sub(r"[^A-Za-z0-9]+", "-", kod)}">{kod}</a></td>'
+        return m.group(0)
+
+    t = re.sub(r'<td class="kod">([A-Za-z0-9_\-]+)</td>', _kod, t)
+    t = t.replace('patrz <code>book.xlsx</code>', 'patrz tabele bramek przy fazach')
+    t = t.replace('z pulpitu (book.xlsx)', 'z pulpitu')
+    t = t.replace('<table>', '<table class="ref opisy">')
+    t = t.replace('<div class="note">', '<p class="note">').replace('</div>', '</p>')
+    return t
+
+
+def ryzyka_per_aplikacja():
+    """Skorowidz ryzyk według aplikacji (Ryzyka_per_aplikacja_IDCC.md).
+
+    Druga oś nawigacji po ryzykach: dyspozytor wie, które narzędzie odmówiło współpracy,
+    i szuka reakcji od tej strony. Karty R01–R29 pozostają osią pierwszą (per zdarzenie).
+    Kotwice własne dokumentu dostają przedrostek `ra-`, bo część z nich (`kreator`)
+    zajęta jest przez rozdział procedury."""
+    t = (ROOT / 'Ryzyka_per_aplikacja_IDCC.md').read_text(encoding='utf-8')
+    t = t[t.index('## Spis treści'):]
+    t = t.replace('## Spis treści', '### Spis aplikacji')
+    h = md2html(t)
+    h = re.sub(r'<h1[^>]*>\s*\d+\.\s*', '<h4 class="risk-h">', h).replace('</h1>', '</h4>')
+    h = h.replace('<h3', '<h5').replace('</h3>', '</h5>')          # nagłówki kart ryzyk
+    h = h.replace('<h2', '<h5').replace('</h2>', '</h5>')
+    # najpierw kotwice własne: na tym etapie każdy goły `#…` jest odsyłaczem wewnątrz fragmentu,
+    # bo odesłania na zewnątrz mają jeszcze przedrostek pliku (Inwentarz_IDCC.md#…)
+    h = re.sub(r'<a id="([^"]+)"></a>', r'<a id="ra-\1"></a>', h)
+    h = re.sub(r'<h5>([A-Za-z0-9]+-R\d+)\b',
+               lambda m: f'<h5 id="ra-{m.group(1)}">{m.group(1)}', h)
+    h = re.sub(r'href="#([A-Za-z][\w.\-]*)"', r'href="#ra-\1"', h)
+    h = h.replace('Inwentarz_IDCC.md#risks', '#ack').replace('Inwentarz_IDCC.md#todo', '#todo')
+    h = re.sub(r'<a href="Inwentarz_IDCC\.md#(N\d+)">', r'<a href="#\1">', h)
+    h = re.sub(r'<a href="Karta_ryzyk_IDCC\.md#([PU]\d+)">', r'<a href="#\1">', h)
+    h = re.sub(r'<a href="Inwentarz_IDCC\.md[^"]*">', '<a href="#narzedzia">', h)
+    h = re.sub(r'<a href="Karta_ryzyk_IDCC\.md[^"]*">', '<a href="#rkarty">', h)
+    h = h.replace('HTML §9', 'Procedura v5.2 §9')                  # odesłanie proweniencyjne
+    return podlisty(h)
+
+
+def przyklady_md(nazwa):
+    """Katalog stanów pojedynczego pliku IDCC(a) z pliku Przyklady_*.md.
 
     Dokument ma być kompletny, więc katalog wchodzi w całości zamiast odesłania do pliku.
     """
-    t = (ROOT / 'Przyklady_FID1-831.md').read_text(encoding='utf-8')
+    t = (ROOT / nazwa).read_text(encoding='utf-8')
     t = t.split('\n', 1)[1]                                   # tytuł zastąpi nagłówek rozdziału
     h = markdown.markdown(t, extensions=['tables', 'sane_lists'])
     h = h.replace('Karta_ryzyk_IDCC.md#', '#').replace('Ryzyka_pelna_baza_IDCC.html#', '#')
@@ -2055,7 +2242,11 @@ V52_IVA = v52_slice('s5iva', 's5atc')
 V52_ATC = v52_slice('s5atc', 's6')
 V52_BACKUP = v52_slice('s6', 's7')
 V52_SCEN = v52_slice('s7m7', 's7m8')
-PRZYKLADY_831 = przyklady_831()
+OPISY_PLIKOW = opisy_plikow()
+OBSLUGA_PUNKTU = obsluga_punktu()
+RYZYKA_APP = ryzyka_per_aplikacja()
+PRZYKLADY_831 = przyklady_md('Przyklady_FID1-831.md')
+PRZYKLADY_921 = przyklady_md('Przyklady_FID1-921.md')
 
 
 def _mapa_obrazow():
@@ -2310,9 +2501,33 @@ table.states{border-collapse:collapse;width:100%;font-size:12.7px}
 table.states th{background:var(--bg2);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}
 table.states td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
 table.states td.tiles{white-space:nowrap;width:230px}
-table.states td.proc{width:34%}
+table.states td.katcol{width:132px;white-space:nowrap}
+table.states td.proc{width:30%}
+/* ── kategorie działania A–D (triage stanów) ── */
+.kat{display:inline-block;font-size:10.6px;font-weight:600;letter-spacing:.02em;
+  padding:2px 7px;border-radius:9px;border:1px solid;white-space:nowrap}
+.kat b{font-weight:800;margin-right:3px}
+.katA{background:#eaf7ee;border-color:#9ed3b0;color:#1c6b3a}
+.katB{background:#fff6e3;border-color:#e8c98a;color:#8a5a10}
+.katC{background:#fdeee3;border-color:#eeb98a;color:#8f4a10}
+.katD{background:#fdeaea;border-color:#e8a3a3;color:#8f1f1f}
+.kat.mini{font-size:10px;padding:1px 6px}
+.katsum{display:inline-flex;gap:4px}
+tr[data-kat="C"] td.proc,tr[data-kat="D"] td.proc{background:#fffafa}
+tr[data-kat="D"]{background:#fffbfb}
 table.legend td.tl{width:52px;text-align:center}
 table.legend td.enum{width:190px}
+/* ── opisy plików per profil pulpitu ── */
+table.opisy td.kod{font-family:"Cascadia Mono",Consolas,monospace;white-space:nowrap;font-weight:600}
+table.opisy th:nth-child(3),table.opisy td:nth-child(3){width:64px;text-align:center}
+.prof{display:inline-block;font-family:"Cascadia Mono",Consolas,monospace;font-size:10.4px;
+  font-weight:700;padding:1px 6px;border-radius:4px;border:1px solid}
+.p2cct{background:#e8f1fb;border-color:#a9c8e8;color:#14508f}
+.p3col{background:#eef0fb;border-color:#b4bbe8;color:#3a3f8f}
+.p2ms{background:#eef7ea;border-color:#b3d6a4;color:#2c6b1f}
+.pmin{background:#f4f0fa;border-color:#c8b6e2;color:#5c3a8f}
+.psftp{background:#fdf3e6;border-color:#e5c48f;color:#8a5a10}
+h4.opis-h{margin:18px 0 7px;font-size:14px;color:var(--ink)}
 /* ── ekrany ── */
 .grid{display:block;margin:16px 0}
 /* ekran w rozmiarze naturalnym, wyśrodkowany; szerszy niż kolumna przewija się we własnej ramce */
@@ -2460,7 +2675,8 @@ NAV = [
         ('Harmonogram HLBP', '#harmonogram'), ('Tabela zbiorcza v4.1', '#hlbp-zbiorcza')]),
     ('ch', 'Identyfikatory: maski, numery, ścieżki', '#maski', [
         ('Maski pliku IVA', '#maski-iva'), ('Numery Message Viewer', '#maski-mv'),
-        ('Timestampy Perun4V', '#maski-perun'), ('Ścieżki MinIO', '#maski-minio')]),
+        ('Timestampy Perun4V', '#maski-perun'), ('Ścieżki MinIO', '#maski-minio'),
+        ('Opisy plików per typ i profil', '#opisy-plikow')]),
 
     ('part', 'Przebieg normalny', '#cz3'),
     ('ch', 'Przebieg nominalny iteracji', '#s6', [
@@ -2478,7 +2694,8 @@ NAV = [
 
     ('part', 'Ryzyka', '#cz4'),
     ('ch', 'Ryzyka procesu IDCC', '#ryzyka', [
-        ('Skorowidz U01–U23', '#ukody'), ('Karty ryzyk R01–R29', '#rkarty')]),
+        ('Skorowidz U01–U23', '#ukody'), ('Karty ryzyk R01–R29', '#rkarty'),
+        ('Ryzyka według aplikacji', '#ryzyka-app')]),
     ('ch', 'Kody ACK i komunikaty błędów', '#ack', []),
 
     ('part', 'Procedury awaryjne', '#cz5'),
@@ -2490,7 +2707,10 @@ NAV = [
         ('B4: ręczny upload IVA', '#B4')]),
     ('ch', 'Zasady szczególne i działania backupowe', '#zasady', [
         ('Ręczna generacja w KreatorIDCF', '#kreator')]),
-    ('ch', 'Katalog stanów kafelków', '#stany', [('Katalog stanów AC dla IDCC(a)', '#stany-831')]),
+    ('ch', 'Katalog stanów kafelków', '#stany', [
+        ('Kategorie działania A–D', '#kat-legenda'),
+        ('Katalog stanów AC dla IDCC(a)', '#stany-831'),
+        ('Katalog stanów Final Intraday NTC dla IDCC(a)', '#stany-921')]),
     ('ch', 'Procedury P01–P06 i narzędziowe', '#procedury', []),
 
     ('part', 'Materiały dyżurowe', '#cz6'),
@@ -2499,6 +2719,7 @@ NAV = [
         ('Buckety MinIO', '#buckety'), ('Mapa relacji', '#mapa'), ('Kwestie otwarte', '#todo')]),
     ('ch', 'Szablony maili Core ID', '#maile', []),
     ('ch', 'Checklisty dyżuru i stickery', '#check', [
+        ('Obsługa na punkcie: karta skrócona', '#punkt'),
         ('Checklisty kontrolne', '#check-listy'), ('Stickery', '#stickery')]),
 ]
 
@@ -2901,6 +3122,16 @@ Stosuj je przy rozbieżności z draftem HLBP:
 v4.1, HLBP CCCt 4.2).</p>
 {FRAG_MASKI}
 
+<h3 id="opisy-plikow">§ Opisy plików per typ i profil pulpitu</h3>
+<div class="lead"><p>Co zawiera każdy plik, skąd pochodzi i którymi kafelkami jest reprezentowany
+na pulpicie. Wpis prowadzony jest na kodzie uniwersalnym, więc obowiązuje dla wszystkich iteracji.</p>
+<ul class="kv">
+<li><b>Układ:</b> pięć grup według profilu pulpitu, od plików wysyłanych do modeli wejściowych.</li>
+<li><b>Kod:</b> odsyła do karty stanów tego pliku w rozdz. <a href="#stany">16</a>.</li>
+<li><b>Źródło:</b> odsyła do definicji narzędzia w rozdz. <a href="#narzedzia">18</a>.</li>
+</ul></div>
+{OPISY_PLIKOW}
+
 <div class="part" id="cz3"><span>Część III</span>Przebieg normalny</div>
 
 <h2 id="s6">§ Przebieg nominalny iteracji</h2>
@@ -2996,6 +3227,18 @@ walidacyjnych NOR/BUP.</li>
 <li><b>Powiązania:</b> inne ryzyka i procedury.</li>
 </ul></div>
 {RISKS_HTML}
+<h3 id="ryzyka-app">§ Ryzyka według aplikacji: skorowidz narzędziowy</h3>
+<div class="lead"><p>Ta sama baza ryzyk ułożona według narzędzia, które odmówiło współpracy.
+Wejście od strony objawu technicznego („nie loguję się do CCM", „Perun4V nie liczy"), a nie
+od strony pliku.</p>
+<ul class="kv">
+<li><b>Kiedy używać:</b> awaria dotyczy narzędzia i obejmuje wiele plików naraz.</li>
+<li><b>Zawartość wpisu:</b> opis objawu, wpływ na proces IDCC i reakcja dyspozytora.</li>
+<li><b>Powiązania:</b> każdy wpis wskazuje kartę ryzyka R<i>xx</i>, kod U<i>xx</i>, procedurę
+P<i>xx</i> i narzędzie N<i>xx</i>.</li>
+<li><b>Zakres:</b> 32 ryzyka z 12 aplikacji, zagregowane z Procedury v5.2 §9 i z BUP DA.</li>
+</ul></div>
+{RYZYKA_APP}
 
 <h2 id="ack">§ Kody ACK i komunikaty błędów</h2>
 {ACK_HTML}
@@ -3064,11 +3307,19 @@ opublikowane na MinIO i widoczne w CCM.</li>
 <h2 id="stany">§ Katalog stanów kafelków (uniwersalny, per kod FIDx)</h2>
 <div class="lead"><p>Katalog kombinacji kafelków dla każdej pozycji pulpitu.</p>
 <ul class="kv">
-<li><b>Zawartość wpisu:</b> zestaw kafelków, opis sytuacji, procedura awaryjna.</li>
+<li><b>Zawartość wpisu:</b> zestaw kafelków, kategoria działania, opis sytuacji, procedura awaryjna.</li>
 <li><b>Zakres:</b> zestawy stanów są <strong>identyczne dla iteracji IDCC(b)/(c)/(d)</strong>,
 dlatego katalog prowadzony jest na kodach uniwersalnych.</li>
 <li><b>Obsługa:</b> kliknij pozycję, aby rozwinąć tabelę stanów.</li>
+<li><b>Odczyt szybki:</b> nagłówek każdej pozycji podaje, ile stanów wpada w którą kategorię.
+Kategorie <b>C</b> i <b>D</b> zawsze wymagają działania.</li>
 </ul></div>
+<h3 id="kat-legenda">§ Kategorie działania A–D</h3>
+<div class="lead"><p>Każdy stan w katalogu ma przypisaną jedną kategorię. Kategoria rozstrzyga,
+czy stan wymaga reakcji, zanim przeczytasz opis sytuacji.</p></div>
+{render_kat_legend()}
+<p class="note">Kategoria zależy wyłącznie od zestawu kafelków, więc odczytujesz ją wprost
+z pulpitu. Ten sam zestaw kafelków przy tej samej pozycji zawsze daje tę samą kategorię.</p>
 <p class="note">Procedury awaryjne w tabelach odwołują się do czterech operacji w CCM.
 Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:</p>
 {refshot('#c6')}
@@ -3090,6 +3341,19 @@ w całości.</li>
 </ul></div>
 <details class="gal"><summary>Rozwiń katalog 28 stanów AC (FID1-831)</summary>
 {PRZYKLADY_831}</details>
+
+<h3 id="stany-921">§ Katalog stanów Final Intraday NTC dla IDCC(a): FID1-921</h3>
+<div class="lead"><p>Wynik iteracji dziennej: finalne NTC publikowane do XBID. Plik powstaje
+centralnie w Core CC Tool, więc dyspozytor PSE monitoruje wyłącznie jego publikację.</p>
+<ul class="kv">
+<li><b>Zakres:</b> 11 stanów jedynej kolumny pulpitu dla <code>FID1-921</code> (sFTP/ZP wysł.),
+profil SFTP, TET 14:45 / CET 14:55.</li>
+<li><b>Brak fallbacku lokalnego:</b> PSE nie generuje NTC samodzielnie. Reakcją na stan
+czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysyłka zastępcza.</li>
+<li><b>Definicja pliku:</b> maska nazwy, budowa i wersjonowanie na końcu katalogu.</li>
+</ul></div>
+<details class="gal"><summary>Rozwiń katalog 11 stanów Final Intraday NTC (FID1-921)</summary>
+{PRZYKLADY_921}</details>
 
 <h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
 {PROC_HTML}
@@ -3117,6 +3381,16 @@ Do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</p>
 {FRAG_MAIL}
 
 <h2 id="check">§ Checklisty dyżuru i stickery</h2>
+<h3 id="punkt">§ Obsługa procesu na punkcie: karta skrócona</h3>
+<div class="lead"><p>Karta na stanowisko 5 i 6. Mieści się na jednej stronie i prowadzi przez dyżur
+bez wchodzenia w szczegóły.</p>
+<ul class="kv">
+<li><b>Podział stanowisk:</b> 5 generuje i wysyła, 6 weryfikuje dostarczenie i zgłasza.</li>
+<li><b>Reguła nadrzędna:</b> kolor kafelka wyznacza działanie. Kategorie stanów opisuje
+rozdz. <a href="#stany">16</a>.</li>
+<li><b>Po CET:</b> brak fallbacku lokalnego. Zostaje zgłoszenie i telefon.</li>
+</ul></div>
+{OBSLUGA_PUNKTU}
 <h3 id="check-listy">§ Checklisty kontrolne</h3>
 <p class="lead">Odhacz pozycję po sprawdzeniu jej w CCM. Strzałka przy pozycji prowadzi do miejsca
 w procedurze, które opisuje daną kontrolę.</p>
@@ -3247,6 +3521,8 @@ def styl(h):
 _ROZDZ = {'zasady': NUMS.get('zasady'), 'stany-831': NUMS.get('stany-831')}
 _ODES = [
     (r'HTML §8\.9', f'<a href="#N05">Connector 2.0</a>'),
+    # cytat z dokumentu źródłowego: odesłanie proweniencyjne, nie nawigacyjne
+    (r'HTML §10\.1\.1', 'Procedura v5.2 §10.1.1'),
     (r'\(?HTML §[\d.]+[^,;.)<]{0,34}\)?',
      f'<a href="#zasady">rozdz. {_ROZDZ["zasady"]}</a>'),
     (r'Przyklady_FID1-831\.md', f'<a href="#stany-831">rozdz. {_ROZDZ["stany-831"]}</a>'),
@@ -3295,6 +3571,12 @@ if _colbad:
     print(f'  ⚠ wiersze pulpitu niezgodne z profilem ({len(_colbad)}): {_colbad}')
     sys.exit(1)
 
+# stan bez kategorii oznacza, że drzewko nie zna tej kombinacji kafelków: albo staticHints
+# dodał stan, albo któreś źródło się rozjechało. Dokument nie może pokazać stanu bez triage.
+if KAT_MISS:
+    print(f'  ⚠ stany bez kategorii A–D ({len(set(KAT_MISS))}): {sorted(set(KAT_MISS))[:5]}')
+    sys.exit(1)
+
 _ids = set(re.findall(r'id="([^"]+)"', HTML)) | {'top'}
 _links = re.findall(r'href="#([^"]+)"', HTML)
 _dead = sorted({a for a in _links if a not in _ids})
@@ -3303,6 +3585,12 @@ print(f'  kotwic / linków wewn.: {len(_ids)} / {len(_links)}')
 print(f'  ekrany dobre niewpięte: {len(_unused)}')
 if _dead:
     print(f'  ⚠ martwe kotwice ({len(_dead)}): {_dead}')
+    sys.exit(1)
+
+# surowe wyróżnienia markdownu w treści: czytelnik widzi gwiazdki zamiast pogrubienia
+_md = re.findall(r'\*\*[^*\n]{2,60}\*\*', re.sub(r'<[^>]+>', ' ', re.sub(r'<!--.*?-->', '', HTML, flags=re.S)))
+if _md:
+    print(f'  ⚠ nieprzetworzony markdown w treści ({len(_md)}): {_md[:3]}')
     sys.exit(1)
 
 # zagnieżdżony <a> urywa link w przeglądarce: reszta podpisu przestaje być klikalna
