@@ -1955,7 +1955,7 @@ CAPS_A = {
     'screens/ccm/ccm-051.png': 'IDCC(a): wiersz MD250 FID1-250 ze statusem R (ręczny)',
     'screens/ccm/ccm-026.png': 'IDCC(a): dymek kafelka FID1-250 z nazwą i wersją pliku (wersja 5)',
 }
-PULPIT_BE_SHOTS = ['screens/ccm/ccm-015.png', 'screens/ccm/ccm-098.png']
+PULPIT_BE_SHOTS = ['screens/ccm/ccm-015.png', 'screens/ccm/ccm-098.png', 'screens/ccm/ccm-059.png']
 CAPS_BE = {
     'screens/ccm/ccm-015.png': 'Pulpit „IDCC (do 3C) z ATC i SFTP" obsługujący iteracje (b), (c) i (d)',
     'screens/ccm/ccm-098.png': 'Nagłówek pulpitu iteracji śróddziennych z wyborem doby handlowej',
@@ -2227,17 +2227,16 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 w <strong>obszary</strong>. Każdy wiersz to jeden plik lub agregat. Kolumny po prawej stronie to
 <strong>kanały</strong>, w których dokument jest śledzony.</p>
 <p>Zacznij od iteracji dziennej. IDCC(a) ma pulpit najkrótszy: bez paczki do Perun4V i bez pliku
-IVA FBA, z jednym zestawem godzin podanym wprost. Procedura tej grupy: rozdz.
+IVA FBA, z jednym zestawem godzin podanym wprost. Ekrany pulpitu i procedura tej grupy: rozdz.
 <a href="#s4">4</a>.</p>
 {render_pulpit(PULPIT_A, universal=False, times=True)}
-{shots(PULPIT_A_SHOTS, CAPS_A)}
 
 <h3 id="s2-uklad-be">2.2 Układ pulpitu IDCC(b)–(e)</h3>
 <p>Iteracje śróddzienne mają jeden wspólny układ, obszerniejszy o walidację domeny FBA i paczki
 do Perun4V. Poniżej pełny układ w postaci uniwersalnej; podstaw <code>x</code> zgodnie z rozdz.
 <a href="#s2-podst">2.3</a>. Procedura tej grupy: rozdz. <a href="#s5">5</a>.</p>
 {render_pulpit(PULPIT, universal=True, times=True)}
-{shots(PULPIT_BE_SHOTS, CAPS_BE)}
+{shots(['screens/ccm/ccm-015.png', 'screens/ccm/ccm-098.png'])}
 <div class="note"><strong>Jak czytać tabelę:</strong>
 <ul>
 <li>▲ oznacza wiersz agregatu, rozwijanego na pulpicie; wiersze wcięte to jego składowe.</li>
@@ -2342,10 +2341,10 @@ bez paczki do Perun4V i bez pliku IVA FBA. PSE dostarcza ograniczenia alokacyjne
 zwrotny wynik walidacji ATC i finalne NTC. Przy decouplingu SDAC PSE dostarcza dodatkowo wyniki
 Shadow Auction. Iteracja ma jeden zestaw godzin, podany wprost w tabelach.</p>
 <h3 id="s4-pulpit">4.1 Pulpit IDCC(a)</h3>
-<p>Przypomnienie układu; znaczenie kolumn i ekrany pulpitu: rozdz.
-<a href="#s2-uklad">2.1</a>. Dalej fazy w kolejności obszarów na pulpicie, każda otwarta tabelą
-bramek czasowych.</p>
+<p>Przypomnienie układu; znaczenie kolumn: rozdz. <a href="#s2-uklad">2.1</a>. Dalej fazy
+w kolejności obszarów na pulpicie, każda otwarta tabelą bramek czasowych.</p>
 {render_pulpit(PULPIT_A, universal=False, times=True)}
+{shots(PULPIT_A_SHOTS, CAPS_A)}
 {''.join(render_faza(f) for f in FAZY_A)}
 
 <h2 id="s5">5. Grupa II: IDCC(b)–(e), iteracje śróddzienne</h2>
@@ -2367,9 +2366,7 @@ z Business Process Description.</li>
 <h3 id="s5-pulpit">5.1 Pulpit iteracji śróddziennej</h3>
 <p>Układ pulpitu w postaci uniwersalnej: rozdz. <a href="#s2-uklad-be">2.2</a>. Poniżej fazy
 w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowych dla trzech iteracji.</p>
-{shots(['screens/ccm/ccm-102.png', 'screens/ccm/ccm-059.png'], {
-    'screens/ccm/ccm-102.png': 'Wiersz paczki ZIP do Perun w trakcie walidacji IVA (status fioletowy)',
-    'screens/ccm/ccm-059.png': 'IDCC(d): obszar Individual Validation z potwierdzeniem zmiany statusu'})}
+{shots(PULPIT_BE_SHOTS, CAPS_BE)}
 {''.join(render_faza(f) for f in FAZY_BCD)}
 
 <h2 id="s6">6. Przebieg nominalny i scenariusze awaryjne B1–B4</h2>
