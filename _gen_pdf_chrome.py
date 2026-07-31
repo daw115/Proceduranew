@@ -11,19 +11,27 @@ dokument tak samo jak przeglądarka dyspozytora i stosuje reguły @media print z
 Przed drukiem wszystkie <details> są otwierane (katalog stanów, galerie ekranów), aby ich
 zawartość trafiła na papier; wersja ekranowa pozostaje nietknięta.
 """
-import functools, http.server, re, socketserver, subprocess, sys, threading
+import functools, http.server, os, re, shutil, socketserver, subprocess, sys, threading
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 PORT = 8791
+
+# Kolejność szukania przeglądarki: zmienna CHROME_BIN, Chrome na macOS, Chromium na Linuksie.
+CHROME_CANDIDATES = [
+    os.environ.get('CHROME_BIN'),
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/opt/pw-browsers/chromium',
+    shutil.which('google-chrome'), shutil.which('chromium'), shutil.which('chromium-browser'),
+]
 
 name = sys.argv[1] if len(sys.argv) > 1 else 'PROCEDURA_IDCC_TSO_v8'
 src = ROOT / f'{name}.html'
 if not src.exists():
     raise SystemExit(f'Brak pliku: {src}')
-if not CHROME.exists():
-    raise SystemExit(f'Brak Chrome: {CHROME}')
+CHROME = next((Path(c) for c in CHROME_CANDIDATES if c and Path(c).exists()), None)
+if CHROME is None:
+    raise SystemExit('Brak Chrome/Chromium. Wskaż binarkę zmienną CHROME_BIN.')
 
 out_dir = ROOT / 'output'
 out_dir.mkdir(exist_ok=True)
@@ -44,12 +52,14 @@ socketserver.TCPServer.allow_reuse_address = True
 srv = socketserver.TCPServer(('127.0.0.1', PORT), handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
+cmd = [str(CHROME), '--headless', '--disable-gpu', '--no-pdf-header-footer',
+       '--virtual-time-budget=120000', f'--print-to-pdf={out}']
+if sys.platform.startswith('linux') and os.geteuid() == 0:
+    cmd.append('--no-sandbox')       # Chromium na Linuksie odmawia startu z konta root
+cmd.append(f'http://127.0.0.1:{PORT}/{tmp.name}')
+
 try:
-    subprocess.run([
-        str(CHROME), '--headless', '--disable-gpu', '--no-pdf-header-footer',
-        '--virtual-time-budget=120000', f'--print-to-pdf={out}',
-        f'http://127.0.0.1:{PORT}/{tmp.name}',
-    ], check=True, capture_output=True)
+    subprocess.run(cmd, check=True, capture_output=True)
 finally:
     srv.shutdown()
     tmp.unlink(missing_ok=True)

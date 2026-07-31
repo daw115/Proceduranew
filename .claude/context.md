@@ -191,6 +191,27 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   z podpisami wskazującymi iterację (`podpisy=` w definicji fazy → `cap_over` w `shots()`).
   321 figur.
 
+## v8 — kontakty, stickery, spójność linków (31.07, czwarta tura)
+- **Kontakty operacyjne wróciły do dokumentu** (v7 je miała, v8 zgubiła). Rozdz. 10, kotwica
+  `#kontakty`: 7 pozycji (TSCNET, Coreso, USY IDCC, USY ECP/EDX, kdm6, CIZ/WPO, PSE Innowacje)
+  z telefonami. Dokument w 32 miejscach każe „zadzwonić do CCC", a numeru nie było nigdzie.
+  Te wystąpienia są teraz linkami do tabeli (`on_plain_text` + regex po zbudowaniu HTML).
+- **Stickery przeniesione z v7 na v8**: rozdz. 14.2, 9 grup / 46 kroków, każdy krok = hiperłącze
+  do kotwicy v8 (mapowanie kotwic v7→v8: `#ccm-c1`→`#c1`, `#hd-b2`→`#B2`, `#sec-katalog`→`#stany`
+  itd.). `STICKERY_IDCC.md` generowany z tego samego wsadu (wcześniej wskazywał na v7).
+- **Checklisty (14.1) dostały kotwice** — 26 pozycji, każda ze strzałką do miejsca w procedurze.
+- **Klucz localStorage widgetu komentarzy per wersja** (`idcc_v8_comments`). Widget kotwiczy
+  komentarze przez hostId + indeks węzła, więc wspólny klucz przenosił komentarze z v7 na
+  przypadkowe bloki v8. Generator podmienia klucz z asercją na 1 trafienie.
+- **Naprawiony zagnieżdżony `<a>`** (błąd sprzed tej tury): linkowanie kodów Rxx w skorowidzu U
+  trafiało w tekst „karty ryzyk R01–R29" już opakowany w link, przez co „(rozdz. 9.2)" przestawało
+  być klikalne. Oba linkowania idą teraz przez `on_plain_text()` (pomija znaczniki i wnętrze `<a>`).
+  Build waliduje: 0 zagnieżdżeń, inaczej exit 1.
+- `_gen_pdf_chrome.py` przenośny: szuka przeglądarki (CHROME_BIN → Chrome macOS → Chromium Linux)
+  i dokłada `--no-sandbox` przy uruchomieniu z konta root na Linuksie.
+- Stan po turze: HTML 643 KB, 214 kotwic / 809 linków wewnętrznych (0 martwych), 892 obrazy
+  (0 nieładujących się), 0 błędów konsoli, PDF 185 stron / 16,1 MB.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
