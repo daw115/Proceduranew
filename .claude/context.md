@@ -212,6 +212,125 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Stan po turze: HTML 643 KB, 214 kotwic / 809 linków wewnętrznych (0 martwych), 892 obrazy
   (0 nieładujących się), 0 błędów konsoli, PDF 185 stron / 16,1 MB.
 
+## v8 — stan pulpitu per zdarzenie + kontrola kolumn (31.07, piąta tura)
+- **Ekrany pulpitów FIDx i FID1 są nietykalne** (decyzja użytkownika). Zestawy `PULPIT_A_SHOTS`
+  (rozdz. 4.1) i `PULPIT_BE_SHOTS` (rozdz. 5.1) zostają na swoich miejscach; rozdz. 2 pokazuje
+  tylko tabele układu, a nowy punkt 2.1 (IDCC(a)) odsyła po ekrany do rozdz. 4.
+- **Wycinki pulpitu per zdarzenie** (`pulpit_event()` + `EVENT_PULPIT`, 9 bloków / 48 kafelków
+  w rozdz. 6): dla każdego zdarzenia (przebieg nominalny, IVA BACKUP, ERR-I, Process failed,
+  B1–B4, brak ACK) tabela z wierszami pulpitu i kafelkami wstawionymi w odpowiednie kolumny.
+  `real_state()` szuka kombinacji w katalogu stanów i **asercja odrzuca kombinacje nieistniejące**,
+  więc w dokumencie nie da się pokazać znacznika, który realnie nie występuje; opis sytuacji
+  brany jest z tego samego wpisu katalogu. Kod w wierszu linkuje do karty stanów `#st-...`.
+- **Trzy wiersze pulpitu miały kafelek w złej kolumnie** (znalezione przy tej asercji):
+  `Raporty IDx z Perun` i `Raporty IDx ATC z Perun` (RAP_PERUN_IDx*) miały MinIO zamiast
+  sFTP/ZP, `MD250` (FID1-250) miało CCtool wysł. + zwalid. zamiast sFTP/ZP. Potwierdzone w obu
+  źródłach (`popup_content_IDCC.json` profil SFTP + kolumny w staticHints). Poprawione też
+  w checkliście dyżuru.
+- `check_pulpit_cols()` w buildzie porównuje kolumny każdego wiersza z profilem pozycji
+  (2CCT / 3COL / 2MS / MIN / SFTP); rozjazd = exit 1. Wyjątek: IVA Backup dzieli kod z IVA,
+  więc profil czytany jest z `FIDx-710_BACKUP` (ta sama konwencja co `times_row()`).
+- Dokument: 670 KB, 962 obrazy (0 nieładujących się), 215 kotwic / 840 linków, PDF 193 strony.
+
+## v8 — przebudowa układu na części I–VI (31.07, szósta tura)
+- Układ prowadzi teraz przez dyżur, a nie przez obiekty. **6 części / 21 rozdziałów**:
+  I Wprowadzenie do procesu (1 proces i zakres, 2 BPD),
+  II Definicje (3 pulpit, 4 legenda kafelków, 5 bramki TET/CET + harmonogram, 6 identyfikatory/maski),
+  III Przebieg normalny (7 przebieg nominalny, 8 czynności ręczne CCM, 9 grupa I, 10 grupa II,
+  11 walidacja domeny FBA), IV Ryzyka (12 U/R, 13 kody ACK),
+  V Procedury awaryjne (14 skorowidz objaw→procedura, 15 tryby zastępcze i B1–B4, 16 katalog stanów,
+  17 procedury P01–P06), VI Materiały dyżurowe (18 narzędzia i kontakty, 19 dane referencyjne,
+  20 maile, 21 checklisty i stickery).
+- **Decyzje użytkownika**: fallbacki F zostają przy fazach (kontekst iteracji), a część V otwiera
+  skorowidz z linkami; numeracja ciągła 1–21 z nagłówkami części jako separatorami.
+- `render_skorowidz()` — tabela objaw → faza → procedura z 42 fallbacków (FAZY_A + FAZY_BCD);
+  wiersze fallbacków dostały kotwice `id="fb-<ID>"`.
+- BPD przeniesione z końca na początek (to jest wprowadzenie), `frag7_walidacja` wydzielone
+  z BPD do części III razem z galeriami NOR/BUP, `frag7_happyday` rozcięte na przebieg nominalny
+  (część III) i tryby awaryjne (część V) w miejscu `hd-iva-backup`.
+- **Numeracja liczona przy budowie**: nagłówek oznaczony `§` dostaje numer z kolejności w dokumencie
+  (`_numer()`), a `fix_refs()` przelicza treść linków liczbowych wg mapy `NUMS`. Przestawienie
+  rozdziału nie wymaga już poprawiania numerów w tekście ani w nawigacji; NAV też bierze numery
+  z `NUMS`. Asercja odrzuca link o treści liczbowej wskazujący na nienumerowany cel (tak wyszło
+  odesłanie do mapy relacji, zamienione na link tekstowy).
+  UWAGA: podmiana numeru musi używać `\d+(?:\.\d+)?`, nie `[0-9.]+` — inaczej trafia w kropkę
+  w „rozdz." i daje „rozdz5 2.4".
+- Kotwice bez zmian, więc stickery, checklisty i komentarze recenzenta działają dalej.
+- Druk: każda część zaczyna nową stronę, nagłówek części bez wypełnienia tłem.
+- Dokument: 684 KB, 265 kotwic / 943 linki (0 martwych), 962 obrazy, PDF 199 stron.
+
+## v8 — przegląd językowy: styl inżynierski, punkty, polecenia (31.07, siódma tura)
+- **Zero form bezosobowych i przypuszczających**: „należy", „trzeba", „można", „powinien" = 0
+  wystąpień w dokumencie. Osiem fraz z katalogu stanów i Inwentarza zamienionych listą `STYL`
+  na wyjściu (źródła bez zmian), reszta poprawiona w tekstach autorskich.
+- **Wstępy 14 faz przepisane na punkty** z etykietami (Zakres, Pliki obowiązkowe, Kontrola
+  dyspozytora, Bramki, Skutek braku…). `wstep` renderuje się teraz w `<div class="lead">`,
+  bo zawiera listy (`<ul>` w `<p>` to niepoprawny HTML).
+- **11 wprowadzeń rozdziałów** przepisanych: zdanie wiodące + `ul.kv` z etykietami.
+- **Opisy kroków BPD** (`bpd_punkty()`): akapit rozcinany na znanych etykietach
+  (Ścieżka, Bramki, Fallbacki, Terminy, Uwaga, Harmonogram, Współodpowiedzialność, Opóźnienia)
+  na zdanie wiodące + punkty. Treść merytoryczna nietknięta, bo cięcie idzie tylko po etykietach.
+  Dodatkowo „TET gg:mm, CET gg:mm" dostaje etykietę „Bramki".
+- **193 surowe myślniki markdownu** wewnątrz pozycji list zamienione na zagnieżdżone `<ul class="sub">`
+  (`podlisty()`), stosowane do kart ryzyk, narzędzi, procedur, ACK, U-kodów i TODO.
+  python-markdown nie rozpoznaje ich wewnątrz `<li>` i zostawiał blok tekstu z myślnikami.
+- **29 kart ryzyk**: nagłówek „Aplikacja … Źródło … U-kod … Wpływ" rozbity na `ul.kv.meta`
+  (`karta_meta()`).
+- Przecinek przed zdaniem podrzędnym po trybie rozkazującym („sprawdź czy" → „sprawdź, czy"),
+  10 miejsc.
+- Efekt mierzalny: akapity dłuższe niż 230 znaków 105 → 50 (reszta to opisy kroków BPD, karty
+  ryzyk i angielskie szablony maili), pozycji list 700 → 1185.
+- Dokument: 690 KB, 265 kotwic / 943 linki (0 martwych), 962 obrazy, PDF 207 stron.
+
+## v8 — ekrany wszędzie tam, gdzie treść ich wymaga (31.07, ósma tura)
+- **Powtórzenia ekranów dopuszczone** (decyzja użytkownika). `gallery()` nie filtruje już po
+  `USED_SHOTS`, więc galerie NOR/BUP pokazują komplet materiału źródłowego, nawet jeśli ekran
+  wystąpił wcześniej przy czynności lub w karcie ryzyka.
+- **Karty ryzyk: 0 → 30 figur.** Karty wskazywały ekran słownie („📷 BUP DA Rys. 12"), ale go nie
+  pokazywały. `RYS2SHOT` odwzorowuje 22 wzorce odwołań na pliki z manifestu, a `wpnij_rysunki()`
+  dokłada pasek „Ekrany do tej procedury" na końcu karty (wstawianie w konkretną pozycję listy
+  jest zawodne przy listach zagnieżdżonych). Bez ekranu zostają tylko R07 i R24, bo odsyłają do
+  sekcji dokumentu (§5.4, §8.8), a nie do rysunku.
+  PUŁAPKA: w źródle separatorem jest długi myślnik („Rys. 11 — Core CC Tool"), dwukropek pojawia
+  się dopiero po `nodash()` na końcu budowy. Wzorce muszą kończyć się na `(?!\d)`, nie na `[:,]`.
+  DRUGA PUŁAPKA: kartę zamyka akapit z kotwicą następnej karty, więc pasek wstawiamy przed nim,
+  inaczej ekrany R01 trafiają do R02.
+- **Narzędzia (rozdz. 18): 0 → 8 figur** — N01 CCM, N02 CCCt, N03 Perun4V, N04 MinIO, N06 ZP,
+  N08 Kreator IDCF, N11 kdm6.
+- Ekrany dołożone też w rozdz. 2 (diagramy architektury), 5 (mapa etapów procesu), 14 (legenda
+  jako punkt wyjścia do rozpoznania objawu), 19 (bucket MinIO, publikacja).
+- **Mikroikony w legendzie**: pasek `iconstrip` z 7 wycinkami interfejsu w rozmiarze rzeczywistym.
+- Bilans: 408 figur z 291 unikalnych plików. Niewpięte 11 z 309 pozycji manifestu i wszystkie są
+  duplikatami, ujęciami rozmytymi albo wycinkami bez kontekstu („nieczytelna miniaturka Edit").
+- Dokument: 1034 obrazy (0 nieładujących się), 265 kotwic / 943 linki, PDF 216 stron / 764 obrazy.
+
+## v8 — jeden plik zamiast odesłań + ekrany w naturalnej wielkości (31.07, dziewiąta tura)
+- **Ekrany nie są już skalowane**: `figure.shot` ma `width:max-content`, obraz `max-width:none`,
+  podpis wyśrodkowany i `position:sticky` (widoczny przy przewijaniu szerokiego zrzutu).
+  Ekran szerszy niż kolumna przewija się we własnej ramce, strona nie przewija się poziomo.
+  W druku (`@media print`) obraz wraca do `max-width:100%`, inaczej wychodziłby poza stronę.
+  Kontrola: 408 figur, 0 pomniejszonych (min. skala 1.00), 200 z przewijaniem własnym.
+- **Treść z dokumentów zewnętrznych przepisana do procedury** (wymóg: pełna dokumentacja
+  w jednym pliku):
+  - `v52_slice()` → nowy rozdział „Zasady szczególne i dopuszczone działania backupowe":
+    zasady IVA BACKUP, zasady ATC, tryb backupowy FBA/ATC, tabela scenariuszy S.1–S.13
+    (z PROCEDURA_IDCC_TSO_v5_2.html, kotwice z przedrostkiem `v52-`).
+  - `docx_html()` → pełna treść **FBA_TSO_NOR_03 v0.21** i **FBA_TSO_BUP_03 v0.31** w rozdz. 11,
+    w zwijanych blokach. Obrazy z Worda rozpoznawane po **MD5** i podmieniane na ekrany
+    z repozytorium (19/19 dla NOR, 98/100 dla BUP), więc mają podpisy z manifestu; podpis
+    „Rysunek N" z Worda trafia przed podpis z manifestu.
+  - `przyklady_831()` → katalog 28 stanów AC dla IDCC(a) (`Przyklady_FID1-831.md`) w rozdz. 16.
+  - `kreator_idcf()` → procedura ręcznej generacji GLSK/CBCORA/RA (`Procedura_KreatorIDCF…html`).
+- **Odesłania zamienione na linki wewnętrzne**: 13 wystąpień „HTML §x" → rozdz. „Zasady
+  szczególne", „HTML §8.9" → narzędzie N05, `Przyklady_FID1-831.md` → rozdz. 16.1.
+  Zostają wyłącznie odesłania proweniencyjne („Procedura v5.2 §9 R06", „BUP DA §Ryzyko 27"),
+  które mówią skąd pochodzi treść, a nie dokąd iść po treść.
+- Galerie NOR/BUP zostawione obok pełnych transkrypcji, żeby żaden ekran nie wypadł
+  (powtórzenia są dopuszczone).
+- Zależność buildu: `python-docx` (obok `markdown`, `openpyxl`, `pillow`).
+- Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
+  22 rozdziały, PDF **311 stron** / 843 obrazy.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
