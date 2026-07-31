@@ -158,9 +158,10 @@ def shots(files, cap_over=None):
 
 def gallery(title, prefix, note='', limit=None):
     """Zwijana galeria wszystkich dobrych ekranów z danego katalogu manifestu."""
+    # galeria pokazuje komplet materiału ze źródła; ekran użyty wcześniej przy czynności
+    # albo w karcie ryzyka pojawia się tu ponownie, bo powtórzenia są dopuszczone
     files = [m['file'] for m in MAN
-             if m['file'].startswith(prefix) and is_good(m) and not is_micro(m)
-             and m['file'] not in USED_SHOTS]
+             if m['file'].startswith(prefix) and is_good(m) and not is_micro(m)]
     if limit:
         files = files[:limit]
     if not files:
@@ -1620,6 +1621,61 @@ def podlisty(h):
     return re.sub(r'<li>(.*?)</li>', repl, h, flags=re.S)
 
 
+# Karty ryzyk wskazują ekran słownie („📷 BUP DA Rys. 12"), ale go nie pokazują.
+# Poniżej odwzorowanie na pliki z manifestu; ekrany wolno powtarzać w dokumencie.
+RYS2SHOT = [
+    # separatorem w źródle jest długi myślnik (dwukropek pojawia się dopiero przy nodash()),
+    # dlatego numer rysunku dopasowujemy bez znaku po nim
+    (r'CCM Instrukcja v2\.6, Rys\. 1(?!\d)', ['screens/ccm/ccm-000.png']),
+    (r'CCM Instrukcja v2\.6, Rys\. 11(?!\d)', ['screens/ccm/ccm-093.png']),
+    (r'CCM Instrukcja v2\.6, Rys\. 19(?!\d)', ['screens/ccm/ccm-057.png']),
+    (r'CCM Instrukcja v2\.6, sekcja „Grupowanie', ['screens/ccm/ccm-066.png']),
+    (r'BUP DA Rys\. 11-13', ['screens/bup/image54.png', 'screens/bup/image26.png',
+                             'screens/bup/image30.png']),
+    (r'BUP DA Rys\. 11(?![\d-])', ['screens/bup/image54.png']),
+    (r'BUP DA Rys\. 12(?!\d)', ['screens/bup/image26.png']),
+    (r'BUP DA Rys\. 13(?!\d)', ['screens/bup/image30.png']),
+    (r'BUP DA Rys\. 15(?!\d)', ['screens/bup/image29.png']),
+    (r'BUP DA Rys\. 21(?!\d)', ['screens/nor/image19.png']),
+    (r'BUP DA Rys\. 29(?!\d)', ['screens/bup/image68.png']),
+    (r'BUP DA Rys\. 30(?!\d)', ['screens/bup/image66.png']),
+    (r'BUP DA Rys\. 31(?!\d)', ['screens/bup/image50.png']),
+    (r'BUP DA Rys\. 32(?!\d)', ['screens/bup/image53.png']),
+    (r'BUP DA Rys\. 67(?!\d)', ['screens/bup/image84.png']),
+    (r'BUP DA Rys\. 98(?!\d)', ['screens/nor/image19.png']),
+    (r'BUP DA Rys\. dla Ryzyka 9', ['screens/bup/image50.png']),
+    (r'NOR DA Rys\. 7-8', ['screens/nor/image9.png', 'screens/nor/image10.png']),
+    (r'NOR DA Rys\. 9(?![\d-])', ['screens/nor/image11.png']),
+    (r'NOR DA, sekcja Wczytanie danych', ['screens/bup/image9.png']),
+    (r'PDF Dyspozytora v2\.6, s\. 12', ['screens/ccm/ccm-045.png']),
+    (r'PDF Dyspozytora v2\.6, s\. 13', ['screens/ccm/ccm-033.png']),
+]
+
+
+def wpnij_rysunki(h, naglowek=r'<h4 class="risk-h"'):
+    """Ekrany wskazane w karcie znacznikiem 📷 dołóż na jej końcu.
+
+    Wstawianie w konkretną pozycję listy jest zawodne przy listach zagnieżdżonych,
+    dlatego karta dostaje jeden pasek ekranów, w kolejności odwołań w tekście.
+    """
+    czesci = re.split(f'({naglowek})', h)
+    out = []
+    for i, cz in enumerate(czesci):
+        if i and re.match(naglowek, czesci[i - 1] or ''):
+            pliki = []
+            for wzor, fs in RYS2SHOT:
+                if re.search(wzor, cz):
+                    pliki += [f for f in fs if f not in pliki]
+            if pliki:
+                pasek = ('<p class="note">Ekrany do tej procedury (pozycje oznaczone 📷 '
+                         'w krokach powyżej):</p>' + shots(pliki))
+                # kartę zamyka akapit z kotwicą następnej karty; ekrany muszą trafić przed nim
+                ogon = re.search(r'(\s*<p>\s*<a id="[^"]*"></a>\s*</p>\s*)$', cz)
+                cz = (cz[:ogon.start()] + pasek + ogon.group(1)) if ogon else cz + pasek
+        out.append(cz)
+    return ''.join(out)
+
+
 def karta_meta(h):
     """Nagłówek karty ryzyka: „Aplikacja … Źródło … U-kod … Wpływ" → lista etykietowana."""
     def repl(m):
@@ -1638,7 +1694,7 @@ UKODY_HTML = re.sub(r'<a href="Karta_ryzyk_IDCC\.md">[^<]*</a>',
 # odesłania do starego dokumentu §9 → nazwa karty ryzyka w tym dokumencie
 UKODY_HTML = UKODY_HTML.replace('HTML §9:', 'Karta ryzyka:')
 # odesłania „HTML §9: R06" → linki do kart ryzyk z rozdz. 9 (tylko kody, które faktycznie istnieją)
-RISKS_HTML = karta_meta(podlisty(render_risks()))
+RISKS_HTML = wpnij_rysunki(karta_meta(podlisty(render_risks())))
 R_IDS = set(re.findall(r'id="(R\d{2})"', RISKS_HTML))
 UKODY_HTML = on_plain_text(UKODY_HTML, lambda t: re.sub(
     r'\bR(\d{2})\b',
@@ -1737,6 +1793,25 @@ KONTAKTY_HTML = (
 for _h in ('BUCKETS_HTML', 'PROFILE_HTML', 'PROC_HTML', 'MATRIX_HTML', 'ACK_HTML', 'UKODY_HTML'):
     globals()[_h] = podlisty(reheading(globals()[_h]))
 TOOLS_HTML = podlisty(TOOLS_HTML)
+# każde narzędzie z własnym interfejsem dostaje ekran; powtórzenia są dozwolone
+TOOLS_HTML = add_anchor_shots(TOOLS_HTML, {
+    'N01': (['screens/ccm/ccm-004.png'], {
+        'screens/ccm/ccm-004.png': 'CCM: pulpit IDCC z listą plików, czasami granicznymi i statusami'}),
+    'N02': (['screens/bup/image54.png', 'screens/bup/image26.png'], {
+        'screens/bup/image54.png': 'Core CC Tool: wybór instancji procesu dla doby',
+        'screens/bup/image26.png': 'Core CC Tool: Message Viewer z listą komunikatów'}),
+    'N03': (['screens/nor/image11.png'], {
+        'screens/nor/image11.png': 'Perun4V: logi obliczeń zakończonego zadania'}),
+    'N04': (['screens/bup/image64.png'], {
+        'screens/bup/image64.png': 'MinIO: katalog wyjściowy z plikami do pobrania'}),
+    'N06': (['screens/ac_zp/image1.png'], {
+        'screens/ac_zp/image1.png': 'ZP: dokument AC z tabelą NTC i zatwierdzoną wersją'}),
+    'N08': (['screens_kreatoridcf/log_publikacji.png'], {
+        'screens_kreatoridcf/log_publikacji.png':
+            'Kreator IDCF: log publikacji GLSK/CBCORA/RA na MinIO'}),
+    'N11': (['screens/nor/image19.png'], {
+        'screens/nor/image19.png': 'kdm6: wiadomość z raportem walidacji od FB Core Team'}),
+})
 TODO_HTML = podlisty(TODO_HTML)
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -2517,6 +2592,10 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 <li><b>Poza zakresem:</b> czynności operacyjne, opisane w rozdziale <a href="#s4">4</a>
 dla IDCC(a) i <a href="#s5">5</a> dla IDCC(b)–(e).</li>
 </ul></div>
+{shots(['screens/nor/image5.png', 'screens/bup/image24.png', 'screens/bup/image58.png'], {
+    'screens/nor/image5.png': 'Przepływ danych między systemami w kolejnych krokach procesu',
+    'screens/bup/image24.png': 'Architektura wymiany danych walidacji: CN2, MinIO, CCM, Perun4V',
+    'screens/bup/image58.png': 'Architektura procedury IVA Backup, kroki 1–12'})}
 {FRAG_GLOS}
 {FRAG_A}
 {FRAG_BCD}
@@ -2610,6 +2689,10 @@ kombinacji stanów.</p>
 <h2 id="s2-legenda">§ Legenda kafelków</h2>
 {render_legend()}
 {shots(['screens/ccm/ccm-017.png'])}
+<p class="iconshead">Ikony i oznaczenia w rozmiarze rzeczywistym (wycinki z pulpitu):</p>
+{iconstrip(['screens/ccm/ccm-085.png', 'screens/ccm/ccm-088.png', 'screens/ccm/ccm-142.png',
+            'screens/ccm/ccm-117.png', 'screens/bup/image31.png', 'screens/bup/image38.png',
+            'screens/bup/image42.png'])}
 <h4>Przykłady odczytu wierszy pulpitu</h4>
 <p>Rzeczywiste wiersze pulpitu w różnych stanach, do porównania podczas dyżuru. Pełne zestawy
 kombinacji dla każdej pozycji zebrano w <a href="#stany">katalogu stanów</a>.</p>
@@ -2632,6 +2715,9 @@ Stosuj je przy rozbieżności z draftem HLBP:
 <li><strong>Okno walidacji: 40 min, zawsze co najmniej 25 min.</strong></li>
 </ul></div>
 
+{shots(['screens/nor/image1.png', 'screens/bup/image2.png'], {
+    'screens/nor/image1.png': 'Mapa etapów procesu FBA z zaznaczonym krokiem walidacji domeny',
+    'screens/bup/image2.png': 'Ta sama mapa etapów ze ścieżką backupową BUP_03'})}
 {FRAG_HARM}
 
 <h2 id="maski">§ Identyfikatory: maski plików, numery komunikatów i ścieżki</h2>
@@ -2751,6 +2837,8 @@ walidacyjnych NOR/BUP.</li>
 <li><b>Gdzie są pełne opisy:</b> przy fazach, w rozdziałach <a href="#s4">4</a>
 i <a href="#s5">5</a>, razem z kontekstem iteracji.</li>
 </ul></div>
+{shots(['screens/ccm/ccm-017.png'], {
+    'screens/ccm/ccm-017.png': 'Legenda kolorów i oznaczeń kafelków, punkt wyjścia do rozpoznania objawu'})}
 {render_skorowidz()}
 
 <h2 id="awarie">§ Tryby zastępcze i scenariusze awaryjne</h2>
@@ -2793,6 +2881,9 @@ Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:<
 
 <h2 id="refer">§ Dane referencyjne</h2>
 <h3 id="buckety">Buckety MinIO</h3>
+{shots(['screens/bup/image64.png', 'screens_kreatoridcf/okno_postep.png'], {
+    'screens/bup/image64.png': 'MinIO: zawartość bucketu wyjściowego z plikami do pobrania',
+    'screens_kreatoridcf/okno_postep.png': 'Publikacja plików na MinIO: okno postępu'})}
 {BUCKETS_HTML}
 <h3 id="mapa">Mapa relacji narzędzie ↔ ryzyko ↔ procedura</h3>
 {MATRIX_HTML}

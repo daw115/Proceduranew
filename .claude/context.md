@@ -282,6 +282,28 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   ryzyk i angielskie szablony maili), pozycji list 700 → 1185.
 - Dokument: 690 KB, 265 kotwic / 943 linki (0 martwych), 962 obrazy, PDF 207 stron.
 
+## v8 — ekrany wszędzie tam, gdzie treść ich wymaga (31.07, ósma tura)
+- **Powtórzenia ekranów dopuszczone** (decyzja użytkownika). `gallery()` nie filtruje już po
+  `USED_SHOTS`, więc galerie NOR/BUP pokazują komplet materiału źródłowego, nawet jeśli ekran
+  wystąpił wcześniej przy czynności lub w karcie ryzyka.
+- **Karty ryzyk: 0 → 30 figur.** Karty wskazywały ekran słownie („📷 BUP DA Rys. 12"), ale go nie
+  pokazywały. `RYS2SHOT` odwzorowuje 22 wzorce odwołań na pliki z manifestu, a `wpnij_rysunki()`
+  dokłada pasek „Ekrany do tej procedury" na końcu karty (wstawianie w konkretną pozycję listy
+  jest zawodne przy listach zagnieżdżonych). Bez ekranu zostają tylko R07 i R24, bo odsyłają do
+  sekcji dokumentu (§5.4, §8.8), a nie do rysunku.
+  PUŁAPKA: w źródle separatorem jest długi myślnik („Rys. 11 — Core CC Tool"), dwukropek pojawia
+  się dopiero po `nodash()` na końcu budowy. Wzorce muszą kończyć się na `(?!\d)`, nie na `[:,]`.
+  DRUGA PUŁAPKA: kartę zamyka akapit z kotwicą następnej karty, więc pasek wstawiamy przed nim,
+  inaczej ekrany R01 trafiają do R02.
+- **Narzędzia (rozdz. 18): 0 → 8 figur** — N01 CCM, N02 CCCt, N03 Perun4V, N04 MinIO, N06 ZP,
+  N08 Kreator IDCF, N11 kdm6.
+- Ekrany dołożone też w rozdz. 2 (diagramy architektury), 5 (mapa etapów procesu), 14 (legenda
+  jako punkt wyjścia do rozpoznania objawu), 19 (bucket MinIO, publikacja).
+- **Mikroikony w legendzie**: pasek `iconstrip` z 7 wycinkami interfejsu w rozmiarze rzeczywistym.
+- Bilans: 408 figur z 291 unikalnych plików. Niewpięte 11 z 309 pozycji manifestu i wszystkie są
+  duplikatami, ujęciami rozmytymi albo wycinkami bez kontekstu („nieczytelna miniaturka Edit").
+- Dokument: 1034 obrazy (0 nieładujących się), 265 kotwic / 943 linki, PDF 216 stron / 764 obrazy.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
