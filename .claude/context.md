@@ -331,6 +331,124 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — instrukcja użytkownika CCM wchłonięta do procedury (31.07, dziesiąta tura)
+- Audyt źródeł, które nie wchodzą do dokumentu. Wnioski:
+  - `CCM_Instrukcja_Użytkownika_Dyspozytora_ID (2).pdf` (50 stron) to jedyne duże źródło poza
+    dokumentem, a przycisk „Pomoc" na pulpicie otwiera właśnie ten plik. **Sześć rozdziałów
+    instrukcji nie miało odpowiednika** w procedurze.
+  - `Drzewka_ryzyk_IDCC.html` (365 tys. znaków, 126 drzewek) pomijamy świadomie: to inna
+    prezentacja tych samych danych, które katalog stanów (rozdz. 16) ma już w tabelach.
+  - `Procedura_obslugi_punkt_IDCC.html`, `Opisy_plikow_IDCC.html`, `Karty_plikow_FIDx.md`
+    są pokryte treścią dokumentu (podział na stanowiska 5/6, opisy w kartach stanów).
+  - `Instrukcja_bazodanowca_IDCC.html` dotyczy bazy popupów, nie dyżuru, więc zostaje poza.
+- **Pięć nowych czynności ręcznych CCM (13 → 18)**: C.14 praca na kilku pulpitach, C.15 ustawienia
+  widoku (tryb edycji, czcionka, szerokość kolumn), C.16 grupowanie obszarów i pozycji plus blokada
+  kłódką, C.17 wysyłka wyjątków (FIDx-710_ATC i raporty z Perun) z tabelą sześciu masek przepływów,
+  C.18 kontrola rozmiaru pliku i opóźnienia monitorowania ACK. C.13 odchudzone do samej pomocy
+  (szerokość kolumn przeniesiona do C.15).
+- **Tabela kodów CCM 20–75** (rozdz. 13, kotwica `#ccm-kody`): 23 komunikaty walidacyjne aplikacji
+  z kolumną „Reakcja dyżurna". To inny zbiór niż kody ACK z CCCt i dokument mówi to wprost;
+  wcześniej były tylko kody 39/40.
+- **Mapa pokrycia instrukcji** (`#ccm-pokrycie`, koniec rozdz. 8): 20 wierszy rozdział instrukcji →
+  strona → miejsce w procedurze. Dowód, że plik PDF spod przycisku „Pomoc" nie jest już potrzebny.
+- **Katalog stanów FID1-921** (rozdz. 16.2, 11 stanów finalnego NTC dla IDCC(a)) z
+  `Przyklady_FID1-921.md`; `przyklady_831()` przyjmuje teraz nazwę pliku. Karta uniwersalna
+  FIDx-921 podaje same kombinacje kafelków, katalog dodaje ścieżkę postępowania.
+- `ctabela()` renderuje tabelę danych wewnątrz czynności (maski przepływów w C.17).
+- **Odrzucona ścieżka: dosłowna transkrypcja PDF.** Warstwa tekstowa instrukcji ma artefakty
+  justowania („U   żytkowników", „p owoduje", „podejrze nia") — w trybie `layout` widać przerwy,
+  w trybie domyślnym są nie do odróżnienia od spacji między wyrazami. Zrzut byłby cofnięciem
+  jakości z tur 7–9, więc treść jest przepisana na kroki dyspozytorskie, a nie kopiowana.
+  Mapowanie 150 ekranów `screens/ccm/` na strony instrukcji potwierdzone (LCS po wymiarach
+  obrazów, 147/147 trafień, numeracja plików idzie zgodnie ze stronami) — przydatne, gdyby
+  transkrypcja kiedyś wróciła.
+- Weryfikacja w headless Chrome: 1 h1, 22 h2, 597 figur, 1238 obrazów (0 nieładujących się),
+  0 martwych kotwic, 0 zagnieżdżonych `<a>`, brak przewijania poziomego przy 1280 px, 0 błędów
+  konsoli. Dokument 939 KB, 284 kotwice / 1101 linków wewnętrznych, PDF **323 strony** / 18,0 MB.
+- Zależność buildu: bez zmian (`markdown`, `openpyxl`, `pillow`, `python-docx`) — instrukcja PDF
+  była czytana tylko na etapie analizy, generator jej nie otwiera.
+
+## v8 — kontrola wydruku: format A4 i skala 1:1 (31.07, jedenasta tura)
+- **Wydruk był globalnie pomniejszany o ~35%.** `kreator_idcf()` zdejmował klasy CSS **po**
+  wstawieniu figur, więc 8 ekranów Kreatora traciło klasę `shot`, a z nią `max-width:100%`
+  w druku. Najszerszy z nich (1897 px) rozpychał układ ponad szerokość strony, a Chrome
+  ratował się wpasowaniem całej strony (fit-to-width). Skutek: cały dokument, łącznie z tekstem,
+  drukował się w skali ~0,65, a trzy ekrany i tak wychodziły poza margines (str. 260–262).
+  Poprawka: klasy zdejmowane **przed** wstawieniem figur. Ekrany wracają do skali 1:1.
+- **Format A4** (`@page{size:A4;margin:13mm 11mm}`) zamiast domyślnego Letter, na którym
+  szersze tabele traciły margines. Sam A4 to 19 stron mniej niż Letter przy tej samej treści.
+- **Zabezpieczenie `main figure img{max-width:100%}`** dla ekranów spoza generatora.
+  PUŁAPKA: pierwsza wersja tej reguły brzmiała `main img{max-width:100%;height:auto}` i nadpisywała
+  wysokość kafelków (`img.tile` 19×19), przez co tabele stanów puchły o ponad 100 stron.
+  Reguła musi być ograniczona do figur i nie może ruszać `height`.
+- **Limit wysokości ekranu w druku** (`max-height:185mm`): 33 najwyższe zrzuty nie zajmują już
+  całej strony (najwyższy 788 → 525 pkt), reszta bez zmian. Stron z samym ekranem: 101 → 93.
+- `iconstrip()` przyjmuje wyłącznie wycinki mikro; szerszy wycinek (np. nagłówek tabeli pulpitu
+  993 px, ściskany wcześniej do 132 px komórki) idzie do zwykłej siatki ekranów. Etykieta paska
+  („rozmiar rzeczywisty") jest teraz prawdziwa.
+- Kontrola wydruku (PyMuPDF): 0 obrazów poza obszarem strony, mediana szerokości dużych zrzutów
+  505 pkt przy polu 533 pkt, 315 unikalnych plików obrazów w HTML = 315 obiektów w PDF,
+  0 utraconych komórek tabel / podpisów / pozycji list (porównanie tekstu HTML ↔ PDF).
+- Sprawdzone też narzędzia do DOCX: `soffice` w tym środowisku nie ma modułu Writer
+  (`libreoffice-core` bez `libreoffice-writer`), pandoc nie jest zainstalowany, więc eksport DOCX
+  v8 pozostaje niewykonany. Rolę wersji do recenzji pełni warstwa komentarzy w HTML.
+- Dokument bez zmian treściowych; PDF **441 stron A4** / 18,4 MB (poprzednio 323 strony Letter
+  w skali 0,65).
+
+## v8 — warstwa formalna dokumentu proceduralnego (31.07, dwunasta tura)
+Przegląd pod kątem „czy to jest inżynierski dokument proceduralny" wykazał braki warstwy
+formalnej przy kompletnej treści. Wszystkie uzupełnione w tej turze.
+
+- **Karta dokumentu** (sekcja przed Częścią I, kotwica `#karta`, BEZ znacznika `§`, więc
+  numeracja rozdziałów 1–23 zostaje nietknięta): metryka (11 pól, wypełnia właściciel),
+  historia zmian v5.2 → v8.0, zasady stosowania (pierwszeństwo instrukcji ruchowych, tryb
+  odstępstwa, zgłaszanie błędów procedury, cykl przeglądu, forma obowiązująca = HTML),
+  system oznaczeń (rozdziały, C.x, fazy, A/D/F, P, R/U, kody, scenariusze) oraz tabela
+  dokumentów źródłowych (12 pozycji: wersja, data, sposób wykorzystania, rozdział docelowy).
+  Rozdz. „Źródła" (1.5) odsyła do karty zamiast powielać listę.
+- **Poprawki faktograficzne w cytowaniu źródeł** (znalezione przy budowie tabeli źródeł):
+  - BUP_03 cytowany jako **v0.32 z 05.01.2026**, a plik i jego metryka mówią **v0.31
+    z 01.08.2025 (Final)**. Poprawione w `frag7_walidacja.html` (3 miejsca).
+  - Twierdzenie „zmiana v0.32: dawniej F109" jest nieprawdziwe: v0.31 mówi wprost, że
+    **F109 i F308 stosuje się zamiennie** (tak samo F123 i F515). Opis poprawiony.
+  - Instrukcja CCM opisywana wersją aplikacji (1.0.15.2) zamiast wersją dokumentu:
+    poprawnie **2.6 z 24.03.2026 (aplikacja CCM 1.0.15.2)**, 3 miejsca.
+- **Role i eskalacja** (rozdz. 1.4, kotwica `#role`): 9 ról (stanowiska 5 i 6, TSCNET, Coreso,
+  USY IDCC, USY ECP/EDX, administrator CCM, PSE Innowacje, CIZ/WPO) z zakresem, momentem
+  angażowania i kanałem; drabina eskalacji 3 poziomów z wyzwalaczem, działaniem i terminem
+  odniesionym do bramek TET/CET (bez zmyślania czasów reakcji).
+- **42 fallbacki rozliczalne**: model `F()` przyjmuje `kto`, `termin`, `kryterium`, `eskalacja`;
+  renderowane jako blok `ul.fbpola` pod działaniem. Wartości wyprowadzone z treści działania
+  (kto), bramek fazy (termin) i stanu docelowego odpowiadającej czynności D (kryterium);
+  8 fallbacków bez czynności PSE ma wprost „Nie dotyczy: brak czynności wykonawczych PSE".
+  Build sprawdza komplet pól i przerywa przy braku (`fallbacki rozliczalne: 42 / 42`).
+  Uzupełniony też jedyny brakujący stan docelowy czynności (D1.2).
+- **Zapisy z dyżuru** (nowy rozdz. 22): karta A.4 jako formularz (11 kolumn z P06, 4 puste
+  wiersze, miejsce na podpisy), tabela „kiedy wpis jest obowiązkowy" (8 zdarzeń z linkami do
+  czynności), miejsce przechowywania i kontrola zapisów jako pola do uzupełnienia.
+  45 odwołań „karta A.4" w tekście prowadzi teraz do formularza (`on_plain_text`, z rozwinięciem
+  linku w nagłówkach, żeby nagłówek nie linkował do samego siebie). Checklisty dostały nagłówek
+  z polami doba/iteracja/dyspozytor/godzina i miejsce na podpis.
+- **Rejestr kwestii otwartych** zastąpił wycinek „TODO" z Inwentarza: 3 rozstrzygnięte + 8
+  otwartych, każda pozycja z właścicielem i wskazaniem, czego dotyczy. KW-03 (ścieżka statusu
+  ręcznego) rozstrzygnięta treścią instrukcji CCM przepisaną w C.11. **Zero znaków „❓"
+  w tekście operacyjnym**: 9 wystąpień zamienionych na odsyłacz `KW-xx` (`kwestie()`), build
+  przerywa, gdy w dokumencie zostanie znak zapytania.
+- **PDF jako dokument nadzorowany** (`_gen_pdf_chrome.py` + nowa zależność **PyMuPDF**,
+  wyłącznie w kroku drukującym; build HTML bez zmian):
+  - generator zapisuje `docmap.json` (74 nagłówki h2/h3 w kolejności dokumentu),
+  - strony spisu treści rysowane w PyMuPDF (DejaVu, kropki prowadzące) i doklejane na początek,
+    numery przeliczone o offset; asercja: nieznaleziony nagłówek = exit 1,
+  - żywa pagina: identyfikator i wersja, tytuł rozdziału, „Strona X z Y" (tytuł chowany, gdy
+    nie mieści się między etykietą a numerem),
+  - zakładki PDF (74) i metadane (tytuł, autor, temat, słowa kluczowe).
+  PUŁAPKA: szerokości tekstu trzeba mierzyć `fitz.Font(fontfile=…).text_length`, nie metrykami
+  `helv` — inaczej kropki prowadzące wychodzą poza numer strony.
+- Kontrola: 455 stron A4, 74 zakładki, **0 pozycji spisu treści niezgodnych z faktyczną stroną**,
+  0 stron bez stopki, 0 obrazów poza obszarem strony, 0 utraconych komórek i podpisów
+  (HTML ↔ PDF), 24 h2 / 1 h1, 0 martwych kotwic, 0 zagnieżdżonych `<a>`, 0 błędów konsoli.
+  Dokument 984 KB, 305 kotwic / 1252 linki wewnętrzne.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

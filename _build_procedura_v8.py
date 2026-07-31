@@ -25,6 +25,7 @@ import markdown
 
 ROOT = Path(__file__).parent
 OUT = ROOT / 'PROCEDURA_IDCC_TSO_v8.html'
+DOCTYTUL = 'Procedura operacyjna procesu IDCC dla dyspozytora PSE (TSO)'
 DOCVER = 'v8.0'
 DOCDATE = '31.07.2026'
 
@@ -180,16 +181,26 @@ def ekrany(n):
 
 
 def iconstrip(files):
-    cells = []
+    """Pasek wycinków interfejsu w rozmiarze rzeczywistym.
+
+    Komórka paska ma stałą szerokość, więc trafia tu wyłącznie wycinek mikro; szerszy
+    wycinek (np. cały nagłówek tabeli pulpitu) zostałby ściśnięty do nieczytelnego paska,
+    dlatego idzie do zwykłej siatki ekranów pod paskiem.
+    """
+    cells, duze = [], []
     for f in files:
         if f not in BYFILE:
             continue
         m = BYFILE[f]
+        if not is_micro(m):
+            duze.append(f)
+            continue
         USED_SHOTS.add(f)
         cap = m.get('caption') or m.get('shows') or ''
         cells.append(f'<span class="icell" title="{esc(cap)}"><img src="{esc(f)}" alt="{esc(cap)}">'
                      f'<small>{esc(cap[:64])}</small></span>')
-    return f'<div class="iconstrip">{"".join(cells)}</div>' if cells else ''
+    pasek = f'<div class="iconstrip">{"".join(cells)}</div>' if cells else ''
+    return pasek + shots(duze)
 
 
 # ── stany kafelków (staticHints) ──────────────────────────────────────────
@@ -560,8 +571,26 @@ def D(id_, tytul, opis, pulpit='', stan='', **kw):
     return dict(typ='D', id=id_, tytul=tytul, kto='Dyspozytor PSE', opis=opis, pulpit=pulpit, stan=stan, **kw)
 
 
-def F(id_, tytul, warunek, dzialanie, kod='', ref=''):
-    return dict(typ='F', id=id_, tytul=tytul, warunek=warunek, dzialanie=dzialanie, kod=kod, ref=ref)
+def F(id_, tytul, warunek, dzialanie, kod='', ref='', kto='Dyspozytor PSE', termin='',
+      kryterium='', eskalacja=''):
+    """Czynność fallbackowa.
+
+    Poza warunkiem uruchomienia i działaniem każdy fallback podaje cztery rzeczy, bez których
+    procedura nie daje się rozliczyć: kto wykonuje, do kiedy, po czym poznać, że sprawa jest
+    zamknięta, i kogo powiadomić, gdy działanie nie skutkuje.
+    """
+    return dict(typ='F', id=id_, tytul=tytul, warunek=warunek, dzialanie=dzialanie, kod=kod,
+                ref=ref, kto=kto, termin=termin, kryterium=kryterium, eskalacja=eskalacja)
+
+
+# domyślna eskalacja: poziom 3 obowiązuje przy każdym działaniu backupowym
+ESK_ZGLOSZENIE = 'Zgłoszenie do CIZ, WPO i PSE Innowacje (<a href="#role">poziom 3</a>).'
+ESK_CCC = ('Telefon do CCC (<a href="#role">poziom 2</a>), następnie zgłoszenie do CIZ, WPO '
+           'i PSE Innowacje.')
+ESK_USY = ('Zgłoszenie do USY (<a href="#role">poziom 2</a>), następnie do CIZ, WPO '
+           'i PSE Innowacje.')
+ESK_ADMIN = ('Zgłoszenie do administratora CCM (<a href="#role">poziom 2</a>), następnie do CIZ, '
+             'WPO i PSE Innowacje.')
 
 
 FAZY_BCD = [
@@ -601,10 +630,18 @@ FAZY_BCD = [
             F('F0.1', 'Brak dostępu do CCM', 'Strona CCM nie ładuje się / błąd logowania.',
               'Sprawdź VPN i inną przeglądarkę → zgłoś (CIZ, WPO, PSE-I) → monitoruj proces bezpośrednio: '
               'CCCt Message Viewer (statusy), MinIO GUI (pliki), Perun4V (obliczenia), kdm6 (raporty CCA). '
-              'Wysyłki wykonuj przez <strong>P01 — Manual Upload w CCCt</strong>.', ref='#R01'),
+              'Wysyłki wykonuj przez <strong>P01 — Manual Upload w CCCt</strong>.', ref='#R01',
+              kto='Dyspozytor PSE',
+              termin='Niezwłocznie; monitoring zastępczy prowadź do końca iteracji.',
+              kryterium='Pulpit CCM otwiera się i pokazuje aktualne stany albo monitoring zastępczy w CCCt, '
+              'MinIO i Perun4V obejmuje wszystkie pozycje iteracji.'),
             F('F0.2', 'Brak dostępu do Core CC Tool', 'Brak GUI / brak Message Viewer i Manual Upload.',
               'Monitoruj proces w CCM; potwierdzaj stan telefonicznie z CCC. Wymiana danych kanałem alternatywnym '
-              'wyłącznie po uzgodnieniu z CCC. Zgłoś.', ref='#R03'),
+              'wyłącznie po uzgodnieniu z CCC. Zgłoś.', ref='#R03',
+              kto='Dyspozytor PSE',
+              termin='Niezwłocznie, przed najbliższą bramką TET.',
+              kryterium='Stan plików potwierdzony w CCM i telefonicznie z CCC.',
+              eskalacja=ESK_USY),
         ]),
 
     dict(
@@ -653,6 +690,7 @@ FAZY_BCD = [
             D('D1.2', 'Odczyt komunikatu kafelka',
               'Najedź kursorem na kafelek — dymek pokazuje nazwę i wersję pliku oraz treść ACK. '
               'Kliknij LPM → <strong>Informacje</strong>, aby odczytać rozmiar, lokalizację MinIO i datę dostarczenia.',
+              stan='treść ACK i rozmiar pliku odczytane dla każdej pozycji ze statusem innym niż zielony',
               ref='#c6'),
         ],
         fallbacki=[
@@ -660,24 +698,45 @@ FAZY_BCD = [
               'Monitor sygnalizuje BŁĄD generowania GLSK/CBCORA/RA.',
               'Uruchom <strong>ręczną procedurę generowania w KreatorIDCF</strong> '
               '(Generowanie GLSK + CBCORA + RA, publikacja przez „Publikuj Connector"), następnie zweryfikuj '
-              'pojawienie się kafelków w CCM.', ref='#R21'),
+              'pojawienie się kafelków w CCM.', ref='#R21',
+              kto='Dyspozytor PSE',
+              termin='Do bramki TET pozycji GLSK i CBCORA (FIDx-607, FIDx-617).',
+              kryterium='Kafelki GLSK i CBCORA zielone w CCM, log publikacji Kreatora bez błędów.'),
             F('F1.2', 'Brak pliku obowiązkowego przed CET', 'Kafelek pomarańczowy → czerwony; CCC dzwoni do PSE.',
               'Dostarcz plik przed CET: pobierz aktualną wersję ze źródła (Kreator / dysk) i wyślij '
               '<strong>PPM → Wyślij</strong> w CCM. Po CET — <strong>PPM → Wyślij po CET</strong>.',
-              kod='ID2_6 / ID3C_6 / ID3_6 (mail #4)', ref='#c9'),
+              kod='ID2_6 / ID3C_6 / ID3_6 (mail #4)', ref='#c9',
+              kto='Dyspozytor PSE',
+              termin='Przed CET pozycji; po CET wyłącznie tryb „Wyślij po CET".',
+              kryterium='Kafelek pozycji ciemnozielony W, po napłynięciu ACK zielony.',
+              eskalacja=ESK_CCC),
             F('F1.3', 'Brak lub błędny indywidualny GLSK / CB / EC PSE',
               'CCCt odrzuca plik albo plik nie dotarł do fazy TSO data merging.',
               'PSE proponuje CCC <strong>strategię zastąpienia (replacement)</strong> danymi z innej doby lub '
               'poprawia i wysyła ponownie. Brak rozstrzygnięcia → doba zablokowana / proces liczony '
-              'z <strong>Fallback Domain</strong>.', kod='ID2_7, ID2_8, ID2_9 (mail #3)'),
+              'z <strong>Fallback Domain</strong>.', kod='ID2_7, ID2_8, ID2_9 (mail #3)',
+              kto='Dyspozytor PSE i CCC',
+              termin='Przed startem fazy TSO data merging.',
+              kryterium='CCC potwierdza przyjęcie danych zastępczych albo poprawiony plik ma status Processed '
+              'w CCCt.',
+              eskalacja=ESK_CCC),
             F('F1.4', 'ACK negatywny', 'Kafelek CCtool zwalid. czerwony z kodem błędu.',
               'Odczytaj kod w dymku lub w CCCt Message Viewer: <strong>20</strong> — bramka zamknięta (sprawdź TET/CET, '
               'zgłoś do admina CCCt); <strong>21</strong> — wersja nie wyższa od zapisanej (podbij wersję i wyślij ponownie); '
               '<strong>30</strong> — niezgodny rozmiar pliku; „invalid timeSeries / MTU rules" — popraw strukturę pliku.',
-              ref='#ack'),
+              ref='#ack',
+              kto='Dyspozytor PSE',
+              termin='Przed CET pozycji.',
+              kryterium='Kolumna CCtool zwalid. zielona albo status ręczny R nadany po potwierdzeniu pliku w '
+              'Message Viewer.',
+              eskalacja=ESK_USY),
             F('F1.5', 'Awaria EDX/ECP na trasie PSE ↔ CCCt', 'Pliki nie docierają do CCCt mimo poprawnego wygenerowania.',
               'Zgłoś do USY/CCC i <strong>ręcznie wgraj dane</strong> do CCCt (Message Viewer → Manual Upload) '
-              'albo prześlij pliki do CCC mailem.', kod='ID2_24 / ID3C_22 / ID3_24', ref='#P01'),
+              'albo prześlij pliki do CCC mailem.', kod='ID2_24 / ID3C_22 / ID3_24', ref='#P01',
+              kto='Dyspozytor PSE',
+              termin='Przed CET pozycji.',
+              kryterium='Plik widoczny w CCCt Message Viewer ze statusem Processed.',
+              eskalacja=ESK_USY),
         ]),
 
     dict(
@@ -724,15 +783,25 @@ FAZY_BCD = [
               'Scenariusz <strong>B2</strong>: LPM na kafelek → „Informacje" → zanotuj numer pliku → CCCt Message Viewer '
               '→ wpisz numer (<strong>665</strong> = CB, <strong>620</strong> = CGM, <strong>701</strong> = Vertices) '
               '→ Apply → pobierz plik (Sender = PSE) → CCM: LPM na składową → Wyślij. Po CET użyj „Wyślij po CET".',
-              ref='#B2'),
+              ref='#B2',
+              kto='Dyspozytor PSE',
+              termin='Przed CET paczki PERUN_IDx.',
+              kryterium='Składowa ma status W lub zielony, rozmiar w oknie „Informacje" zgodny z wymaganym, '
+              'agregat przeliczony.'),
             F('F2.2', 'Brak składowej (kafelek szary / czarny)',
               'Agregat czarny lub czerwony; po rozwinięciu widoczne szare kafelki składowych.',
               'Scenariusz <strong>B3</strong>: pobierz brakujące składowe z CCCt Message Viewer '
               '(numery 610, 620, 632, 645, 657, 659, 665, 701) → w CCM wyślij każdą składową → gdy wszystkie zielone, '
-              'Connector automatycznie zbuduje paczkę ZIP.', ref='#B3'),
+              'Connector automatycznie zbuduje paczkę ZIP.', ref='#B3',
+              kto='Dyspozytor PSE',
+              termin='Przed CET paczki PERUN_IDx.',
+              kryterium='Komplet dziewięciu składowych zielony, agregat zbudowany ponownie.'),
             F('F2.3', 'Fallback centralny na części TS', 'Mail z CCC z listą TS objętych fallbackiem.',
               'Bez działań PSE — przyjąć do wiadomości i odnotować w dokumentacji dyżuru.',
-              kod='ID2_11 / ID2_13 (mail #5)'),
+              kod='ID2_11 / ID2_13 (mail #5)',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Nie dotyczy: brak czynności wykonawczych PSE.',
+              kryterium='Wpis w karcie A.4 z listą timestampów objętych fallbackiem.'),
         ]),
 
     dict(
@@ -819,14 +888,22 @@ FAZY_BCD = [
               'Zanotuj Failed TS (Status → Details; pamiętaj o przesunięciu 01:30 Perun = godz. 2 CCCt). '
               '<strong>Czekaj na IVA BACKUP v2+</strong> (Wersja ≥ 2 w CCM) — <strong>nie wysyłaj v1</strong>. '
               'Następnie PPM na IVA BACKUP → „Wyślij do CCTool" → opis (niepoliczone TS) → Tak. '
-              'CCtool zwalid. zielony po ~30 s.', ref='#R09'),
+              'CCtool zwalid. zielony po ~30 s.', ref='#R09',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji IVA (FIDx-710).',
+              kryterium='IVA BACKUP w wersji v2 lub wyższej wysłana, kolumna CCtool zwalid. zielona.',
+              eskalacja=ESK_CCC),
             F('F3.2', 'Process failed — wszystkie timestampy niepoliczone',
               'Perun4V nie zwrócił wyniku dla żadnego TS.',
               'Sprawdź mail kdm6 i pulpit CCM: czy IVA BACKUP jest dostępna (kafelek zielony/fioletowy)? '
               '<strong>Tak</strong> → PPM → „Wyślij do CCTool" → opis „Process failed – v1" → Tak. '
               '<strong>Nie</strong> (kafelek szary) → <strong>natychmiast poinformuj CCC telefonicznie</strong>. '
               '⚠ W procesie IDCC <strong>nie ma fallbacku 20% Fmax</strong> — brak dalszych działań PSE.',
-              ref='#R10'),
+              ref='#R10',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji IVA (FIDx-710).',
+              kryterium='IVA BACKUP v1 przyjęta przez CCCt: kolumna CCtool zwalid. zielona.',
+              eskalacja=ESK_CCC),
             F('F3.3', 'Brak transferu sFTP (> 30 min od „sFTP wysł.")',
               'Paczka na MinIO zielona, ale obliczenie użytkownika sFTP@pse.pl nie pojawia się w Perun4V.',
               'Scenariusz <strong>B1</strong> (ręczne uruchomienie walidacji): '
@@ -835,26 +912,47 @@ FAZY_BCD = [
               '→ komunikat „Calculation started"; '
               '(3) po zakończeniu pobierz wynik (F710 V lub Status → „Download output files") — plik FIDx-710; '
               '(4) CCM: LPM na IVA FIDx-710 → wyślij; LPM na Raporty IDx z Perun → wyślij; '
-              '(5) powtórz cały cykl dla paczki ATC (PERUN_IDx_ATC).', ref='#B1'),
+              '(5) powtórz cały cykl dla paczki ATC (PERUN_IDx_ATC).', ref='#B1',
+              kto='Dyspozytor PSE',
+              termin='W ciągu 30 minut od stwierdzenia braku transferu, nie później niż CET IVA.',
+              kryterium='Obliczenie widoczne w Perun4V dla właściwej doby, IVA wysłana do CCCt.'),
             F('F3.4', 'Perun4V niedostępny', 'Brak logowania / brak listy obliczeń.',
               'Wyślij <strong>IVA BACKUP v1</strong> do CCTool. Gdy backup niedostępny — telefon do CCC '
-              '(brak fallbacku 20% Fmax). Zgłoś niedostępność narzędzia.', ref='#R11'),
+              '(brak fallbacku 20% Fmax). Zgłoś niedostępność narzędzia.', ref='#R11',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji IVA.',
+              kryterium='IVA BACKUP v1 przyjęta przez CCCt albo CCC potwierdza tryb zastępczy.',
+              eskalacja=ESK_CCC),
             F('F3.5', 'Awaria ECP/EDX — ręczny upload IVA do CCCt',
               'IVA istnieje na MinIO, ale nie dociera do CCCt.',
               'Scenariusz <strong>B4</strong>: MinIO → <code>perun/ID_FBCC/out/yyyy-mm-dd</code> → pobierz plik '
               'FIDx-710 → CCCt → Message Viewer → „Manual Upload" → wskaż plik → „Upload file" → odśwież → '
               'Message Definition <strong>310</strong> → Apply → dla sendera PSE status <strong>Processed</strong>.',
-              ref='#B4'),
+              ref='#B4',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji IVA.',
+              kryterium='Plik F310 ze statusem Processed w Message Viewer dla sendera PSE.',
+              eskalacja=ESK_USY),
             F('F3.6', 'Niezgodność wersji IVA / IVA BACKUP',
               'Kafelek IVA Backup zielony z pulsującą czerwoną obwódką — backup ma numer wersji wyższy niż IVA z Perun.',
               'Porównaj wersje IVA i IVA BACKUP w CCM. Sprawdź w raporcie CCA, czy backup uzupełnia niepoliczone TS. '
-              'Wysyłaj backup wyłącznie wtedy, gdy wynik Perun jest niekompletny. Zgłoś rozbieżność.', ref='#R24'),
+              'Wysyłaj backup wyłącznie wtedy, gdy wynik Perun jest niekompletny. Zgłoś rozbieżność.', ref='#R24',
+              kto='Dyspozytor PSE',
+              termin='Przed wysyłką backupu, do CET pozycji IVA.',
+              kryterium='Wersja IVA BACKUP wyższa niż wersja IVA z Perun4V, wysyłka przyjęta bez komunikatu o '
+              'niższej wersji.'),
             F('F3.7', 'Wyłączenie awaryjne elementu sieci',
               'W trakcie okna walidacji pojawia się wymuszone wyłączenie nieujęte w modelu.',
               'Perun4V: Configurations → dodaj Additional NEC / outage → uruchom obliczenia ponownie → '
-              'wynik IVA w wyższej wersji. Poinformuj CCC.', ref='#R14'),
+              'wynik IVA w wyższej wersji. Poinformuj CCC.', ref='#R14',
+              kto='Dyspozytor PSE',
+              termin='W oknie walidacji, przed CET pozycji IVA.',
+              kryterium='Ponowne obliczenie w Perun4V uwzględnia wyłączenie, IVA wysłana do CCCt.'),
             F('F3.8', 'Kill procesu przez CCC', 'CCC przerywa proces dla danej doby.',
-              'Nie podejmuj działań — czekaj na instrukcje CCC. Odnotuj w dokumentacji dyżuru.'),
+              'Nie podejmuj działań — czekaj na instrukcje CCC. Odnotuj w dokumentacji dyżuru.',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Nie dotyczy: brak czynności wykonawczych PSE.',
+              kryterium='Wpis w karcie A.4 i potwierdzenie dalszych instrukcji od CCC.'),
         ]),
 
     dict(
@@ -906,14 +1004,24 @@ FAZY_BCD = [
         fallbacki=[
             F('F4.1', 'Brak transferu paczki ATC do Perun4V', 'Kolumna sFTP/ZP wysł. agregatu ATC bez potwierdzenia > 30 min.',
               'Wykonaj scenariusz <strong>B1</strong> dla paczki <strong>PERUN_IDx_ATC</strong> — pobierz ZIP z CCM, '
-              'wgraj do Perun4V, uruchom obliczenia, odeślij IVA_ATC i raporty przez CCM.', ref='#B1'),
+              'wgraj do Perun4V, uruchom obliczenia, odeślij IVA_ATC i raporty przez CCM.', ref='#B1',
+              kto='Dyspozytor PSE',
+              termin='Do CET paczki PERUN_IDx_ATC.',
+              kryterium='Obliczenie ATC widoczne w Perun4V, IVA_ATC wysłana.'),
             F('F4.2', 'Brakująca / za mała składowa paczki ATC', 'Kafelek składowej szary, czarny lub z „!".',
               'Postępuj jak w <strong>B2</strong> (za mały plik) lub <strong>B3</strong> (brak składowej) — '
-              'pobranie z CCCt Message Viewer i wysyłka przez CCM.', ref='#B3'),
+              'pobranie z CCCt Message Viewer i wysyłka przez CCM.', ref='#B3',
+              kto='Dyspozytor PSE',
+              termin='Do CET paczki PERUN_IDx_ATC.',
+              kryterium='Komplet składowych zielony, agregat ATC przeliczony.'),
             F('F4.3', 'Brak pliku FIDx-928 w terminie', 'Kafelek FIDx-928 pomarańczowy/czerwony po TET.',
               'Sprawdź MinIO <code>cca/ID_FBCC/out/[BD]</code>; jeśli pliku brak — <strong>poinformuj CCC '
               'telefonicznie</strong>. PSE nie ma lokalnego fallbacku dla walidacji ATC — brak wyniku w czasie '
-              'oznacza brak dalszych czynności po stronie dyspozytora poza zgłoszeniem.', ref='#R07'),
+              'oznacza brak dalszych czynności po stronie dyspozytora poza zgłoszeniem.', ref='#R07',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Do CET pozycji FIDx-928.',
+              kryterium='Plik FIDx-928 dostarczony przez CCC albo CCC potwierdza dalsze postępowanie.',
+              eskalacja=ESK_CCC),
         ]),
 
     dict(
@@ -949,24 +1057,41 @@ FAZY_BCD = [
               'pozycję FIDx-831 → <strong>Pobierz XML</strong>. Gdy wersji brak: wróć do okna „bilans AC" → wybierz '
               'wersję → <strong>Nowa wersja</strong> → po wygenerowaniu pobierz XML. Następnie wyślij plik: '
               'CCM → PPM → Wyślij (po CET: „Wyślij po CET") albo CCCt → Manual Upload (<strong>P01</strong>).',
-              ref='#R20'),
+              ref='#R20',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC (FIDx-831).',
+              kryterium='Oba kafelki AC zielone albo status W po wysyłce ręcznej i zielony po ACK.'),
             F('F5.2', 'ACK kod 20 — bramka zamknięta',
               'Dymek: „Gate for provided message definition is not opened".',
               'Sprawdź, czy mieścisz się w oknie TET/CET dla danej iteracji. W CCCt zweryfikuj '
-              '<code>IDx-AC-FORWARDING</code>; zgłoś do administratora CCCt i do zespołu zgłoszeń.', ref='#ack'),
+              '<code>IDx-AC-FORWARDING</code>; zgłoś do administratora CCCt i do zespołu zgłoszeń.', ref='#ack',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC.',
+              kryterium='Ponowna wysyłka potwierdzona ACK 0 albo administrator CCCt potwierdza otwarcie '
+              'bramki.',
+              eskalacja=ESK_USY),
             F('F5.3', 'ACK kod 21 — wersja nie wyższa od zapisanej',
               'Dymek: „Provided version is not higher than already stored data".',
               'Wygeneruj w ZP <strong>nową wersję</strong> pliku (przycisk „Nowa wersja") i wyślij ponownie.',
-              ref='#ack'),
+              ref='#ack',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC.',
+              kryterium='Nowa wersja pliku potwierdzona ACK 0.'),
             F('F5.4', 'Komunikat o nieprawidłowych szeregach czasowych',
               '„Message has some invalid timeSeries that does not meet primary MTU rules".',
               'Popraw strukturę pliku po stronie źródła (ZP) i wyślij ponownie. Jeżeli poprawa nie jest możliwa '
-              'przed CET — zgłoś i poinformuj CCC.', ref='#ack'),
+              'przed CET — zgłoś i poinformuj CCC.', ref='#ack',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC.',
+              kryterium='Poprawiony plik potwierdzony ACK 0.'),
             F('F5.5', 'Komunikat o ujemnej wartości ograniczenia',
               '„Delivered constraint value is negative" (dymek kafelka FIDx-831).',
               'Komunikat <strong>nieaktualny</strong> — Core CC Tool akceptuje wartości ujemne. Zweryfikuj status '
               'w Message Viewer; jeżeli plik ma status Processed, nadaj w CCM status ręczny „R" i odnotuj zdarzenie.',
-              ref='#ack'),
+              ref='#ack',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC.',
+              kryterium='Status Processed dla FIDx-831 w Message Viewer.'),
         ]),
 
     dict(
@@ -997,20 +1122,38 @@ FAZY_BCD = [
             F('F6.1', 'NTC po terminie docelowym', 'Wyniki NTC publikowane po 21:45 (b) / 09:45 (d).',
               'PSE otrzymuje informację mailem; na rynek publikowany jest <strong>UMM</strong>. '
               'Bez czynności wykonawczych PSE — odnotuj w dokumentacji dyżuru.',
-              kod='ID2_15 / ID3_15 (maile 24, 22 / 23, 22)'),
+              kod='ID2_15 / ID3_15 (maile 24, 22 / 23, 22)',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Nie dotyczy: brak czynności wykonawczych PSE.',
+              kryterium='UMM opublikowany, wpis w karcie A.4.'),
             F('F6.2', 'Opóźnienie po IDA2 / IDA3', 'NTC po 21:55 (b) / 09:55 (d); restart procesu.',
               'PSE otrzymuje informację; publikowany jest UMM o opóźnieniu zdolności. Warunek brzegowy: '
-              'NTC musi trafić do XBID przed 22:30 (b) / 10:30 (d).', kod='ID2_16 / ID3_16 (maile 32, 33)'),
+              'NTC musi trafić do XBID przed 22:30 (b) / 10:30 (d).', kod='ID2_16 / ID3_16 (maile 32, 33)',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Nie dotyczy: brak czynności wykonawczych PSE.',
+              kryterium='UMM opublikowany, wpis w karcie A.4.'),
             F('F6.3', 'Nieudana ekstrakcja ATC', 'CCCt nie wyznaczył ATC dla doby.',
               'PSE otrzymuje informację mailem; publikowany jest UMM. Brak czynności wykonawczych PSE.',
-              kod='ID2_17 / ID3C_15 / ID3_17'),
+              kod='ID2_17 / ID3C_15 / ID3_17',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Nie dotyczy: brak czynności wykonawczych PSE.',
+              kryterium='UMM opublikowany, wpis w karcie A.4.'),
             F('F6.4', 'Brak lub negatywny ACK dla NTC', 'XBID nie potwierdza przyjęcia FIDx-921.',
               'Współodpowiedzialność PSE: TSO po obu stronach granicy weryfikują poprawność zdolności w XBID '
-              'i potwierdzają wynik do CCC.', kod='ID2_19 / ID3C_17 / ID3_19 (maile 12, 7)'),
+              'i potwierdzają wynik do CCC.', kod='ID2_19 / ID3C_17 / ID3_19 (maile 12, 7)',
+              kto='Dyspozytor PSE i TSO po drugiej stronie granicy',
+              termin='Do zamknięcia iteracji.',
+              kryterium='Zdolności na granicach PSE potwierdzone w XBID przez oba TSO.',
+              eskalacja=ESK_CCC),
             F('F6.5', 'Core CC Tool niedostępny w CET dowolnego kroku', 'Awaria CCCt zgłoszona przez CCC.',
               'PSE otrzymuje informację mailem o awarii; publikowany jest UMM. Gdy proces zostaje oddany TSO — '
               'PSE dostarcza policzone AAC do XBID lokalnym narzędziem i potwierdza ich obecność do CCC.',
-              kod='ID2_23 / ID3C_21 / ID3_23'),
+              kod='ID2_23 / ID3C_21 / ID3_23',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Wg instrukcji CCC.',
+              kryterium='UMM opublikowany; gdy proces zostaje oddany TSO, AAC dostarczone lokalnie i '
+              'potwierdzone do CCC.',
+              eskalacja=ESK_CCC),
         ]),
 
     dict(
@@ -1060,7 +1203,11 @@ FAZY_A = [
         fallbacki=[
             F('Fa1.1', 'Brak / negatywny ACK dla high-negative NTC', 'XBID nie potwierdza przyjęcia FID1-921.',
               'Działania po stronie CCC (ponowienie wysyłki przez sFTP i oczekiwanie na ACK). '
-              'PSE monitoruje wynik na swoich granicach.', kod='ID1_1 (mail #1)'),
+              'PSE monitoruje wynik na swoich granicach.', kod='ID1_1 (mail #1)',
+              kto='CCC (TSCNET / Coreso)',
+              termin='Do zamknięcia iteracji IDCC(a).',
+              kryterium='ACK pozytywny dla FID1-921 albo CCC potwierdza publikację zdolności.',
+              eskalacja=ESK_CCC),
         ]),
     dict(
         id='A2', nazwa='Faza A2 — Open gates for AC (Allocation Constraints)',
@@ -1082,10 +1229,17 @@ FAZY_A = [
             F('Fa2.1', 'Brak pliku AC / brak wersji w ZP', 'Kafelek pomarańczowy lub czerwony przed TET.',
               'Procedura <strong>P02</strong>: ZP → bilans AC → FID1-831 → Pobierz XML (gdy brak wersji: '
               '„Nowa wersja") → wysyłka przez CCM (PPM → Wyślij / Wyślij po CET) lub CCCt Manual Upload.',
-              ref='#R20'),
+              ref='#R20',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC (FID1-831, 14:45).',
+              kryterium='Oba kafelki AC zielone.'),
             F('Fa2.2', 'ACK negatywny', 'Kody 20 / 21 / 30 lub komunikat MTU.',
               'Postępuj wg tabeli kodów ACK: bramka zamknięta → sprawdź okno i zgłoś; wersja duplikowana → '
-              'wygeneruj nową wersję; rozmiar / MTU → popraw plik u źródła.', ref='#ack'),
+              'wygeneruj nową wersję; rozmiar / MTU → popraw plik u źródła.', ref='#ack',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji AC (14:45).',
+              kryterium='ACK pozytywny albo status ręczny R po potwierdzeniu pliku w CCCt.',
+              eskalacja=ESK_USY),
         ]),
     dict(
         id='A3', nazwa='Faza A3 — Individual CB and ATC validation',
@@ -1111,10 +1265,18 @@ FAZY_A = [
             F('Fa3.1', 'Brak wersji v2 po 14:30 D-1', 'Na pulpicie nadal v1 lub kafelek nie jest zielony.',
               'Sprawdź MinIO <code>cca/ID_FBCC/out/[BD]</code>. Jeżeli pliku brak — <strong>poinformuj CCC '
               'telefonicznie</strong> o opóźnieniu i zgłoś. PSE nie ma lokalnego fallbacku walidacji ATC.',
-              ref='#R07'),
+              ref='#R07',
+              kto='Dyspozytor PSE',
+              termin='Do 14:30 D-1; po tej godzinie telefon do CCC.',
+              kryterium='Plik FID1-928 w wersji v2 zielony na pulpicie.',
+              eskalacja=ESK_CCC),
             F('Fa3.2', 'Opóźnione okno walidacji', 'Okno walidacji rozpoczyna się z opóźnieniem.',
               'PSE prowadzi walidację przez co najmniej <strong>25 min</strong> mimo opóźnienia; okno jest '
-              'pauzowane i wznawiane przez CCC.', kod='ID1_16'),
+              'pauzowane i wznawiane przez CCC.', kod='ID1_16',
+              kto='Dyspozytor PSE',
+              termin='Okno walidacji trwa co najmniej 25 minut, także przy opóźnieniu.',
+              kryterium='Walidacja zakończona, wynik przekazany do CCC.',
+              eskalacja=ESK_CCC),
         ]),
     dict(
         id='A4', nazwa='Faza A4 — Final ID ATC extraction',
@@ -1133,17 +1295,34 @@ FAZY_A = [
         fallbacki=[
             F('Fa4.1', 'Brak / negatywny ACK dla NTC na granicy', 'XBID nie potwierdza przyjęcia FID1-921.',
               'PSE jako TSO na granicy współsprawdza poprawność NTC na swojej granicy i potwierdza wynik do CCC.',
-              kod='ID1_23 (maile 12, 7)'),
+              kod='ID1_23 (maile 12, 7)',
+              kto='Dyspozytor PSE i TSO po drugiej stronie granicy',
+              termin='Do zamknięcia iteracji.',
+              kryterium='Zdolności na granicy potwierdzone przez oba TSO i przekazane do CCC.',
+              eskalacja=ESK_CCC),
             F('Fa4.2', 'Błąd obliczeń AAC — przejęcie procesu przez TSO',
               'CCC wzywa TSO do przejęcia procesu IDCC(a).',
               'PSE dostarcza policzone AAC do XBID lokalnym narzędziem i potwierdza ich obecność do CCC.',
-              kod='ID1_8 (mail #2), ID1_9, ID1_12'),
+              kod='ID1_8 (mail #2), ID1_9, ID1_12',
+              kto='Dyspozytor PSE',
+              termin='Do terminu AAC danej iteracji: 20:00 dla IDCC(b), 02:00 dla IDCC(c), 07:00 dla '
+              'IDCC(d).',
+              kryterium='AAC widoczne w XBID i potwierdzone do CCC.',
+              eskalacja=ESK_CCC),
             F('Fa4.3', 'ID CCCt down — proces oddany TSO', 'Awaria CCCt uniemożliwia prowadzenie procesu centralnie.',
               'PSE dostarcza policzone AAC do XBID lokalnym narzędziem <strong>najpóźniej do 20:00</strong> '
-              '(warunek startu IDCC(b)) i potwierdza ich obecność do CCC.', kod='ID1_26'),
+              '(warunek startu IDCC(b)) i potwierdza ich obecność do CCC.', kod='ID1_26',
+              kto='Dyspozytor PSE',
+              termin='Najpóźniej 20:00, to warunek startu IDCC(b).',
+              kryterium='AAC dostarczone lokalnym narzędziem i potwierdzone do CCC.',
+              eskalacja=ESK_CCC),
             F('Fa4.4', 'Problem EDX/ECP między PSE a CCCt', 'Pliki nie przechodzą między PSE a CCCt.',
               'PSE informuje USY/CCC i ręcznie wgrywa wejścia przez Message Viewer lub przesyła pliki mailem do CCC.',
-              kod='ID1_27'),
+              kod='ID1_27',
+              kto='Dyspozytor PSE',
+              termin='Przed najbliższą bramką CET.',
+              kryterium='Pliki widoczne w CCCt Message Viewer albo potwierdzenie odbioru mailem od CCC.',
+              eskalacja=ESK_USY),
         ]),
     dict(
         id='A5', nazwa='Faza A5 — MCR Data Gathering / Shadow Auction (MD250)',
@@ -1166,10 +1345,17 @@ FAZY_A = [
         fallbacki=[
             F('Fa5.1', 'Decoupling SDAC — wymagane Shadow Auction', 'Częściowy lub pełny decoupling na granicach Core.',
               'PSE dostarcza MD250 do CCCt w wyznaczonych terminach; po 17:24 wprowadza brakujące DA AAC '
-              'bezpośrednio w XBID.', kod='ID1_7 (mail #20)', ref='#R27'),
+              'bezpośrednio w XBID.', kod='ID1_7 (mail #20)', ref='#R27',
+              kto='Dyspozytor PSE',
+              termin='MD250 w wyznaczonych terminach, do 17:24; brakujące DA AAC po 17:24.',
+              kryterium='MD250 przyjęte przez CCCt (kafelek zielony lub W), AAC uzupełnione.',
+              eskalacja=ESK_CCC),
             F('Fa5.2', 'Brak możliwości wysyłki MD250 automatycznie', 'ECP/EDX nie przyjmuje pliku.',
               'Wyślij plik ręcznie z CCM: <strong>PPM → Wyślij</strong> (po CET: „Wyślij po CET") albo przez '
-              'CCCt Manual Upload. Odnotuj i zgłoś.', ref='#c9'),
+              'CCCt Manual Upload. Odnotuj i zgłoś.', ref='#c9',
+              kto='Dyspozytor PSE',
+              termin='Do CET pozycji MD250 (FID1-250).',
+              kryterium='Kafelek MD250 ze statusem W, po ACK zielony.'),
         ]),
     dict(
         id='A6', nazwa='Faza A6 — Changing individual factors (rLTAincl / rAmrId)',
@@ -1225,6 +1411,15 @@ def faza_times(f):
             f'<tbody>{"".join(rows)}</tbody></table>{stopka}</div>')
 
 
+def fb_pola(fb):
+    """Termin, kryterium zamknięcia i eskalacja pod opisem działania fallbackowego."""
+    poz = [('Termin', esc(fb.get('termin', ''))),
+           ('Kryterium zamknięcia', esc(fb.get('kryterium', ''))),
+           ('Eskalacja', fb.get('eskalacja', '') or ESK_ZGLOSZENIE)]
+    lis = ''.join(f'<li><b>{lab}:</b> {tresc}</li>' for lab, tresc in poz if tresc)
+    return f'<ul class="fbpola">{lis}</ul>' if lis else ''
+
+
 def render_faza(f):
     parts = [f'<h3 id="{f["id"]}">{esc(f["nazwa"])}</h3>']
     if f.get('obszar'):
@@ -1270,8 +1465,9 @@ def render_faza(f):
             ref = f' <a class="mini lnk" href="{fb["ref"]}">więcej ▸</a>' if fb.get('ref') else ''
             rows.append(f'<tr id="fb-{esc(fb["id"])}"><td class="cid">{esc(fb["id"])}</td>'
                         f'<td class="ctit"><strong>{esc(fb["tytul"])}</strong>'
-                        f'<div class="warun">{esc(fb["warunek"])}</div>{kod}</td>'
-                        f'<td class="cdesc">{fb["dzialanie"]}{ref}'
+                        f'<div class="warun">{esc(fb["warunek"])}</div>'
+                        f'<div class="who">{esc(fb.get("kto", ""))}</div>{kod}</td>'
+                        f'<td class="cdesc">{fb["dzialanie"]}{ref}{fb_pola(fb)}'
                         f'{refshot(fb.get("ref", "")) or auto_refshot(fb["dzialanie"])}</td></tr>')
         parts.append('<div class="cblock fall"><h4>⚠ Czynności fallbackowe / awaryjne</h4>'
                      f'<table class="acts"><tbody>{"".join(rows)}</tbody></table></div>')
@@ -1443,13 +1639,101 @@ CCM_ACTIONS = [
          ikony=['screens/ccm/ccm-146.png']),
     dict(id='c13', tytul='C.13 — Pomoc i instrukcja użytkownika',
          kroki=[
-             'Przycisk <strong>Pomoc</strong> w nagłówku pulpitu otwiera „Instrukcję Użytkownika obsługującego '
-             'proces ID" w formacie PDF.',
-             'Szerokość kolumn tabeli dostosuj, przeciągając krawędź w nagłówku.',
+             'Przycisk <strong>Pomoc</strong> w nagłówku pulpitu, obok przycisku <strong>Legenda</strong>, '
+             'otwiera w nowym oknie „Instrukcję Użytkownika obsługującego proces ID" w formacie PDF.',
+             'Treść tej instrukcji jest przepisana do niniejszej procedury — mapa pokrycia zamyka ten '
+             'rozdział, więc sięganie po plik PDF nie jest potrzebne.',
          ],
-         img=['screens/ccm/ccm-090.png', 'screens/ccm/ccm-087.png'],
-         ikony=['screens/ccm/ccm-089.png', 'screens/ccm/ccm-083.png', 'screens/ccm/ccm-084.png',
-                'screens/ccm/ccm-086.png']),
+         img=['screens/ccm/ccm-090.png'],
+         ikony=['screens/ccm/ccm-089.png']),
+    dict(id='c14', tytul='C.14 — Praca na kilku pulpitach jednocześnie',
+         kroki=[
+             'Każde otwarcie pulpitu ikoną <strong>oka 👁</strong> uruchamia nową kartę przeglądarki. '
+             'Nazwa karty odpowiada nazwie pulpitu, więc pulpity rozpoznajesz bez przełączania.',
+             'Na dyżurze trzymaj otwarte równolegle: pulpit iteracji śróddziennej, pulpit '
+             '<strong>„IDCC (do 3C) z ATC i SFTP"</strong> (tor ATC i kolumna sFTP) oraz pulpit IDCC(a).',
+             'Każda karta ma własną dobę handlową i własny licznik odświeżania. Po zmianie doby na jednej '
+             'karcie sprawdź pozostałe, zanim wykonasz na nich czynność ręczną.',
+         ],
+         img=['screens/ccm/ccm-015.png']),
+    dict(id='c15', tytul='C.15 — Ustawienia widoku pulpitu',
+         kroki=[
+             'Tryb edycji włącz ikoną <strong>koła zębatego</strong> obok przycisku „Odśwież". '
+             'Pojawiają się cztery ikony: zmniejszenie czcionki, zwiększenie czcionki, zapis zmian '
+             'i porzucenie zmian.',
+             'Kolumny o zmiennej szerokości podświetlają się na zielono. Najedź na podświetlony obszar, '
+             'kliknij i przeciągnij krawędź w lewo lub w prawo.',
+             'Zmiany zatwierdź przyciskiem zapisu. Porzucenie zmian przywraca układ sprzed edycji.',
+             'Zalecenie: układ kolumn ustaw na początku dyżuru, zanim zaczniesz obserwować kafelki.',
+         ],
+         img=['screens/ccm/ccm-087.png'],
+         ikony=['screens/ccm/ccm-083.png', 'screens/ccm/ccm-084.png', 'screens/ccm/ccm-086.png',
+                'screens/ccm/ccm-085.png']),
+    dict(id='c16', tytul='C.16 — Grupowanie obszarów i pozycji, blokada widoku',
+         kroki=[
+             'Obszary zgrupowane zwijaj i rozwijaj strzałkami w nagłówku obszaru: '
+             '<strong>strzałka w dół</strong> rozwija, <strong>strzałka w górę</strong> zwija.',
+             'Zgrupowane pozycje (przepływy w obszarze) mają własne strzałki i rozwijają się '
+             '<strong>automatycznie</strong> według reguł zdefiniowanych przez administratora aplikacji.',
+             'Ikona <strong>kłódki</strong> w prawym górnym rogu przełącza tryb widoku: '
+             '<strong>niebieska</strong> — przy każdym odświeżeniu obowiązują reguły administratora; '
+             '<strong>czerwona</strong> — widok zablokowany, odświeżenie nie zwija ani nie rozwija pozycji.',
+             'Blokada obowiązuje na wszystkich dobach biznesowych danego pulpitu. Odświeżenie pulpitu jej '
+             'nie zdejmuje, przeładowanie aplikacji — tak.',
+             'Zalecenie: przed czynnością ręczną na składowej agregatu zablokuj widok kłódką, żeby '
+             'automatyczne zwinięcie pozycji nie ukryło wiersza w trakcie pracy.',
+         ],
+         img=['screens/ccm/ccm-104.png', 'screens/ccm/ccm-102.png', 'screens/ccm/ccm-098.png'],
+         ikony=['screens/ccm/ccm-095.png', 'screens/ccm/ccm-096.png', 'screens/ccm/ccm-105.png',
+                'screens/ccm/ccm-108.png']),
+    dict(id='c17', tytul='C.17 — Wysyłka wyjątków: pliki IVA_ATC i raporty z Perun',
+         kroki=[
+             'Dotyczy pozycji, dla których CCM dopuszcza wysyłkę pliku w formacie wygenerowanym przez sFTP: '
+             '<strong>FIDx-710_ATC</strong> oraz <strong>raportów walidacyjnych z Perun4V</strong>.',
+             'Przebieg jest taki sam jak przy zwykłej wysyłce ręcznej (<a href="#c9">C.9</a>): '
+             'LPM na kafelek → <strong>Wyślij</strong> → wskaż plik → zatwierdź.',
+             'Nazwa pliku musi odpowiadać masce przepływu — inaczej wysyłka kończy się błędem '
+             '<strong>kod 39</strong> (nazwa) albo <strong>kod 40</strong> (data). Maski obowiązujące dla '
+             'wyjątków zebrano w tabeli poniżej.',
+             'Po prawidłowej wysyłce komunikat w rogu potwierdza przyjęcie pliku, a wiersz pozycji '
+             'przyjmuje status wysłania ręcznego.',
+         ],
+         tabela=dict(
+             tytul='Maski plików dopuszczonych do wysyłki wyjątkowej',
+             head=['Pozycja', 'Przepływ', 'Maska nazwy pliku'],
+             rows=[
+                 ['FID2-710_ATC', 'FID2-710_ATC-SFTP_PERUN-MINIO_CCA',
+                  'rrrrmmdd-FID2-710-v*-10XPL-TSO------P-to-10V1001C--00264T.xml'],
+                 ['FID3C-710', 'FID3C-710_SFTP_PERUN-EDX_KAFKA_CCCTOOL',
+                  'rrrrmmdd-FID3C-710-v*-10XPL-TSO------P-to-10V1001C--00264T.xml'],
+                 ['RAP_PERUN_ID2', 'RAP_PERUN_ID2-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+                 ['RAP_PERUN_ID2_ATC', 'RAP_PERUN_ID2_ATC-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+                 ['RAP_PERUN_ID3C', 'RAP_PERUN_ID3C-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+                 ['RAP_PERUN_ID3C_ATC', 'RAP_PERUN_ID3C_ATC-SFTP_PERUN2-MINIO_CCA',
+                  'rrrrmmdd_*_Validation_Reports.zip'],
+             ],
+             stopka='Gwiazdka oznacza numer wersji pliku (dla raportów: numer generowanego pliku).'),
+         img=['screens/ccm/ccm-125.png', 'screens/ccm/ccm-126.png', 'screens/ccm/ccm-127.png',
+              'screens/ccm/ccm-128.png', 'screens/ccm/ccm-129.png', 'screens/ccm/ccm-130.png']),
+    dict(id='c18', tytul='C.18 — Kontrola rozmiaru pliku i opóźnienia ACK',
+         kroki=[
+             'Status <strong>czerwony z wykrzyknikiem</strong> oznacza, że dostarczony plik jest mniejszy '
+             'niż minimalny rozmiar zdefiniowany w konfiguracji pulpitu.',
+             'Monitorowany jest rozmiar pliku trafiającego do bucketu MinIO. Dla plików spakowanych '
+             'prezentowany rozmiar dotyczy archiwum, nie zawartości.',
+             'Rozmiar sprawdź przez LPM na kafelek → <strong>Informacje</strong>: otrzymany rozmiar, '
+             'oczekiwany rozmiar i lokalizacja pliku. Okno zamknij przyciskiem <strong>Zamknij</strong>.',
+             'Dla pozycji oczekujących na ACK obowiązuje skonfigurowane opóźnienie monitorowania: do jego '
+             'upływu dymek kafelka podaje <strong>czas pozostały</strong> do sygnalizacji braku ACK.',
+             'Po upływie opóźnienia status zmienia się na <strong>czerwony ze znakiem zapytania</strong>, '
+             'a dymek podaje czas, jaki upłynął w oczekiwaniu na ACK.',
+         ],
+         img=['screens/ccm/ccm-138.png', 'screens/ccm/ccm-139.png', 'screens/ccm/ccm-140.png',
+              'screens/ccm/ccm-141.png'],
+         ikony=['screens/ccm/ccm-137.png', 'screens/ccm/ccm-142.png']),
 ]
 
 
@@ -1506,10 +1790,342 @@ def render_ccm_actions():
         kroki = ''.join(f'<li>{k}</li>' for k in a['kroki'])
         out.append(f'<div class="cact" id="{a["id"]}"><h3>{esc(a["tytul"])}</h3>'
                    f'<ol class="steps">{kroki}</ol>'
+                   f'{ctabela(a.get("tabela"))}'
                    f'{shots(a.get("img", []))}'
                    f'{("<p class=iconshead>Elementy interfejsu (rozmiar rzeczywisty):</p>" + iconstrip(a["ikony"])) if a.get("ikony") else ""}'
                    f'</div>')
     return '\n'.join(out)
+
+
+def ctabela(t):
+    """Tabela danych wewnątrz czynności ręcznej (np. maski plików przy wysyłce wyjątkowej)."""
+    if not t:
+        return ''
+    head = ''.join(f'<th>{esc(h)}</th>' for h in t['head'])
+    rows = ''.join('<tr>' + ''.join(f'<td><code>{esc(c)}</code></td>' if i else f'<td>{esc(c)}</td>'
+                                    for i, c in enumerate(r)) + '</tr>' for r in t['rows'])
+    stopka = f'<p class="note">{esc(t["stopka"])}</p>' if t.get('stopka') else ''
+    return (f'<p class="iconshead">{esc(t["tytul"])}:</p>'
+            f'<table class="ref"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{stopka}')
+
+
+# ── mapa pokrycia instrukcji użytkownika CCM ──────────────────────────────
+# rozdział instrukcji (strona) → miejsce w tej procedurze; dowód, że dokument
+# zastępuje plik PDF otwierany przyciskiem „Pomoc" na pulpicie
+CCM_MANUAL_MAP = [
+    ('Cel i zakres dokumentu, używane skróty', '5', 'Rozdz. <a href="#s1">1</a> i <a href="#bpd">2</a>'),
+    ('Logowanie i wybór pulpitu', '6', '<a href="#c1">C.1</a>'),
+    ('Wybór pulpitu i doby monitorowanej', '7–9', '<a href="#c1">C.1</a>, <a href="#c2">C.2</a>'),
+    ('Praca na pulpicie: tryby odświeżania', '10', '<a href="#c3">C.3</a>'),
+    ('Praca na kilku pulpitach', '10', '<a href="#c14">C.14</a>'),
+    ('Monitorowanie statusów dokumentów, opis statusów', '11–24',
+     '<a href="#s2-legenda">Legenda kafelków</a>, <a href="#c5">C.5</a>, <a href="#c6">C.6</a>, '
+     'katalog stanów (rozdz. <a href="#stany">16</a>)'),
+    ('Dodatkowe monitorowanie: powiadomienia i ich konfiguracja', '25–27', '<a href="#c4">C.4</a>'),
+    ('Ustawienia widoku pulpitu', '27–28', '<a href="#c15">C.15</a>'),
+    ('Wyświetlanie instrukcji użytkownika', '28', '<a href="#c13">C.13</a>'),
+    ('Wyświetlanie informacji o pliku', '29–30', '<a href="#c6">C.6</a>, <a href="#c18">C.18</a>'),
+    ('Grupowanie obszarów i pozycji, blokada kłódką', '30–32',
+     '<a href="#c7">C.7</a>, <a href="#c16">C.16</a>'),
+    ('Wysyłanie plików z CCM przed upłynięciem CET', '33–36', '<a href="#c9">C.9</a>'),
+    ('Wysyłanie plików z CCM po upłynięciu CET', '37', '<a href="#c10">C.10</a>'),
+    ('Walidacje wysyłanych plików (maska, data)', '38', '<a href="#c9">C.9</a>, <a href="#c17">C.17</a>'),
+    ('Wysyłanie wyjątków dla raportów z Perun i IVA', '39–41', '<a href="#c17">C.17</a>'),
+    ('Pobieranie plików z aplikacji CCM', '42–43', '<a href="#c8">C.8</a>'),
+    ('Monitorowanie wielkości pliku', '44', '<a href="#c18">C.18</a>'),
+    ('Opóźnienie monitorowania plików ACK', '45', '<a href="#c18">C.18</a>'),
+    ('Wysyłka IVA BACKUP jako IVA w horyzoncie Intraday', '46–48',
+     '<a href="#c12">C.12</a>, tryby zastępcze (rozdz. <a href="#awarie">15</a>)'),
+    ('Komunikaty walidacyjne (kody błędów)', '49–50', '<a href="#ccm-kody">Kody 20–75</a>'),
+]
+
+
+def render_ccm_coverage():
+    rows = ''.join(f'<tr><td>{esc(tytul)}</td><td class="c">{esc(strona)}</td><td>{gdzie}</td></tr>'
+                   for tytul, strona, gdzie in CCM_MANUAL_MAP)
+    return (f'<table class="ref"><thead><tr><th>Rozdział instrukcji CCM 2.6</th>'
+            f'<th>Strona</th><th>Gdzie w tej procedurze</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table>')
+
+
+# ── komunikaty walidacyjne CCM (instrukcja użytkownika, str. 49–50) ───────
+CCM_KODY = [
+    ('Porównanie plików LTA_PSE i F114', '20', 'Błąd przy porównaniu plików',
+     'Nie znaleziono pliku do rozpakowania (brak pliku w przesłanej paczce ZIP).',
+     'Uzupełnij paczkę o brakujący plik i wyślij ponownie.'),
+    ('Porównanie plików LTA_PSE i F114', '21', 'Błąd przy porównaniu plików',
+     'Brak wymaganych wpisów ze znacznikiem PL w plikach do porównania.',
+     'Sprawdź, czy plik obejmuje obszar PL; przy braku danych PL zgłoś do CCC.'),
+    ('Porównanie plików LTA_PSE i F114', '22', 'Błąd przy porównaniu plików',
+     'Brak spójności w danych time interval.',
+     'Zweryfikuj zakres godzinowy obu plików; rozjazd zgłoś do CCC.'),
+    ('Porównanie plików LTA_PSE i F114', '23', 'Błąd przy porównaniu plików',
+     'Nieprawidłowa data biznesowa w time interval.',
+     'Popraw dobę handlową w pliku i wyślij ponownie.'),
+    ('Wysyłka backup', '24', 'Wysyłka backup jest niemożliwa',
+     'Nie znaleziono wpisu dla widoku pulpitu o podanym id.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka backup', '27', 'Operacja jest niemożliwa',
+     'Nie znaleziono pozycji o podanym id.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka backup', '28', 'Wysyłka backup jest niemożliwa',
+     'Nie znaleziono docelowego wpisu widoku pulpitu dla wysyłki dokumentu backupowego.',
+     'Zgłoś administratorowi CCM.'),
+    ('Wysyłka backup', '30', 'Operacja jest niemożliwa',
+     'Nie znaleziono wpisu w definicjach dokumentów dla podanego kodu dokumentu.',
+     'Zgłoś administratorowi CCM.'),
+    ('Wycofanie statusu ręcznego', '35', 'Zmiana statusu jest niemożliwa',
+     'Zmiana statusu nie jest możliwa, ponieważ proces nie istnieje.',
+     'Zgłoś administratorowi CCM; stan pozycji odnotuj w karcie dyżuru.'),
+    ('Wysyłka pliku', '37', 'Wysyłka pliku jest niemożliwa',
+     'Brak konfiguracji maski pliku w Connectorze.',
+     'Zgłoś administratorowi CCM; plik dostarcz kanałem zastępczym.'),
+    ('Wysyłka pliku', '38', 'Wysyłka pliku jest niemożliwa',
+     'Brak wpisu w bazie danych o podanym przepływie.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku', '39', 'Niepoprawna nazwa pliku',
+     'Nazwa pliku niezgodna z maską pliku (wzór maski znajduje się w definicji przepływu w CN2).',
+     'Popraw nazwę zgodnie z maską (<a href="#maski">rozdz. maski plików</a>) i ponów wysyłkę.'),
+    ('Wysyłka pliku', '40', 'Niepoprawna nazwa pliku',
+     'Nieprawidłowa data w nazwie pliku; data musi być zgodna z monitorowaną dobą.',
+     'Popraw datę w nazwie albo przełącz pulpit na właściwą dobę (<a href="#c2">C.2</a>).'),
+    ('Wysyłka pliku', '41', 'Wysyłka pliku jest niemożliwa',
+     'Brak konfiguracji dla dokumentu, pliku XML.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku', '42', 'Wysyłka pliku jest niemożliwa',
+     'Błąd konfiguracji MinIO: nie znaleziono bucketu po kluczu.', 'Zgłoś administratorowi CCM.'),
+    ('Pobranie pliku', '43', 'Operacja nie jest możliwa',
+     'Nie znaleziono wpisu widoku pulpitu o podanym id.', 'Zgłoś administratorowi CCM.'),
+    ('Pobranie pliku', '44', 'Pobranie pliku jest niemożliwe',
+     'Pobranie pliku dostępne tylko dla statusu dostarczony albo gdy wielkość pliku jest nieprawidłowa.',
+     'Poczekaj na dostarczenie pliku; przy pilnej potrzebie pobierz plik z MinIO.'),
+    ('Wyświetlanie pulpitu', '50', 'Nie znaleziono pulpitu o podanym ID',
+     'Pulpit o podanym ID nie istnieje.', 'Zgłoś administratorowi CCM.'),
+    ('Wyświetlanie pulpitu', '51', 'Pulpit o podanym ID nie jest aktywny',
+     'Pulpit o podanym id nie jest aktywny.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku z poziomu CCM', '72', 'Brak konfiguracji inkrementacji wersji zawartości pliku',
+     'Brak utworzonej konfiguracji do wysyłki pliku.', 'Zgłoś administratorowi CCM.'),
+    ('Wysyłka pliku z poziomu CCM', '73', 'Numery wersji w nazwie i w zawartości pliku nie zgadzają się',
+     'Numery wersji w nazwie pliku i w zawartości pliku nie zgadzają się.',
+     'Popraw numer wersji w nazwie albo w treści pliku i ponów wysyłkę.'),
+    ('Automatyczna wysyłka IVA Backup', '74', 'Błąd podczas wykonywania akcji dla pulpitu',
+     'Błąd podczas uruchamiania automatu do wysyłki backup.',
+     'Uruchom wysyłkę ręcznie (<a href="#c12">C.12</a>); przy powtórzeniu zgłoś administratorowi CCM.'),
+    ('Ustawianie statusu ręcznego', '75', 'Zmiana statusu zablokowana',
+     'Status IN_PROGRESS: trwa inna operacja na tym dokumencie.',
+     'Poczekaj na zakończenie operacji i powtórz nadanie statusu (<a href="#c11">C.11</a>).'),
+]
+
+
+def render_ccm_kody():
+    rows = ''.join(f'<tr><td>{esc(akcja)}</td><td class="c">{esc(kod)}</td><td>{esc(blad)}</td>'
+                   f'<td>{esc(tresc)}</td><td>{reakcja}</td></tr>'
+                   for akcja, kod, blad, tresc, reakcja in CCM_KODY)
+    return (f'<table class="ref"><thead><tr><th>Akcja</th><th>Kod</th><th>Błąd</th>'
+            f'<th>Pełny komunikat</th><th>Reakcja dyżurna</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table>')
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# 4a. KARTA DOKUMENTU (metryka, historia zmian, źródła, system oznaczeń)
+# ══════════════════════════════════════════════════════════════════════════
+DOPISZ = '<span class="fill">[do uzupełnienia]</span>'
+
+METRYKA = [
+    ('Identyfikator dokumentu', DOPISZ),
+    ('Tytuł', DOCTYTUL),
+    ('Wersja', DOCVER),
+    ('Data wydania', DOCDATE),
+    ('Status', DOPISZ),
+    ('Właściciel merytoryczny', DOPISZ),
+    ('Autor', DOPISZ),
+    ('Zatwierdził', DOPISZ),
+    ('Obowiązuje od', DOPISZ),
+    ('Następny przegląd', DOPISZ),
+    ('Klasyfikacja informacji', DOPISZ),
+]
+
+HISTORIA = [
+    ('v5.2', '06.2026', 'Pierwsza pełna procedura IDCC z monitorowaniem CCM: kafelki, stany, '
+                        'pulpit i instrukcja dyspozytora.'),
+    ('v6', '25.06.2026', 'Przebudowa na dokument z ekranami: katalog plików FIDx ze stanami, '
+                         'narzędzia, procedury P01–P06, ryzyka U01–U23.'),
+    ('v7', '14.07.2026', 'Harmonogram HLBP, przebieg nominalny i scenariusze B1–B4, pełna baza '
+                         'ryzyk R01–R29, kontakty operacyjne, warstwa komentarzy recenzenta.'),
+    ('v8.0', '31.07.2026', 'Układ prowadzący przez dyżur (6 części), jeden uniwersalny pulpit '
+                           'FIDx dla iteracji śróddziennych, czynności A/D/F przy każdej fazie, '
+                           'treść dokumentów źródłowych przepisana do procedury.'),
+]
+
+# dokument źródłowy → wersja, data, sposób wykorzystania, miejsce w procedurze
+ZRODLA = [
+    ('Instrukcja Użytkownika obsługującego proces ID (CCM)', '2.6', '24.03.2026',
+     'Przepisana na kroki dyspozytorskie (aplikacja CCM 1.0.15.2)',
+     '<a href="#s3">Obsługa CCM</a>, <a href="#ccm-pokrycie">mapa pokrycia</a>'),
+    ('FBA_TSO_NOR_03: Walidacja domeny FBA, tryb normalny', '0.21', '—',
+     'Przepisana w całości', '<a href="#nor03">Procedura źródłowa NOR_03</a>'),
+    ('FBA_TSO_BUP_03: Walidacja domeny FBA, tryb backupowy', '0.31', '01.08.2025',
+     'Przepisana w całości', '<a href="#bup03">Procedura źródłowa BUP_03</a>'),
+    ('Core IDCC Business Process Description (BPD)', '—', '—',
+     'Wyciąg kroków istotnych dla PSE', '<a href="#bpd">Kontekst procesu</a>'),
+    ('Email Templates for Go live Core IDCC', '—', '—',
+     'Komplet szablonów maili operacyjnych', '<a href="#maile">Szablony maili</a>'),
+    ('HLBP draft timings CCCt', '4.2 v1', '—',
+     'Bramki czasowe i harmonogram faz', '<a href="#harmonogram">Harmonogram HLBP</a>'),
+    ('Procedura skrócona IDCC_bcd', '4.1', '—',
+     'Wartości operacyjne bramek TET/CET', '<a href="#s2-czasy">Bramki czasowe</a>'),
+    ('Procedura IDCC TSO', '5.2', '—',
+     'Zasady szczególne i scenariusze S.1–S.13', '<a href="#zasady">Zasady szczególne</a>'),
+    ('Procedura ręcznej generacji GLSK/CBCORA/RA (KreatorIDCF)', '—', '—',
+     'Przepisana w całości', '<a href="#kreator">Ręczna generacja w KreatorIDCF</a>'),
+    ('AC manuall ZP', '—', '—',
+     'Ręczne pobranie AC z ZP (procedura P02)', '<a href="#procedury">Procedury P01–P06</a>'),
+    ('Baza stanów kafelków (staticHints) i opisy pulpitu z Confluence', '—', '—',
+     'Źródło 313 stanów i opisów pozycji pulpitu', '<a href="#stany">Katalog stanów</a>'),
+    ('Pełna baza ryzyk IDCC R01–R29 i inwentarz IDCC', '—', '—',
+     'Karty ryzyk, narzędzia, procedury, buckety', '<a href="#ryzyka">Ryzyka</a>'),
+]
+
+OZNACZENIA = [
+    ('Rozdziały', '1, 2, 3…', 'Numeracja ciągła w sześciu częściach; numer nadawany przy budowie '
+                              'dokumentu, więc odsyłacze w tekście zawsze są aktualne.'),
+    ('Czynności ręczne w CCM', 'C.1 … C.18',
+     'Pojedyncze operacje w interfejsie pulpitu, opisane krok po kroku z ekranami.'),
+    ('Fazy iteracji', 'A1 … A6 (grupa I), F0 … F7 (grupa II)',
+     'Etapy procesu w kolejności obszarów na pulpicie.'),
+    ('Czynności w fazie', 'A, D, F z numerem fazy (np. D3.2, Fa2.1)',
+     'A: automatyczna, D: dyspozytorska, F: fallbackowa (awaryjna).'),
+    ('Procedury reagowania', 'P01 … P06', 'Powtarzalne procedury przywołane przy ryzykach.'),
+    ('Ryzyka', 'R01 … R29 (karty), U01 … U23 (kody uniwersalne)',
+     'Karta ryzyka opisuje wpływ i postępowanie; kod U wskazuje ryzyko przy stanie kafelka.'),
+    ('Kody błędów', 'ACK 0 … 42 (CCCt), 20 … 75 (CCM)',
+     'ACK dotyczy losu pliku po wysłaniu, kody CCM odrzucenia operacji na pulpicie.'),
+    ('Scenariusze awaryjne', 'B1 … B4, S.1 … S.13, ID2_x / ID3C_x / ID3_x',
+     'Tryby zastępcze, scenariusze z procedury v5.2 i numery scenariuszy z BPD.'),
+]
+
+
+# rola → zakres odpowiedzialności, kiedy angażowana, kanał
+ROLE = [
+    ('Dyspozytor, stanowisko 5', 'Generowanie i wysyłka danych PSE: KreatorIDCF, publikacja przez '
+     'Connector 2.0, wysyłki ręczne z CCM i Manual Upload w CCCt.',
+     'Przez cały dyżur; w trybie backupowym wykonuje procedury P01–P05.', 'stanowisko w KDM'),
+    ('Dyspozytor, stanowisko 6', 'Kontrola dostarczenia i walidacji w CCM, odczyt raportów CCA, '
+     'prowadzenie zapisów i zgłoszeń.',
+     'Przez cały dyżur; zgłasza braki i błędy stwierdzone na pulpicie.', 'stanowisko w KDM'),
+    ('CCC: TSCNET', 'Operator Core CC Tool: decyzje o backupie centralnym, przerwaniu i wznowieniu '
+     'obliczeń, przejęciu procesu przez TSO.',
+     'Gdy brak wyniku centralnego, kill procesu, awaria CCCt lub decyzja o trybie zastępczym.',
+     '<a href="#kontakty">telefon i e-mail</a>'),
+    ('CCC: Coreso', 'Scalanie CGM i prowadzenie obliczeń w oknie walidacji.',
+     'Przy problemach z modelem wejściowym i przebiegiem walidacji.',
+     '<a href="#kontakty">telefon i e-mail</a>'),
+    ('USY: helpdesk IDCC', 'Utrzymanie Core CC Tool: dostęp do GUI, pliki, obliczenia.',
+     'Gdy CCCt nie przyjmuje pliku, brak dostępu lub błąd obliczeń.',
+     '<a href="#kontakty">helpdesk</a>'),
+    ('USY: ECP/EDX', 'Kanał wymiany ECP/EDX między PSE a CCCt.',
+     'Przy awarii transportu ECP/EDX (scenariusz <a href="#B4">B4</a>).',
+     '<a href="#kontakty">helpdesk</a>'),
+    ('Administrator CCM', 'Konfiguracja pulpitu: definicje przepływów i masek, reguły zwijania '
+     'pozycji, opóźnienia monitorowania ACK, minimalne rozmiary plików.',
+     'Gdy CCM odrzuca operację komunikatem administracyjnym '
+     '(<a href="#ccm-kody">kody 20–75</a>) lub pulpit prezentuje dane niezgodnie z procesem.',
+     'zgłoszenie przez CIZ/WPO'),
+    ('PSE Innowacje', 'Connector 2.0, transport sFTP, repozytorium MinIO, aplikacja CCM.',
+     'Przy awarii transportu lub repozytorium oraz przy każdym zgłoszeniu ryzyka.',
+     '<a href="#kontakty">zgłoszenie przez CIZ/WPO</a>'),
+    ('CIZ / WPO', 'Rejestracja incydentu i ryzyka po stronie PSE.',
+     'Zawsze, gdy wystąpiło ryzyko lub działanie backupowe.',
+     '<a href="#kontakty">zgłoszenie wewnętrzne</a>'),
+]
+
+ESKALACJA = [
+    ('1', 'Dyspozytor PSE', 'Automat nie dostarczył pliku do bramki TET albo kafelek pokazuje błąd.',
+     'Uruchom działanie backupowe opisane przy fazie: fallback F danej fazy albo procedura P01–P06.',
+     'Do bramki CET tej pozycji.'),
+    ('2', 'CCC (TSCNET / Coreso), USY, administrator CCM',
+     'Działanie backupowe nie zamyka sprawy przed CET, brak wyniku centralnego albo narzędzie '
+     'odmawia operacji.',
+     'Zadzwoń do właściwego podmiotu wg tabeli kontaktów; ustal tryb dalszego postępowania '
+     'i odnotuj ustalenia.', 'Niezwłocznie po stwierdzeniu, że poziom 1 nie wystarcza.'),
+    ('3', 'CIZ, WPO, PSE Innowacje', 'Wystąpiło ryzyko procesowe: działanie backupowe, wysyłka po '
+     'CET, brak dostarczenia w CET, awaria narzędzia.',
+     'Zgłoś incydent i ryzyko. Zgłoszenie jest obowiązkowe niezależnie od tego, czy poziom 1 lub 2 '
+     'zamknął sprawę.', 'Tego samego dyżuru.'),
+]
+
+
+def render_role():
+    rows = ''.join(f'<tr><td><strong>{esc(rola)}</strong></td><td>{zakres}</td><td>{kiedy}</td>'
+                   f'<td>{kanal}</td></tr>' for rola, zakres, kiedy, kanal in ROLE)
+    esk = ''.join(f'<tr><td class="c"><strong>{esc(p)}</strong></td><td>{esc(kto)}</td>'
+                  f'<td>{wyzw}</td><td>{dzial}</td><td>{esc(term)}</td></tr>'
+                  for p, kto, wyzw, dzial, term in ESKALACJA)
+    return f"""<h3 id="role">§ Role, odpowiedzialności i eskalacja</h3>
+<p>Proces prowadzą dwa stanowiska dyspozytorskie, wspierane przez podmioty zewnętrzne
+i utrzymanie. Numery telefonów i adresy zebrano w rozdziale
+<a href="#kontakty">Kontakty operacyjne</a>.</p>
+<table class="ref"><thead><tr><th>Rola</th><th>Zakres odpowiedzialności</th>
+<th>Kiedy angażowana</th><th>Kanał</th></tr></thead><tbody>{rows}</tbody></table>
+
+<p class="iconshead">Drabina eskalacji:</p>
+<table class="ref"><thead><tr><th>Poziom</th><th>Kto</th><th>Wyzwalacz</th><th>Działanie</th>
+<th>Termin</th></tr></thead><tbody>{esk}</tbody></table>
+<p class="note">Zgłoszenie telefoniczne nie zastępuje wpisu w <a href="#karta-a4">karcie A.4</a>
+ani zgłoszenia ryzyka do CIZ, WPO i PSE Innowacje.</p>"""
+
+
+def render_karta():
+    """Karta dokumentu: metryka, historia zmian, zasady stosowania, oznaczenia, źródła."""
+    met = ''.join(f'<tr><th>{esc(k)}</th><td>{v}</td></tr>' for k, v in METRYKA)
+    hist = ''.join(f'<tr><td class="c">{esc(w)}</td><td class="c">{esc(d)}</td><td>{esc(o)}</td></tr>'
+                   for w, d, o in HISTORIA)
+    zr = ''.join(f'<tr><td>{esc(n)}</td><td class="c">{esc(w)}</td><td class="c">{esc(d)}</td>'
+                 f'<td>{esc(s)}</td><td>{g}</td></tr>' for n, w, d, s, g in ZRODLA)
+    ozn = ''.join(f'<tr><td>{esc(co)}</td><td class="c"><code>{esc(sym)}</code></td><td>{esc(op)}</td></tr>'
+                  for co, sym, op in OZNACZENIA)
+    return f"""
+<h2 id="karta">Karta dokumentu</h2>
+<p class="lead">Dane ewidencyjne procedury, zakres jej stosowania i wykaz dokumentów, z których
+została zbudowana. Pola oznaczone <span class="fill">[do uzupełnienia]</span> wypełnia właściciel
+dokumentu przed wydaniem.</p>
+
+<h3 id="karta-metryka">Metryka</h3>
+<table class="ref meta2"><tbody>{met}</tbody></table>
+
+<h3 id="karta-historia">Historia zmian</h3>
+<table class="ref"><thead><tr><th>Wersja</th><th>Data</th><th>Zakres zmian</th></tr></thead>
+<tbody>{hist}</tbody></table>
+
+<h3 id="karta-zasady">Zasady stosowania procedury</h3>
+<ul class="kv">
+<li><b>Zakres obowiązywania:</b> stanowisko dyspozytorskie prowadzące proces IDCC w KDM,
+w każdej iteracji IDCC(a)–(e), przez całą dobę.</li>
+<li><b>Pierwszeństwo:</b> instrukcje ruchowe i polecenia dyspozytorskie PSE mają pierwszeństwo
+przed tą procedurą. Procedura opisuje sposób prowadzenia procesu, nie zastępuje decyzji
+ruchowych.</li>
+<li><b>Odstępstwo:</b> odstąpienie od kroku procedury dopuszczalne jest wyłącznie wtedy, gdy
+utrzymanie kroku zagraża dotrzymaniu CET albo bezpieczeństwu pracy systemu. Odstępstwo
+odnotuj w <a href="#karta-a4">karcie A.4</a> wraz z przyczyną i zgłoś do CIZ, WPO i PSE
+Innowacje.</li>
+<li><b>Błąd w procedurze:</b> rozbieżność między dokumentem a zachowaniem systemu zgłoś
+właścicielowi dokumentu; do czasu poprawki stosuj zapis w
+<a href="#todo">rejestrze kwestii otwartych</a>.</li>
+<li><b>Przegląd:</b> po każdej zmianie CCM, Core CC Tool, Perun4V lub BPD, nie rzadziej niż
+{DOPISZ}.</li>
+<li><b>Forma obowiązująca:</b> plik HTML. Wydruk PDF jest kopią informacyjną, ważną na dzień
+wygenerowania podany w stopce.</li>
+</ul>
+
+<h3 id="karta-oznaczenia">System oznaczeń</h3>
+<p>Dokument posługuje się stałymi identyfikatorami. Każdy z nich jest jednocześnie kotwicą,
+więc odsyłacz prowadzi wprost do opisu.</p>
+<table class="ref"><thead><tr><th>Element</th><th>Oznaczenie</th><th>Znaczenie</th></tr></thead>
+<tbody>{ozn}</tbody></table>
+
+<h3 id="karta-zrodla">Dokumenty źródłowe</h3>
+<p>Treść wymienionych dokumentów została przeniesiona do tej procedury w zakresie podanym
+w kolumnie „Sposób wykorzystania". Sięganie po pliki źródłowe podczas dyżuru nie jest potrzebne.</p>
+<table class="ref"><thead><tr><th>Dokument</th><th>Wersja</th><th>Data</th>
+<th>Sposób wykorzystania</th><th>Gdzie w procedurze</th></tr></thead>
+<tbody>{zr}</tbody></table>
+"""
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -2034,12 +2650,12 @@ def strip_head(frag):
     return re.sub(r'^\s*<h[1-6][^>]*>.*?</h[1-6]>\s*', '', frag, count=1, flags=re.S)
 
 
-def przyklady_831():
-    """Pełny katalog 28 stanów AC dla IDCC(a) z pliku Przyklady_FID1-831.md.
+def przyklady_831(nazwa='Przyklady_FID1-831.md'):
+    """Pełny katalog stanów pliku IDCC(a) z pliku Przyklady_FID1-*.md.
 
     Dokument ma być kompletny, więc katalog wchodzi w całości zamiast odesłania do pliku.
     """
-    t = (ROOT / 'Przyklady_FID1-831.md').read_text(encoding='utf-8')
+    t = (ROOT / nazwa).read_text(encoding='utf-8')
     t = t.split('\n', 1)[1]                                   # tytuł zastąpi nagłówek rozdziału
     h = markdown.markdown(t, extensions=['tables', 'sane_lists'])
     h = h.replace('Karta_ryzyk_IDCC.md#', '#').replace('Ryzyka_pelna_baza_IDCC.html#', '#')
@@ -2056,6 +2672,8 @@ V52_ATC = v52_slice('s5atc', 's6')
 V52_BACKUP = v52_slice('s6', 's7')
 V52_SCEN = v52_slice('s7m7', 's7m8')
 PRZYKLADY_831 = przyklady_831()
+PRZYKLADY_921 = przyklady_831('Przyklady_FID1-921.md')
+LICZBA_921 = PRZYKLADY_921.count('<h5>Stan ')
 
 
 def _mapa_obrazow():
@@ -2164,9 +2782,11 @@ def kreator_idcf():
     t = re.sub(r'<h([234])([^>]*)>', lambda m: f'<h{int(m.group(1)) + 1}{m.group(2)}>', t)
     for st in ('h4', 'h3', 'h2'):
         t = t.replace(f'</{st}>', f'</h{int(st[1]) + 1}>')
+    # klasy źródłowego pliku zdejmujemy PRZED wstawieniem figur — inaczej ekrany traciłyby
+    # klasę „shot", a z nią skalowanie do szerokości strony w druku (wychodziły poza margines)
+    t = re.sub(r'class="[^"]*"', '', t)
     # ekrany procedury renderujemy jak wszystkie inne: podpis z manifestu, rozmiar naturalny
     t = re.sub(r'<img[^>]*src="([^"]+)"[^>]*>', lambda m: shot(m.group(1)) or '', t)
-    t = re.sub(r'class="[^"]*"', '', t)
     return t
 
 
@@ -2272,6 +2892,21 @@ table.pulpit .arw{color:var(--accent);font-size:11px}
 table.pulpit .tree{color:#8fb4d6;font-family:monospace}
 .chip{display:inline-block;width:15px;height:15px;border-radius:3px;background:#5cb85c;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+/* ── karta dokumentu i zapisy ── */
+.fill{display:inline-block;min-width:150px;padding:1px 8px;border-bottom:1px dashed var(--ink2);
+  color:var(--ink2);font-style:italic}
+table.meta2 th{width:230px;text-align:left;background:var(--bg2);color:var(--ink);font-weight:600}
+table.form td{height:26px}
+table.form td.lin{border-bottom:1px solid var(--ink2)}
+.podpis{display:flex;gap:38px;flex-wrap:wrap;margin:14px 0 4px}
+.podpis span{flex:1 1 210px;border-top:1px solid var(--ink2);padding-top:4px;font-size:11.6px;
+  color:var(--ink2)}
+.qmark{display:inline-block;padding:0 5px;border:1px solid var(--line);border-radius:9px;
+  background:var(--bg2);font-size:11px;font-weight:600;color:var(--ink2);text-decoration:none}
+ul.fbpola{margin:8px 0 0;padding:8px 10px 8px 26px;background:var(--bg2);border-radius:6px;
+  border:1px solid var(--line);font-size:12.4px}
+ul.fbpola li{margin:2px 0}
+ul.fbpola b{color:var(--ink)}
 /* ── czynności ── */
 .cblock{margin:16px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .cblock>h4{margin:0;padding:8px 13px;font-size:13.6px;border-bottom:1px solid var(--line)}
@@ -2388,8 +3023,14 @@ details.gal>summary{cursor:pointer;padding:8px 12px;background:var(--bg2);border
   border-radius:7px;font-size:13.3px}
 /* ── stopka / druk ── */
 footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-size:12.3px;color:var(--ink2)}
+/* dokument drukowany jest w formacie A4 (domyślny Letter obcinał szersze tabele) */
+@page{size:A4;margin:13mm 11mm}
 @media print{
   nav.side{display:none}
+  /* zabezpieczenie na wypadek ekranu bez klasy „shot" (treść z plików zewnętrznych).
+     Reguła obejmuje wyłącznie obrazy w figurach: „main img" nadpisałoby wysokość kafelków
+     (img.tile 19×19) i rozdęło tabele stanów o ponad 100 stron. */
+  main figure img{max-width:100%}
   .layout{display:block}
   main{padding:0;max-width:none}
   /* w druku wszystko rozwinięte, ale z zachowaniem tytułów kart (kod + nazwa pliku) */
@@ -2413,7 +3054,8 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
   figure.shot,.cblock,.refbox{break-inside:avoid}
   /* w druku ekran skalujemy do szerokości strony, na ekranie zostaje rozmiar naturalny */
   figure.shot{width:auto;overflow:visible}
-  figure.shot img{max-width:100%;height:auto}
+  /* ekran nie zajmuje całej strony: 33 najwyższe zrzuty schodzą do 185 mm, reszta bez zmian */
+  figure.shot img{max-width:100%;max-height:185mm;height:auto;width:auto}
   tr{break-inside:auto}       /* wiersze czynności z powielonym ekranem bywają dłuższe niż strona */
   #cmt-toolbar,#cmt-panel,.cmt-pin{display:none!important}
 }
@@ -2445,8 +3087,14 @@ CAPS_BE = {
 # 9. SKŁADANIE DOKUMENTU
 # ══════════════════════════════════════════════════════════════════════════
 NAV = [
+    ('ch', 'Karta dokumentu', '#karta', [
+        ('Metryka', '#karta-metryka'), ('Historia zmian', '#karta-historia'),
+        ('Zasady stosowania', '#karta-zasady'), ('System oznaczeń', '#karta-oznaczenia'),
+        ('Dokumenty źródłowe', '#karta-zrodla')]),
+
     ('part', 'Wprowadzenie do procesu', '#cz1'),
-    ('ch', 'Proces IDCC: cel, zakres i podział na grupy', '#s1', []),
+    ('ch', 'Proces IDCC: cel, zakres i podział na grupy', '#s1', [
+        ('Role i eskalacja', '#role')]),
     ('ch', 'Kontekst procesu (BPD)', '#bpd', [
         ('Skróty i zakres PSE', '#proc-pse'), ('IDCC(a): kroki BPD', '#proc-a'),
         ('IDCC(b)–(d): kroki BPD', '#proc-bcd')]),
@@ -2498,6 +3146,8 @@ NAV = [
     ('ch', 'Dane referencyjne', '#refer', [
         ('Buckety MinIO', '#buckety'), ('Mapa relacji', '#mapa'), ('Kwestie otwarte', '#todo')]),
     ('ch', 'Szablony maili Core ID', '#maile', []),
+    ('ch', 'Zapisy z dyżuru', '#zapisy', [
+        ('Karta A.4: formularz', '#karta-a4'), ('Kiedy wpis obowiązkowy', '#karta-a4-kiedy')]),
     ('ch', 'Checklisty dyżuru i stickery', '#check', [
         ('Checklisty kontrolne', '#check-listy'), ('Stickery', '#stickery')]),
 ]
@@ -2661,6 +3311,130 @@ def render_checklisty():
     return '\n'.join(out)
 
 
+A4_KOLUMNY = ['Data i godzina', 'Doba handlowa', 'Iteracja', 'Plik (FID)', 'Stan przed',
+              'Stan po', 'Procedura', 'Ryzyko', 'Wersja pliku', 'Zgłoszenie', 'Uwagi']
+
+A4_KIEDY = [
+    ('Ręczna wysyłka pliku', '<a href="#c9">C.9</a>, <a href="#c17">C.17</a>'),
+    ('Wysyłka po CET', '<a href="#c10">C.10</a>'),
+    ('Nadanie i cofnięcie statusu ręcznego', '<a href="#c11">C.11</a>'),
+    ('Wysyłka IVA BACKUP', '<a href="#c12">C.12</a>'),
+    ('Ręczna generacja danych w KreatorIDCF', '<a href="#kreator">rozdz. Kreator</a>'),
+    ('Uruchomienie procedury backupowej', '<a href="#procedury">P01–P05</a>'),
+    ('Tryb zastępczy B1–B4', '<a href="#awarie">Tryby zastępcze</a>'),
+    ('Odstępstwo od procedury', '<a href="#karta-zasady">Zasady stosowania</a>'),
+]
+
+
+# ── rejestr kwestii otwartych ─────────────────────────────────────────────
+# Zastępuje wycinek „TODO" z Inwentarza: dokument proceduralny prowadzi jeden rejestr
+# z właścicielem i statusem, a tekst operacyjny odsyła do niego zamiast stawiać znak zapytania.
+REJESTR_ROZWIAZANE = [
+    ('KW-01', 'Czym jest ryzyko R08 z procedury v5.2 §9?',
+     'Brak dostępu do Perun4V. Postępowanie jak w domenie DA: narzędzie stand-alone.'),
+    ('KW-02', 'Czy ryzyko R10 istnieje?', 'Nie istnieje; numer nie jest używany.'),
+    ('KW-03', 'Dokładna ścieżka nadania statusu ręcznego „R" w CCM.',
+     'Rozstrzygnięte treścią instrukcji CCM 2.6, przepisaną w tej procedurze: '
+     '<a href="#c11">czynność C.11</a>.'),
+]
+
+REJESTR_OTWARTE = [
+    ('KW-04', 'Opisy ryzyk R17, R18 i R19, przywołanych w kontaktach CCA, brak definicji w §9.',
+     'Zespół CCA', '<a href="#rkarty">Karty ryzyk</a>'),
+    ('KW-05', 'Czy istnieje dedykowany adres zespołu CCA, czy zgłoszenia idą zawsze przez '
+     'PSE Innowacje?', 'Zespół CCA', '<a href="#kontakty">Kontakty</a>'),
+    ('KW-06', 'Bucket MinIO <code>mam/</code>: co zawiera i kiedy jest używany?',
+     'PSE Innowacje', '<a href="#buckety">Buckety MinIO</a>'),
+    ('KW-07', 'Katalog sieciowy zapisu plików dla IDCC: czy ten sam, co dla domeny DA?',
+     'Dyspozytor IDCC', '<a href="#awarie">Tryby zastępcze</a>'),
+    ('KW-08', 'Wzorzec wysyłek automatycznych z ZP (wersja +1): czy 14:20 dotyczy doby D+1, '
+     'czy jest backupem dla D?', 'Dyspozytor / ZP', '<a href="#F5">Faza 5</a>'),
+    ('KW-09', 'Czy ręczne skopiowanie pliku IVA z bucketu <code>perun/</code> do <code>cca/</code> '
+     'jest dopuszczalne jako rozwiązanie tymczasowe?', 'PSE Innowacje',
+     '<a href="#rkarty">Karty ryzyk</a>'),
+    ('KW-10', 'Kanał kontaktu do zespołu utrzymania Kreatora (PLANS).', 'PSE Innowacje',
+     '<a href="#kontakty">Kontakty</a>'),
+    ('KW-11', 'Nazwa lokalnego narzędzia, którym PSE dostarcza policzone AAC do XBID, gdy proces '
+     'centralny zostaje oddany TSO.', 'Dyspozytor IDCC / CCC', '<a href="#A4">Faza A4</a>'),
+]
+
+# fraza w treści (po zbudowaniu HTML) → tekst zastępczy i pozycja rejestru kwestii
+KWESTIE_W_TEKSCIE = [
+    (r'\(❓\s*do weryfikacji dla IDCC[^)]*\)', 'KW-07', 'ścieżka do potwierdzenia'),
+    (r'\(❓\s*analogiczna ścieżka[^)]*\)', 'KW-07', 'ścieżka do potwierdzenia'),
+    (r'\(❓\s*czy dozwolone[^)]*\)', 'KW-09', 'dopuszczalność do potwierdzenia'),
+    (r'\(❓\s*do weryfikacji\)', 'KW-09', 'dopuszczalność do potwierdzenia'),
+    (r'\(❓\)', 'KW-09', ''),
+    (r'\(❓\s*kanał kontaktu[^)]*\)', 'KW-10', 'kanał kontaktu do potwierdzenia'),
+    (r'\(❓\s*(?:jakie narzędzie|nazwa)[^)]*\)', 'KW-11', 'nazwa narzędzia do potwierdzenia'),
+    (r'\(❓\s*dokładna ścieżka[^)]*\)', 'KW-03', ''),
+    (r'❓\s*[—:,-]?\s*nieznana zawartość[^<]*<a href="#todo">TODO-\d</a>\)', 'KW-06',
+     'zawartość nieustalona'),
+]
+
+
+def render_rejestr():
+    roz = ''.join(f'<tr id="{i.lower()}"><td class="c"><strong>{esc(i)}</strong></td><td>{p}</td>'
+                  f'<td>{o}</td></tr>' for i, p, o in REJESTR_ROZWIAZANE)
+    otw = ''.join(f'<tr id="{i.lower()}"><td class="c"><strong>{esc(i)}</strong></td><td>{p}</td>'
+                  f'<td>{esc(k)}</td><td>{g}</td></tr>' for i, p, k, g in REJESTR_OTWARTE)
+    return f"""<div class="lead"><p>Rejestr pytań, na które właściciele systemów nie udzielili
+jeszcze odpowiedzi.</p>
+<ul class="kv">
+<li><b>Zasada:</b> do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</li>
+<li><b>Oznaczenie w tekście:</b> miejsce zależne od kwestii otwartej odsyła do pozycji rejestru
+znacznikiem <span class="qmark">KW-xx</span>.</li>
+<li><b>Aktualizacja:</b> rozstrzygnięcie zgłoś właścicielowi dokumentu
+(<a href="#karta-metryka">metryka</a>); pozycja przechodzi wtedy do tabeli rozstrzygniętych.</li>
+</ul></div>
+<h4>Rozstrzygnięte</h4>
+<table class="ref"><thead><tr><th>#</th><th>Pytanie</th><th>Odpowiedź</th></tr></thead>
+<tbody>{roz}</tbody></table>
+<h4>Otwarte</h4>
+<table class="ref"><thead><tr><th>#</th><th>Pytanie</th><th>Skierowane do</th>
+<th>Czego dotyczy</th></tr></thead><tbody>{otw}</tbody></table>"""
+
+
+def kwestie(h):
+    """Znaki zapytania z tekstu operacyjnego zamienia na odsyłacz do rejestru kwestii."""
+    n = 0
+    for wzor, kw, tekst in KWESTIE_W_TEKSCIE:
+        badge = f'<a class="qmark" href="#{kw.lower()}">{kw}</a>'
+        h, k = re.subn(wzor, (f'({tekst}, ' if tekst else '(') + badge + ')', h)
+        n += k
+    return h, n
+
+
+def render_zapisy():
+    """Karta A.4 jako formularz zapisu z dyżuru."""
+    th = ''.join(f'<th>{esc(k)}</th>' for k in A4_KOLUMNY)
+    pusty = '<tr>' + ''.join('<td class="lin">&nbsp;</td>' for _ in A4_KOLUMNY) + '</tr>'
+    kiedy = ''.join(f'<tr><td>{esc(co)}</td><td>{gdzie}</td></tr>' for co, gdzie in A4_KIEDY)
+    return f"""<div class="lead"><p>Każde działanie ręczne w procesie IDCC zostawia ślad w karcie
+A.4. Karta jest zapisem dyżuru: odtwarza przebieg zdarzenia i stanowi podstawę zgłoszenia
+ryzyka.</p>
+<ul class="kv">
+<li><b>Kto prowadzi:</b> dyspozytor wykonujący czynność, bezpośrednio po jej zakończeniu.</li>
+<li><b>Procedura:</b> <a href="#procedury">P06</a>.</li>
+<li><b>Miejsce przechowywania i okres archiwizacji:</b> {DOPISZ}.</li>
+<li><b>Kontrola zapisów:</b> {DOPISZ}.</li>
+</ul></div>
+
+<h3 id="karta-a4">§ Karta A.4: formularz zapisu</h3>
+<p>Jeden wiersz odpowiada jednemu działaniu ręcznemu. Kolumny „Stan przed" i „Stan po" opisują
+kafelki pozycji na pulpicie przed czynnością i po niej.</p>
+<table class="ref form"><thead><tr>{th}</tr></thead>
+<tbody>{pusty * 4}</tbody></table>
+<div class="podpis"><span>Doba handlowa</span><span>Dyspozytor, stanowisko 5</span>
+<span>Dyspozytor, stanowisko 6</span><span>Podpis</span></div>
+
+<h3 id="karta-a4-kiedy">§ Kiedy wpis jest obowiązkowy</h3>
+<table class="ref"><thead><tr><th>Zdarzenie</th><th>Opis czynności w procedurze</th></tr></thead>
+<tbody>{kiedy}</tbody></table>
+<p class="note">Wpis w karcie A.4 nie zastępuje zgłoszenia ryzyka do CIZ, WPO i PSE Innowacje
+(<a href="#role">poziom 3 eskalacji</a>) ani telefonu do CCC, gdy procedura tego wymaga.</p>"""
+
+
 def render_stickery():
     cards = ''
     for title, steps in STICKER_STEPS:
@@ -2671,10 +3445,12 @@ def render_stickery():
 
 BODY = f"""
 <a id="top"></a>
-<h1>Procedura operacyjna procesu IDCC dla dyspozytora PSE (TSO)</h1>
+<h1>{DOCTYTUL}</h1>
 <p class="lead">Instrukcja obsługi procesu Intraday Capacity Calculation (IDCC) w regionie Core.
 Układ dokumentu odpowiada kolejności pracy na dyżurze: proces i pojęcia, przebieg normalny,
 ryzyka, procedury awaryjne. Wersja {DOCVER}, {DOCDATE}.</p>
+
+{render_karta()}
 
 <div class="part" id="cz1"><span>Część I</span>Wprowadzenie do procesu</div>
 
@@ -2751,15 +3527,11 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 <li>⚠ <strong>Każde ryzyko zgłoś do: CIZ, WPO, PSE-I (PSE Innowacje).</strong></li>
 </ul>
 
+{render_role()}
+
 <h3>§ Źródła</h3>
-<ul class="src">
-<li>CCM, Instrukcja Użytkownika Dyspozytora v2.6 (ekrany pulpitu)</li>
-<li>HLBP draft timings CCCt 4.2 v1 + Procedura skrócona IDCC_bcd v4.1 (bramki czasowe)</li>
-<li>Core IDCC Business Process Description (BPD) + Email Templates for Go live Core IDCC</li>
-<li>FBA_TSO_NOR_03 v0.21 i FBA_TSO_BUP_03 v0.32 (walidacja domeny FBA)</li>
-<li>Confluence, opisy biznesowe podpowiedzi pulpitu dyspozytorskiego (pozycje IVA i IVA Backup)</li>
-<li>AC manuall ZP · IDCF_InstrUżytk_v5 (Kreator) · pełna baza ryzyk IDCC R01–R29</li>
-</ul>
+<p>Wykaz dokumentów źródłowych, ich wersji i miejsca, w którym ich treść znalazła się w tej
+procedurze, prowadzi <a href="#karta-zrodla">karta dokumentu</a>.</p>
 
 <h2 id="bpd">§ Kontekst procesu: Business Process Description</h2>
 <div class="lead"><p>Wyciąg z opisu procesu Core IDCC, ograniczony do kroków istotnych dla PSE.</p>
@@ -2912,8 +3684,16 @@ v4.1, HLBP CCCt 4.2).</p>
 <li><b>Zakres:</b> pojedyncze operacje w interfejsie, opisane krok po kroku, z ekranami.</li>
 <li><b>Powiązanie:</b> odwołują się do nich fallbacki z rozdziału <a href="#s4">4</a>
 (IDCC(a)) i <a href="#s5">5</a> (IDCC(b)–(e)).</li>
+<li><b>Źródło:</b> Instrukcja Użytkownika obsługującego proces ID, wersja 2.6 z 24.03.2026
+(aplikacja CCM 1.0.15.2), przepisana na kroki dyspozytorskie; mapa pokrycia zamyka rozdział.</li>
 </ul></div>
 {render_ccm_actions()}
+
+<h3 id="ccm-pokrycie">Pokrycie instrukcji użytkownika CCM</h3>
+<p>Przycisk <strong>Pomoc</strong> na pulpicie otwiera 50-stronicową „Instrukcję Użytkownika
+obsługującego proces ID" w wersji <strong>2.6 z 24.03.2026</strong> (aplikacja CCM 1.0.15.2).
+Każdy jej rozdział ma odpowiednik w tej procedurze, podany niżej.</p>
+{render_ccm_coverage()}
 
 <h2 id="s4">§ Grupa I: IDCC(a), iteracja dzienna</h2>
 <div class="lead"><p>IDCC(a) prowadź według odrębnej procedury, na własnym pulpicie.</p>
@@ -3012,6 +3792,17 @@ walidacyjnych NOR/BUP.</li>
 </tbody></table>
 {shots(['screens/ccm/ccm-123.png', 'screens/ccm/ccm-124.png', 'screens/ccm/ccm-149.png'])}
 
+<h3 id="ccm-kody">Komunikaty walidacyjne aplikacji CCM (kody 20–75)</h3>
+<div class="lead"><p>Komunikaty, którymi CCM odrzuca operację wykonywaną z pulpitu.</p>
+<ul class="kv">
+<li><b>Zakres:</b> porównanie plików LTA_PSE i F114, wysyłka backupowa, wysyłka i pobranie pliku,
+status ręczny, wyświetlanie pulpitu.</li>
+<li><b>Odczyt kodu:</b> numer pojawia się w komunikacie w rogu ekranu, razem z treścią błędu.</li>
+<li><b>Kody ACK z CCCt</b> (tabela wyżej) to inny zbiór: dotyczą losu pliku po wysłaniu,
+a nie samej operacji na pulpicie.</li>
+</ul></div>
+{render_ccm_kody()}
+
 
 <div class="part" id="cz5"><span>Część V</span>Procedury awaryjne</div>
 
@@ -3091,6 +3882,18 @@ w całości.</li>
 <details class="gal"><summary>Rozwiń katalog 28 stanów AC (FID1-831)</summary>
 {PRZYKLADY_831}</details>
 
+<h3 id="stany-921">§ Katalog stanów finalnego NTC dla IDCC(a): FID1-921</h3>
+<div class="lead"><p>Publikacja ID NTCs do XBID zamyka iterację dzienną i ma jeden kafelek
+(kolumna sFTP/ZP wysł.), więc katalog prowadzi po kolorach.</p>
+<ul class="kv">
+<li><b>Zakres:</b> {LICZBA_921} stanów kafelka wraz z działaniami backupowymi dla każdego z nich.</li>
+<li><b>Bramki:</b> TET 14:45, CET 14:55; źródłem wyniku jest Core CC Tool (ID1-921).</li>
+<li><b>Uzupełnienie:</b> karta uniwersalna <a href="#st-FIDx-921">FIDx-921</a> podaje same
+kombinacje kafelków; ten katalog prowadzi przez ścieżkę postępowania dla każdej z nich.</li>
+</ul></div>
+<details class="gal"><summary>Rozwiń katalog {LICZBA_921} stanów finalnego NTC (FID1-921)</summary>
+{PRZYKLADY_921}</details>
+
 <h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
 {PROC_HTML}
 
@@ -3108,19 +3911,26 @@ w całości.</li>
 {BUCKETS_HTML}
 <h3 id="mapa">Mapa relacji narzędzie ↔ ryzyko ↔ procedura</h3>
 {MATRIX_HTML}
-<h3 id="todo">Kwestie otwarte do potwierdzenia u właścicieli systemów</h3>
-<p class="note">Punkty wymagające potwierdzenia przez zespół CCA, PSE Innowacje lub dyspozytorów.
-Do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</p>
-{TODO_HTML}
+<h3 id="todo">§ Rejestr kwestii otwartych</h3>
+{render_rejestr()}
 
 <h2 id="maile">§ Szablony maili Core ID</h2>
 {FRAG_MAIL}
 
+<h2 id="zapisy">§ Zapisy z dyżuru</h2>
+{render_zapisy()}
+
 <h2 id="check">§ Checklisty dyżuru i stickery</h2>
 <h3 id="check-listy">§ Checklisty kontrolne</h3>
 <p class="lead">Odhacz pozycję po sprawdzeniu jej w CCM. Strzałka przy pozycji prowadzi do miejsca
-w procedurze, które opisuje daną kontrolę.</p>
+w procedurze, które opisuje daną kontrolę. Wypełniony wydruk checklisty dołącz do zapisów dyżuru
+(<a href="#zapisy">rozdz. Zapisy</a>).</p>
+<table class="ref form"><tbody>
+<tr><th>Doba handlowa</th><td class="lin">&nbsp;</td><th>Iteracja</th><td class="lin">&nbsp;</td>
+<th>Dyspozytor</th><td class="lin">&nbsp;</td><th>Godzina</th><td class="lin">&nbsp;</td></tr>
+</tbody></table>
 {render_checklisty()}
+<div class="podpis"><span>Data i godzina zamknięcia checklisty</span><span>Podpis dyspozytora</span></div>
 <h3 id="stickery">§ Stickery: krótkie kroki działania</h3>
 <div class="lead"><p>Karty do wydruku i naklejenia przy stanowisku.</p>
 <ul class="kv">
@@ -3229,6 +4039,7 @@ STYL = [
     ('po najechaniu na znak zapytania można sprawdzić ile upłynęło czasu',
      'po najechaniu na znak zapytania sprawdzisz, ile upłynęło czasu'),
     ('Po weryfikacji można nadać', 'Po weryfikacji nadaj'),
+    ('Każde ryzyko należy zgłosić do', 'Każde ryzyko zgłoś do'),
 ]
 
 
@@ -3260,13 +4071,34 @@ def _podmien_odeslania(t):
 
 
 HTML, _styl_n = styl(HTML)
+HTML, _kw_n = kwestie(HTML)  # znaki zapytania w treści → odsyłacz do rejestru kwestii
 HTML = on_plain_text(HTML, _podmien_odeslania)
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
+# odwołania do karty A.4 → formularz zapisu (poza samym rozdziałem zapisów)
+HTML = on_plain_text(HTML, lambda t: re.sub(
+    r'\b([Kk]art[aęy]|karcie|karty|wpis) A\.4\b',
+    lambda m: f'<a href="#karta-a4">{m.group(0)}</a>', t))
+# w nagłówkach odsyłacz do siebie samego nie ma sensu: rozwijamy z powrotem
+HTML = re.sub(r'(?is)(<h[1-6][^>]*>)(.*?)(</h[1-6]>)',
+              lambda m: m.group(1) + re.sub(r'<a href="#karta-a4">(.*?)</a>', r'\1', m.group(2))
+              + m.group(3), HTML)
 # „telefon CCC" w opisach fallbacków → link do tabeli kontaktów (numer pod ręką)
 HTML = on_plain_text(HTML, lambda t: re.sub(
     r'\btelefon (do )?CCC\b', lambda m: f'<a href="#kontakty">telefon {m.group(1) or ""}CCC</a>', t))
 HTML = HTML.replace('<li>', '\n<li>').replace('</ul>', '\n</ul>').replace('</ol>', '\n</ol>')
 OUT.write_text(HTML, encoding='utf-8')
+
+# ── mapa dokumentu dla kroku PDF (spis treści, żywa pagina, zakładki) ─────
+# Kolejność w pliku odpowiada kolejności w dokumencie, więc krok drukujący nie musi
+# parsować HTML ani znać numeracji.
+_MAPA = []
+for _m in re.finditer(r'(?is)<h([23])[^>]*id="([^"]+)"[^>]*>(.*?)</h\1>', HTML):
+    _txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', _m.group(3))).strip()
+    if _txt:
+        _MAPA.append({'poziom': int(_m.group(1)), 'kotwica': _m.group(2), 'tytul': _txt})
+(ROOT / 'docmap.json').write_text(
+    json.dumps({'wersja': DOCVER, 'data': DOCDATE, 'tytul': DOCTYTUL, 'naglowki': _MAPA},
+               ensure_ascii=False, indent=1), encoding='utf-8')
 
 # ── raport z budowy ───────────────────────────────────────────────────────
 n_states = sum(len(d['states']) for d in UHINTS.values())
@@ -3283,6 +4115,21 @@ print(f'  wierszy pulpitu      : {sum(len(i) for _, i in PULPIT)} (uniwersalny) 
 print(f'  kart stanów          : {len(UHINTS)}  / {n_states} stanów')
 print(f'  ekranów wpiętych     : {len(USED_SHOTS)}')
 print(f'  poprawek stylu       : {_styl_n}')
+print(f'  odsyłaczy do rejestru: {_kw_n}')
+_fb_all = [c for _f in FAZY_A + FAZY_BCD for c in _f.get('fallbacki', [])]
+_fb_brak = [c['id'] for c in _fb_all if not (c.get('termin') and c.get('kryterium') and c.get('kto'))]
+print(f'  fallbacki rozliczalne: {len(_fb_all) - len(_fb_brak)} / {len(_fb_all)}')
+if _fb_brak:
+    print(f'  ⚠ fallbacki bez terminu/kryterium/wykonawcy: {_fb_brak}')
+    sys.exit(1)
+_akt_brak = [c['id'] for _f in FAZY_A + FAZY_BCD for c in _f['czynnosci'] if not c.get('stan')]
+if _akt_brak:
+    print(f'  ⚠ czynności bez stanu docelowego: {_akt_brak}')
+    sys.exit(1)
+_znaki = HTML.count('❓')
+if _znaki:
+    print(f'  ⚠ nierozstrzygnięte znaki zapytania w treści: {_znaki}')
+    sys.exit(1)
 
 missing = [f for f in USED_SHOTS if not (ROOT / f).exists()]
 if missing:
