@@ -371,6 +371,43 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   232 tabele, PDF **325 stron** / 18,8 MB.
 - Zależność kontroli: `playwright` (Chromium z `/opt/pw-browsers`, `CHROME_BIN` dla PDF).
 
+## v8 — instrukcja użytkownika CCM i rzeczywiste pulpity (31.07, jedenasta tura)
+- **`CCM_Instrukcja_Użytkownika_Dyspozytora_ID (2).pdf` (50 stron) przepisana do rozdz. 8.3**
+  (`instrukcja_ccm()`, zwijany blok). To źródło rozstrzygające dla obsługi aplikacji w sprawach,
+  których 13 czynności C.1–C.13 nie opisuje: komunikaty walidacyjne z kodami błędów, wyjątki ACK,
+  powiadomienia przeglądarki, ustawienia widoku, wysyłka po CET, wysyłka wyjątków Perun/IVA.
+  - **Ekrany trafiają dokładnie tam, gdzie stoją w oryginale.** `screens/ccm/*` zostało w swoim
+    czasie wycięte z tej właśnie instrukcji, więc `dopasuj_ekran()` (rozmiar + miniatura 16×16
+    w skali szarości) dopasowuje **147/147 obrazów z odległością 0**. MD5 nie działa, bo PDF
+    trzyma obrazy przekodowane. Dopasowanie po tekście podpisów odpadło: trafiało 43/86
+    i myliło rysunki (dwa różne podpisy wskazywały ten sam plik).
+  - Struktura z rozmiarów czcionek: 18/24/28 pt to rozdziały, 13,6/14 pt **pogrubione** to
+    podrozdziały. 12 pt pogrubione NIE tworzy nagłówka (bywa w środku zdania i w główkach tabel).
+    PUŁAPKA: podrozdział bywa w **środku** bloku PDF razem z sąsiednim akapitem
+    („Walidacje wysyłanych plików z poziomu CCM"), więc blok tniemy na odcinki nagłówek/treść,
+    a nie tylko odcinamy początek. Wynik: 8 h4 + 15 h5, zgodnie ze spisem treści instrukcji.
+  - Tabele przez `page.find_tables()` (3 szt., w tym **24 kody błędów walidacyjnych** wysyłki
+    i pobrania); bloki tekstu leżące w obrysie tabeli są pomijane, inaczej treść dublowałaby się.
+  - Podpis „Rysunek N" (9 pt) trafia do `figcaption` przed opisem z manifestu, nie do treści.
+    Mikroikony (`is_micro`) idą do paska `iconstrip` w rozmiarze rzeczywistym, nie jako figury.
+  - Zależność buildu: `pymupdf` (obok `markdown`, `openpyxl`, `pillow`, `python-docx`).
+- **Rzeczywiste pulpity per iteracja** z `Pulpit IDCC CCM.docx` (5 obrazów, których nie było
+  w manifeście) wyciągnięte do `screens/pulpit/` i opisane w `screens_manifest.json` (309 → 314):
+  `pulpit-idcc-a` (nagłówek z Business Day i 3 wiersze IDCC(a)), `pulpit-idcc-b/c/d`
+  (pełne sekcje iteracji z kodami, bramkami i wersjami), `pulpit-ida3` (wiersz AC FID2-831).
+  Wpięte w rozdz. 3: IDCC(a) pod tabelą układu, pozostałe w nowym punkcie „Podstawienie
+  na rzeczywistym pulpicie" (3.4), jako materiał porównawczy do tabeli uniwersalnej.
+- **Sprawdzone i świadomie pominięte źródła**: `Procedura_procesu_IDCC.html` (kompilacja
+  dokumentów już wciągniętych: Inwentarz, Opisy plików, KreatorIDCF, baza ryzyk),
+  `AC manuall ZP.docx` (3 zdania, treść już jest w procedurze narzędziowej ZP, a 3 ekrany
+  w repozytorium), `1324885242_….pdf` (proces wytwórczy PSE Innowacje, nie treść operacyjna),
+  `Instrukcja_bazodanowca_IDCC.html` (zasilanie bazy popupów, nie dyżur),
+  `Karty_plikow_FIDx.md` (szkic 2/4 i 0/23 kart).
+- Niewpięte pozostają dwa ekrany i oba słusznie: `ac_zp/image3` (blurred, tekst nieczytelny)
+  i `bup/image73` (przycisk X bez kontekstu).
+- Dokument: 1098 KB, 700 figur, 1383 obrazy (0 nieładujących się), 327 kotwic / 1252 linki
+  (0 martwych), 235 tabel, 0 błędów konsoli, PDF **365 stron** / 19,7 MB.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

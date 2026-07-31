@@ -2192,6 +2192,191 @@ def opisy_plikow():
     return t
 
 
+def _sig_obrazu(zrodlo):
+    """Rozmiar + miniatura 16×16 w skali szarości: podpis treści obrazu."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(zrodlo) if isinstance(zrodlo, bytes) else zrodlo)
+    return im.size, im.convert('L').resize((16, 16)).tobytes()
+
+
+def _indeks_ekranow(katalog):
+    idx = {}
+    for f in sorted((ROOT / 'screens' / katalog).iterdir()):
+        if f.suffix.lower() == '.png':
+            idx[f'screens/{katalog}/{f.name}'] = _sig_obrazu(f)
+    return idx
+
+
+def dopasuj_ekran(blob, idx):
+    """Obraz osadzony w dokumencie → plik ekranu w repozytorium, po zawartości.
+
+    Ekrany zostały wycięte z tych samych dokumentów, więc dopasowanie jest dokładne
+    (odległość 0). MD5 nie działa, bo PDF przechowuje obrazy przekodowane."""
+    try:
+        rozm, s = _sig_obrazu(blob)
+    except Exception:
+        return None
+    best, bd = None, 10 ** 9
+    for p, (r2, s2) in idx.items():
+        if abs(r2[0] - rozm[0]) > 3 or abs(r2[1] - rozm[1]) > 3:
+            continue
+        dist = sum((a - b) ** 2 for a, b in zip(s, s2))
+        if dist < bd:
+            best, bd = p, dist
+    return best if best is not None and bd < 2000 else None
+
+
+def tabela_html(dane):
+    """Wiersze wyciągnięte z dokumentu → tabela w stylu dokumentu (pierwszy wiersz = nagłówek)."""
+    wiersze = [[(c or '').replace('\n', ' ').strip() for c in r] for r in dane if any(r)]
+    if not wiersze:
+        return ''
+    gl = ''.join(f'<th>{esc(c)}</th>' for c in wiersze[0])
+    tr = ''.join('<tr>' + ''.join(f'<td>{esc(c)}</td>' for c in r) + '</tr>' for r in wiersze[1:])
+    return f'<table class="ref"><thead><tr>{gl}</tr></thead><tbody>{tr}</tbody></table>'
+
+
+def instrukcja_ccm():
+    """Instrukcja użytkownika CCM (PDF, 50 stron) przepisana do procedury.
+
+    Dokument ma być kompletny, a instrukcja jest źródłem rozstrzygającym dla obsługi
+    aplikacji: komunikaty walidacyjne, wyjątki ACK, powiadomienia, wysyłka po CET.
+    Bloki bierzemy w kolejności czytania, więc ekran stoi tam, gdzie stoi w oryginale.
+    Poziom nagłówka wynika z rozmiaru czcionki, podpis „Rysunek N" (9 pt) trafia do
+    figcaption zamiast do treści."""
+    import fitz
+
+    doc = fitz.open(ROOT / 'CCM_Instrukcja_Użytkownika_Dyspozytora_ID (2).pdf')
+    idx = _indeks_ekranow('ccm')
+    # „Cel i zakres dokumentu" pada dwa razy: w spisie treści i w treści. Bierzemy drugie.
+    strony = [i for i in range(len(doc)) if 'Cel i zakres dokumentu' in doc[i].get_text()]
+    start = strony[-1] if strony else 4
+
+    out, punkty, akapit, ostatni_obraz, ikony = [], [], [], None, []
+
+    def zamknij_liste():
+        if punkty:
+            out.append('<ul>' + ''.join(f'<li>{esc(p)}</li>' for p in punkty) + '</ul>')
+            punkty.clear()
+
+    def zamknij_akapit():
+        if akapit:
+            zamknij_liste()
+            out.append(f'<p>{esc(" ".join(akapit))}</p>')
+            akapit.clear()
+
+    def zamknij_ikony():
+        if ikony:
+            out.append(iconstrip(ikony))
+            ikony.clear()
+
+    for pno in range(start, len(doc)):
+        pg = doc[pno]
+        # tabele (m.in. kody błędów walidacyjnych) renderujemy jako tabele, nie ciąg akapitów
+        tabele = [(t.bbox, t.extract()) for t in pg.find_tables().tables]
+        bloki = [(bb, ('tab', dane)) for bb, dane in tabele]
+        for b in pg.get_text('dict')['blocks']:
+            if not any(bb[0] - 2 <= b['bbox'][0] and b['bbox'][2] <= bb[2] + 2
+                       and bb[1] - 2 <= b['bbox'][1] and b['bbox'][3] <= bb[3] + 2
+                       for bb, _ in tabele):
+                bloki.append((b['bbox'], ('blok', b)))
+        bloki = [x for _, x in sorted(bloki, key=lambda p: (round(p[0][1]), p[0][0]))]
+        for rodzaj, b in bloki:
+            if rodzaj == 'tab':
+                zamknij_akapit(), zamknij_ikony()
+                out.append(tabela_html(b))
+                continue
+            if b['type'] == 1:
+                zamknij_akapit()
+                plik = dopasuj_ekran(b['image'], idx)
+                if not plik or plik not in BYFILE:
+                    continue
+                if is_micro(BYFILE[plik]):
+                    ikony.append(plik)            # wycinek ikony: rozmiar rzeczywisty w pasku
+                    continue
+                zamknij_ikony()
+                ostatni_obraz = plik
+                out.append(shot(plik))
+                continue
+
+            linie = []
+            for l in b['lines']:
+                txt = ''.join(s['text'] for s in l['spans']).strip()
+                if txt:
+                    sp = l['spans'][0]
+                    linie.append((sp['size'], bool(sp['flags'] & 16), txt))
+            if not linie:
+                continue
+
+            # podrozdział bywa w środku bloku razem z akapitem obok („Walidacje wysyłanych
+            # plików…"), więc blok tniemy na odcinki: linie nagłówkowe kontra reszta
+            odcinki, biezacy = [], []
+            for l in linie:
+                naglowek = l[0] >= 13 and l[1] and len(l[2]) < 95
+                if naglowek:
+                    if biezacy:
+                        odcinki.append((False, biezacy))
+                        biezacy = []
+                    odcinki.append((True, [l]))
+                else:
+                    biezacy.append(l)
+            if biezacy:
+                odcinki.append((False, biezacy))
+
+            for naglowek, grupa in odcinki[:-1]:
+                tyt = re.sub(r'\s+', ' ', ' '.join(t for _, _, t in grupa)).strip()
+                if not tyt:
+                    continue
+                if naglowek:
+                    zamknij_akapit(), zamknij_ikony()
+                    out.append(f'<h5>{esc(tyt)}</h5>')
+                else:
+                    zamknij_ikony()
+                    akapit.append(tyt)
+                    zamknij_akapit()
+            linie = odcinki[-1][1] if odcinki else []
+            if not linie:
+                continue
+
+            rozmiar = max(s for s, _, _ in linie)
+            pogrubione = all(bo for _, bo, _ in linie)
+            tekst = ' '.join(t for _, _, t in linie)
+            tekst = re.sub(r'\s+', ' ', tekst).strip()
+
+            if re.fullmatch(r'\d{1,3}', tekst):        # numer strony
+                continue
+            if rozmiar <= 9.5 and tekst.startswith('Rysunek'):
+                podpis = re.sub(r'^Rysunek\s*\d+\s*:?\s*', '', tekst)
+                if ostatni_obraz and podpis:           # podpis z instrukcji przed opisem z manifestu
+                    out[-1] = out[-1].replace('<figcaption>', f'<figcaption>{esc(podpis)}. ')
+                ostatni_obraz = None
+                continue
+            if tekst in ('•', '-') or rozmiar < 11:
+                continue
+            # 18/24/28 pt to rozdziały instrukcji, 13,6/14 pt pogrubione to podrozdziały;
+            # tekst 12 pt bywa pogrubiony w środku zdania, więc nie tworzy nagłówka
+            if rozmiar >= 17:
+                zamknij_akapit(), zamknij_ikony()
+                out.append(f'<h4 class="ccm-h">{esc(tekst)}</h4>')
+                continue
+            if rozmiar >= 13 and pogrubione and len(tekst) < 95:
+                zamknij_akapit(), zamknij_ikony()
+                out.append(f'<h5>{esc(tekst)}</h5>')
+                continue
+            zamknij_ikony()
+            if tekst.startswith('•'):
+                zamknij_akapit()
+                punkty.append(tekst.lstrip('• ').strip())
+                continue
+            zamknij_liste()
+            akapit.append(tekst)
+        zamknij_akapit()
+    zamknij_akapit(), zamknij_liste(), zamknij_ikony()
+    doc.close()
+    return '\n'.join(x for x in out if x)
+
+
 def ryzyka_per_aplikacja():
     """Skorowidz ryzyk według aplikacji (Ryzyka_per_aplikacja_IDCC.md).
 
@@ -2245,6 +2430,7 @@ V52_SCEN = v52_slice('s7m7', 's7m8')
 OPISY_PLIKOW = opisy_plikow()
 OBSLUGA_PUNKTU = obsluga_punktu()
 RYZYKA_APP = ryzyka_per_aplikacja()
+INSTRUKCJA_CCM = instrukcja_ccm()
 PRZYKLADY_831 = przyklady_md('Przyklady_FID1-831.md')
 PRZYKLADY_921 = przyklady_md('Przyklady_FID1-921.md')
 
@@ -2681,8 +2867,9 @@ NAV = [
     ('part', 'Przebieg normalny', '#cz3'),
     ('ch', 'Przebieg nominalny iteracji', '#s6', [
         ('Sześć kroków iteracji', '#hd-6krokow'), ('IDCC(a): monitoring FID1-928', '#hd-a')]),
-    ('ch', 'Obsługa CCM: czynności ręczne', '#s3', [(a['tytul'].split('—')[0].strip(), '#' + a['id'])
-                                                    for a in CCM_ACTIONS]),
+    ('ch', 'Obsługa CCM: czynności ręczne', '#s3',
+     [(a['tytul'].split('—')[0].strip(), '#' + a['id']) for a in CCM_ACTIONS] +
+     [('Instrukcja użytkownika CCM: pełna treść', '#ccm-instrukcja')]),
     ('ch', 'Grupa I: IDCC(a)', '#s4', [('Pulpit IDCC(a)', '#s4-pulpit')] +
      [(f['nazwa'].split('—')[0].strip(), '#' + f['id']) for f in FAZY_A]),
     ('ch', 'Grupa II: IDCC(b)–(e)', '#s5', [('Pulpit iteracji śróddziennej', '#s5-pulpit')] +
@@ -3008,6 +3195,7 @@ w <strong>obszary</strong>. Każdy wiersz to jeden plik lub agregat. Kolumny po 
 IVA FBA, z jednym zestawem godzin podanym wprost. Ekrany pulpitu i procedura tej grupy: rozdz.
 <a href="#s4">4</a>.</p>
 {render_pulpit(PULPIT_A, universal=False, times=True)}
+{shot('screens/pulpit/pulpit-idcc-a.png')}
 
 <h3 id="s2-uklad-be">§ Układ pulpitu IDCC(b)–(e)</h3>
 <p>Iteracje śróddzienne mają jeden wspólny układ, obszerniejszy o walidację domeny FBA i paczki
@@ -3062,6 +3250,13 @@ lub <code>cca/</code>).</td><td>Connector 2.0 nie skopiował pliku; brak dostęp
 <p class="note">Plik środków zaradczych występuje pod kodami <code>XID_RA</code> (IDCC(b)),
 <code>XID3C_RA</code> (IDCC(c)) i <code>XID3_RA</code> (IDCC(d)). W dokumencie zapisywany
 jest uniwersalnie jako <code>XIDx_RA</code>.</p>
+
+<h4 id="s2-realne">Podstawienie na rzeczywistym pulpicie</h4>
+<p>Te same sekcje pulpitu w ujęciu rzeczywistym, iteracja po iteracji. Porównaj kody i bramki
+z tabelą uniwersalną powyżej: układ wierszy jest identyczny, zmienia się prefiks kodu
+i zestaw godzin.</p>
+{shots(['screens/pulpit/pulpit-idcc-b.png', 'screens/pulpit/pulpit-idcc-c.png',
+        'screens/pulpit/pulpit-idcc-d.png', 'screens/pulpit/pulpit-ida3.png'])}
 
 <h3 id="s2-profile">§ Profile kolumn: które kanały dotyczą której pozycji</h3>
 <p>Profil określa zestaw kolumn monitorowanych dla danej pozycji, a tym samym liczbę możliwych
@@ -3145,6 +3340,18 @@ na pulpicie. Wpis prowadzony jest na kodzie uniwersalnym, więc obowiązuje dla 
 (IDCC(a)) i <a href="#s5">5</a> (IDCC(b)–(e)).</li>
 </ul></div>
 {render_ccm_actions()}
+<h3 id="ccm-instrukcja">§ Instrukcja użytkownika CCM: pełna treść</h3>
+<div class="lead"><p>Podręcznik użytkownika aplikacji Capacity Calculation Monitoring, przepisany
+w całości. Rozstrzyga w sprawach obsługi aplikacji, których powyższe czynności nie opisują:
+komunikaty walidacyjne, wyjątki ACK, powiadomienia, ustawienia widoku, wysyłka po CET.</p>
+<ul class="kv">
+<li><b>Kiedy sięgać:</b> aplikacja zachowuje się inaczej niż w opisie czynności albo zwraca
+komunikat, którego nie ma w procedurze.</li>
+<li><b>Kody błędów wysyłki i pobrania:</b> na końcu, w tabelach komunikatów walidacyjnych.</li>
+<li><b>Ekrany:</b> stoją tam, gdzie w oryginale; podpis z instrukcji poprzedza opis z inwentarza.</li>
+</ul></div>
+<details class="gal"><summary>Rozwiń pełną instrukcję użytkownika CCM (rozdziały 1–7)</summary>
+{INSTRUKCJA_CCM}</details>
 
 <h2 id="s4">§ Grupa I: IDCC(a), iteracja dzienna</h2>
 <div class="lead"><p>IDCC(a) prowadź według odrębnej procedury, na własnym pulpicie.</p>
