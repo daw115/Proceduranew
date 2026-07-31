@@ -16,10 +16,11 @@ Założenia v8 (budowa od nowa):
   screens_manifest.json        — 309 ekranów (opis, jakość, podpis)
   process2_*.html / frag7_*.html — BPD (PSE-focused), harmonogram HLBP, maski, walidacja NOR/BUP, maile
 """
-import json, re, html, sys
+import hashlib, json, re, html, sys
 from pathlib import Path
 from collections import OrderedDict, defaultdict
 
+import docx
 import markdown
 
 ROOT = Path(__file__).parent
@@ -2002,10 +2003,176 @@ def bpd_punkty(frag):
     return re.sub(r'<p>(.*?)</p>', repl, frag, flags=re.S)
 
 
+V52 = (ROOT / 'PROCEDURA_IDCC_TSO_v5_2.html').read_text(encoding='utf-8')
+# odesłania procedury v5.2 do jej własnych rozdziałów → kotwice w tym dokumencie
+V52_LINKI = {'#r02': '#R09', '#r03': '#R10', '#r01': '#R01'}
+
+
+def v52_slice(od, do):
+    """Wytnij fragment procedury v5.2 (od nagłówka z id=od do nagłówka z id=do) i oczyść.
+
+    Dokument ma być kompletny, więc treść przepisujemy tutaj zamiast odsyłać czytelnika
+    do pliku źródłowego. Kotwice dostają przedrostek v52-, żeby nie kolidowały z naszymi.
+    """
+    i = V52.find(f'id="{od}"')
+    j = V52.find(f'id="{do}"')
+    assert i > 0 and j > i, f'brak fragmentu v5.2: {od} → {do}'
+    seg = V52[V52.rfind('<h', 0, i):V52.rfind('<h', 0, j)]
+    seg = re.sub(r'id="([^"]+)"', lambda m: f'id="v52-{m.group(1)}"', seg)
+    seg = re.sub(r'href="(#[^"]+)"', lambda m: f'href="{V52_LINKI.get(m.group(1), m.group(1))}"', seg)
+    # obniżenie poziomów: rozdział v5.2 staje się podrozdziałem tutaj (od najgłębszego)
+    for stary, nowy in (('h4', 'h5'), ('h3', 'h4'), ('h2', 'h3')):
+        seg = re.sub(f'<{stary}([^>]*)>', f'<{nowy}\\1>', seg).replace(f'</{stary}>', f'</{nowy}>')
+    # numeracja rozdziałów v5.2 („6.2.", „7M.7.") myli się z numeracją tego dokumentu
+    seg = re.sub(r'(<h[3-5][^>]*>)\s*\d+[A-Z]?[\d.]*\.\s*', r'\1', seg)
+    seg = seg.replace('rozdział 9', 'rozdział ryzyk')
+    return seg
+
+
 def strip_head(frag):
     """Zdejmij pierwszy nagłówek fragmentu; jego id przejmuje nagłówek rozdziału."""
     return re.sub(r'^\s*<h[1-6][^>]*>.*?</h[1-6]>\s*', '', frag, count=1, flags=re.S)
 
+
+def przyklady_831():
+    """Pełny katalog 28 stanów AC dla IDCC(a) z pliku Przyklady_FID1-831.md.
+
+    Dokument ma być kompletny, więc katalog wchodzi w całości zamiast odesłania do pliku.
+    """
+    t = (ROOT / 'Przyklady_FID1-831.md').read_text(encoding='utf-8')
+    t = t.split('\n', 1)[1]                                   # tytuł zastąpi nagłówek rozdziału
+    h = markdown.markdown(t, extensions=['tables', 'sane_lists'])
+    h = h.replace('Karta_ryzyk_IDCC.md#', '#').replace('Ryzyka_pelna_baza_IDCC.html#', '#')
+    h = h.replace('Ryzyka_pelna_baza_IDCC.html', '#rkarty')
+    h = re.sub(r'<a href="Inwentarz_IDCC\.md[^"]*">', '<a href="#narzedzia">', h)
+    h = re.sub(r'<h1[^>]*>(.*?)</h1>', r'<h4>\1</h4>', h, flags=re.S)
+    h = re.sub(r'<h2[^>]*>(.*?)</h2>', r'<h5>\1</h5>', h, flags=re.S)
+    h = re.sub(r'<h3[^>]*>(.*?)</h3>', r'<h6>\1</h6>', h, flags=re.S)
+    return podlisty(h)
+
+
+V52_IVA = v52_slice('s5iva', 's5atc')
+V52_ATC = v52_slice('s5atc', 's6')
+V52_BACKUP = v52_slice('s6', 's7')
+V52_SCEN = v52_slice('s7m7', 's7m8')
+PRZYKLADY_831 = przyklady_831()
+
+
+def _mapa_obrazow():
+    """Hash pliku → ścieżka ekranu w repozytorium (ekrany pochodzą z tych samych .docx)."""
+    mapa = {}
+    for f in sorted(BYFILE):
+        p = ROOT / f
+        if p.exists():
+            mapa.setdefault(hashlib.md5(p.read_bytes()).hexdigest(), f)
+    return mapa
+
+
+HASH2SHOT = _mapa_obrazow()
+
+
+def docx_html(nazwa):
+    """Przepisz procedurę źródłową z .docx na HTML: nagłówki, listy, tabele i ekrany.
+
+    Obrazy z dokumentu Word rozpoznajemy po skrócie MD5 i podmieniamy na ekrany
+    z repozytorium, żeby miały te same podpisy co reszta dokumentu.
+    """
+    d = docx.Document(str(ROOT / nazwa))
+    ns = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
+          'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
+    out, lista, oczekuje = [], [], None
+
+    def zamknij_liste():
+        if lista:
+            out.append('<ul>' + ''.join(f'<li>{esc(x)}</li>' for x in lista) + '</ul>')
+            lista.clear()
+
+    def obrazy(par):
+        pliki = []
+        for blip in par._p.findall('.//a:blip', ns):
+            rid = blip.get(f'{{{ns["r"]}}}embed')
+            if not rid:
+                continue
+            try:
+                blob = d.part.related_parts[rid].blob
+            except KeyError:
+                continue
+            f = HASH2SHOT.get(hashlib.md5(blob).hexdigest())
+            if f:
+                pliki.append(f)
+        return pliki
+
+    for el in d.element.body:
+        tag = el.tag.split('}')[-1]
+        if tag == 'tbl':
+            zamknij_liste()
+            tab = next(t for t in d.tables if t._tbl is el)
+            wiersze = []
+            for i, r in enumerate(tab.rows):
+                cel = 'th' if i == 0 else 'td'
+                wiersze.append('<tr>' + ''.join(f'<{cel}>{esc(c.text.strip())}</{cel}>'
+                                                for c in r.cells) + '</tr>')
+            out.append(f'<table class="ref">{"".join(wiersze)}</table>')
+            continue
+        if tag != 'p':
+            continue
+        par = next((p for p in d.paragraphs if p._p is el), None)
+        if par is None:
+            continue
+        styl_p, tekst = par.style.name, par.text.strip()
+        pliki = obrazy(par)
+        if pliki:
+            zamknij_liste()
+            oczekuje = pliki                       # podpis może stać w kolejnym akapicie
+            continue
+        if oczekuje:
+            podpis = tekst if styl_p == 'Caption' and tekst else ''
+            out.append(''.join(shot(f, f'{podpis}. {BYFILE[f].get("caption", "")}'.lstrip('. ')
+                                    if podpis else None) for f in oczekuje))
+            oczekuje = None
+            if podpis:
+                continue
+        if not tekst:
+            continue
+        if styl_p.startswith('Heading'):
+            zamknij_liste()
+            poziom = min(6, 3 + int(styl_p.split()[-1]) if styl_p.split()[-1].isdigit() else 5)
+            out.append(f'<h{poziom}>{esc(tekst)}</h{poziom}>')
+        elif styl_p == 'List Paragraph' or re.match(r'^[A-Z]?\d{2,4}[\w/_.]*\s*[–\-]\s+\S', tekst):
+            # wyliczenia plików („F109 – Merged CGM") bywają zwykłymi akapitami: robimy z nich listę
+            lista.append(tekst)
+        elif styl_p == 'Caption':
+            zamknij_liste()
+            out.append(f'<p class="note">{esc(tekst)}</p>')
+        else:
+            zamknij_liste()
+            out.append(f'<p>{esc(tekst)}</p>')
+    zamknij_liste()
+    if oczekuje:
+        out.append(''.join(shot(f) for f in oczekuje))
+    return '\n'.join(out)
+
+
+def kreator_idcf():
+    """Procedura ręcznej generacji GLSK/CBCORA/RA w KreatorIDCF, przepisana z osobnego pliku."""
+    t = (ROOT / 'Procedura_KreatorIDCF_GLSK_CBCORA.html').read_text(encoding='utf-8')
+    t = t[t.find('<body'):]
+    t = re.sub(r'(?is)</?(html|head|body|style|script)[^>]*>.*?(?=<)', '', t, count=0)
+    t = re.sub(r'(?is)<(style|script)[^>]*>.*?</\1>', '', t)
+    t = re.sub(r'(?is)</?(html|head|body)[^>]*>', '', t)
+    t = re.sub(r'<h1[^>]*>.*?</h1>', '', t, flags=re.S)          # tytuł daje nagłówek rozdziału
+    t = re.sub(r'<h([234])([^>]*)>', lambda m: f'<h{int(m.group(1)) + 1}{m.group(2)}>', t)
+    for st in ('h4', 'h3', 'h2'):
+        t = t.replace(f'</{st}>', f'</h{int(st[1]) + 1}>')
+    # ekrany procedury renderujemy jak wszystkie inne: podpis z manifestu, rozmiar naturalny
+    t = re.sub(r'<img[^>]*src="([^"]+)"[^>]*>', lambda m: shot(m.group(1)) or '', t)
+    t = re.sub(r'class="[^"]*"', '', t)
+    return t
+
+
+KREATOR_HTML = kreator_idcf()
+NOR_HTML = docx_html('FBA_TSO_NOR_03 - Walidacja domeny FBA_v0.21.docx')
+BUP_HTML = docx_html('FBA_TSO_BUP_03 - Walidacja domeny FBA_v0.31.docx')
 
 FRAG_A = bpd_punkty(FRAG_A)
 FRAG_BCD = bpd_punkty(FRAG_BCD)
@@ -2147,10 +2314,13 @@ table.states td.proc{width:34%}
 table.legend td.tl{width:52px;text-align:center}
 table.legend td.enum{width:190px}
 /* ── ekrany ── */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px;margin:13px 0}
-figure.shot{margin:0;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
-figure.shot img{width:100%;display:block;background:#fafcfe}
-figure.shot figcaption{font-size:11.6px;color:var(--ink2);padding:6px 9px;border-top:1px solid var(--line2);
+.grid{display:block;margin:16px 0}
+/* ekran w rozmiarze naturalnym, wyśrodkowany; szerszy niż kolumna przewija się we własnej ramce */
+figure.shot{margin:16px auto;border:1px solid var(--line);border-radius:7px;background:#fff;
+  width:max-content;max-width:100%;overflow-x:auto}
+figure.shot img{display:block;margin:0 auto;background:#fafcfe;max-width:none}
+figure.shot figcaption{font-size:12.2px;color:var(--ink2);padding:7px 11px;border-top:1px solid var(--line2);
+  text-align:center;position:sticky;left:0;
   background:var(--bg2)}
 /* ── bramki czasowe fazy ── */
 .fazatimes{margin:12px 0 6px;border:1px solid var(--line);border-radius:8px;padding:2px 14px 10px;
@@ -2161,8 +2331,8 @@ figure.shot figcaption{font-size:11.6px;color:var(--ink2);padding:6px 9px;border
 /* ── powielony ekran przy odwołaniu do czynności ręcznej ── */
 .refbox{margin:10px 0 4px;border-left:3px solid var(--accent2);padding-left:10px}
 .reflab{font-size:11.6px;color:var(--ink2);margin-bottom:5px}
-.grid.tight{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;margin:0}
-figure.shot.ref figcaption{font-size:10.8px;padding:4px 7px}
+.grid.tight{margin:0}
+figure.shot.ref figcaption{font-size:11.4px;padding:5px 9px}
 .iconshead{font-size:12.3px;color:var(--ink2);margin:12px 0 5px}
 .iconstrip{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-start;margin:6px 0 12px}
 .icell{display:flex;flex-direction:column;align-items:center;width:132px;border:1px solid var(--line);
@@ -2241,6 +2411,9 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
     border-radius:0;padding:10px 0 6px;font-size:18px}
   .part span{opacity:1;color:var(--ink2)}
   figure.shot,.cblock,.refbox{break-inside:avoid}
+  /* w druku ekran skalujemy do szerokości strony, na ekranie zostaje rozmiar naturalny */
+  figure.shot{width:auto;overflow:visible}
+  figure.shot img{max-width:100%;height:auto}
   tr{break-inside:auto}       /* wiersze czynności z powielonym ekranem bywają dłuższe niż strona */
   #cmt-toolbar,#cmt-panel,.cmt-pin{display:none!important}
 }
@@ -2300,7 +2473,8 @@ NAV = [
      [(f['nazwa'].split('—')[0].strip(), '#' + f['id']) for f in FAZY_BCD]),
     ('ch', 'Walidacja domeny FBA (DA/LTA)', '#walidacja', [
         ('Tryb normalny (NOR)', '#wal-nor'), ('Tryb backup (BUP)', '#wal-bup'),
-        ('Typowe błędy i reakcje', '#wal-bledy')]),
+        ('Typowe błędy i reakcje', '#wal-bledy'),
+        ('Procedura źródłowa NOR_03', '#nor03'), ('Procedura źródłowa BUP_03', '#bup03')]),
 
     ('part', 'Ryzyka', '#cz4'),
     ('ch', 'Ryzyka procesu IDCC', '#ryzyka', [
@@ -2314,7 +2488,9 @@ NAV = [
         ('Process failed', '#hd-pf'), ('B1: brak transferu sFTP', '#B1'),
         ('B2: za mały plik', '#B2'), ('B3: czarny agregat', '#B3'),
         ('B4: ręczny upload IVA', '#B4')]),
-    ('ch', 'Katalog stanów kafelków', '#stany', []),
+    ('ch', 'Zasady szczególne i działania backupowe', '#zasady', [
+        ('Ręczna generacja w KreatorIDCF', '#kreator')]),
+    ('ch', 'Katalog stanów kafelków', '#stany', [('Katalog stanów AC dla IDCC(a)', '#stany-831')]),
     ('ch', 'Procedury P01–P06 i narzędziowe', '#procedury', []),
 
     ('part', 'Materiały dyżurowe', '#cz6'),
@@ -2782,12 +2958,22 @@ w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowyc
 
 <h2 id="walidacja">§ Walidacja domeny FBA (DA/LTA): przebieg operacyjny</h2>
 {FRAG_WALID}
-{gallery('Ekrany procedury NOR_03 (przebieg nominalny walidacji domeny FBA)', 'screens/nor/',
-         'Materiał z FBA_TSO_NOR_03 v0.21: schematy decyzyjne, przepływ danych CN2/Perun/MinIO/sFTP '
-         'oraz ekrany narzędzi na kolejnych krokach walidacji.')}
-{gallery('Ekrany procedury BUP_03 (przebieg awaryjny walidacji domeny FBA)', 'screens/bup/',
-         'Materiał z FBA_TSO_BUP_03 v0.32: scenariusze awaryjne F109→F308, w tym brak plików, awarie '
-         'Connectora, ręczne uzupełnianie paczek i wysyłki backupowe.')}
+<h3 id="nor03">§ Procedura źródłowa NOR_03: tryb normalny (przepisana w całości)</h3>
+<p class="note">Pełna treść FBA_TSO_NOR_03 v0.21 razem z ekranami, żeby dokument był kompletny
+i nie odsyłał do pliku Word.</p>
+<details class="gal"><summary>Rozwiń pełną treść procedury NOR_03</summary>
+{NOR_HTML}</details>
+
+<h3 id="bup03">§ Procedura źródłowa BUP_03: tryb backupowy (przepisana w całości)</h3>
+<p class="note">Pełna treść FBA_TSO_BUP_03 v0.31 razem z ekranami: scenariusze awaryjne
+F109 → F308, brak plików, awarie Connectora, ręczne uzupełnianie paczek i wysyłki backupowe.</p>
+<details class="gal"><summary>Rozwiń pełną treść procedury BUP_03</summary>
+{BUP_HTML}</details>
+
+{gallery('Wszystkie ekrany z procedury NOR_03', 'screens/nor/',
+         'Komplet materiału ilustracyjnego, także ujęcia niewykorzystane w treści powyżej.')}
+{gallery('Wszystkie ekrany z procedury BUP_03', 'screens/bup/',
+         'Komplet materiału ilustracyjnego, także ujęcia niewykorzystane w treści powyżej.')}
 
 <div class="part" id="cz4"><span>Część IV</span>Ryzyka</div>
 
@@ -2851,6 +3037,30 @@ realnie występują w katalogu stanów.</li>
 </ul></div>
 {FRAG_AWARIE}
 
+<h2 id="zasady">§ Zasady szczególne i dopuszczone działania backupowe</h2>
+<div class="lead"><p>Rozdział przepisany z procedury IDCC v5.2, żeby ta procedura była kompletna
+i nie odsyłała do innego pliku.</p>
+<ul class="kv">
+<li><b>Zakres:</b> zasady dla IVA BACKUP i dla toru ATC, katalog działań dopuszczonych w trybie
+backupowym oraz mapowanie skróconych kodów scenariuszy używanych w katalogu stanów.</li>
+<li><b>Powiązanie:</b> pełne karty ryzyk są w rozdziale <a href="#rkarty">12.2</a>, procedury
+narzędziowe w rozdziale <a href="#procedury">17</a>.</li>
+</ul></div>
+{V52_IVA}
+{V52_ATC}
+{V52_BACKUP}
+{V52_SCEN}
+
+<h3 id="kreator">§ Ręczna generacja GLSK, CBCORA i RA w KreatorIDCF</h3>
+<div class="lead"><p>Procedura backupowa dla IDCC(c), (d) i (e), uruchamiana, gdy skrypt Monitora
+zgłosi błąd wysyłki. Przepisana w całości z instrukcji stanowiskowej.</p>
+<ul class="kv">
+<li><b>Kiedy stosować:</b> zadanie Monitora ma status BŁĄD, na przykład „GLSK: 24/24 NIE wysłany".</li>
+<li><b>Efekt:</b> pliki <code>FIDx-607</code>, <code>FIDx-617</code> i <code>XIDx_RA</code>
+opublikowane na MinIO i widoczne w CCM.</li>
+</ul></div>
+{KREATOR_HTML}
+
 <h2 id="stany">§ Katalog stanów kafelków (uniwersalny, per kod FIDx)</h2>
 <div class="lead"><p>Katalog kombinacji kafelków dla każdej pozycji pulpitu.</p>
 <ul class="kv">
@@ -2869,6 +3079,17 @@ Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:<
          'Materiał porównawczy: te same kombinacje kafelków, które opisano w tabelach poniżej, '
          'sfotografowane na pulpicie dla pozycji GLSK.')}
 {render_state_cards()}
+<h3 id="stany-831">§ Katalog stanów AC dla IDCC(a): FID1-831</h3>
+<div class="lead"><p>Iteracja dzienna ma własny, pełny katalog 28 stanów pliku AC, z podziałem na
+kategorie działania.</p>
+<ul class="kv">
+<li><b>Zakres:</b> wszystkie kombinacje kafelków CCTool wyśl. i CCTool zwalid. dla
+<code>FID1-831</code>, wraz z oceną, czy wymagają procedury backupowej.</li>
+<li><b>Źródło:</b> zestawienie zweryfikowane z Confluence i z dyspozytorem, przepisane tutaj
+w całości.</li>
+</ul></div>
+<details class="gal"><summary>Rozwiń katalog 28 stanów AC (FID1-831)</summary>
+{PRZYKLADY_831}</details>
 
 <h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
 {PROC_HTML}
@@ -3022,7 +3243,24 @@ def styl(h):
     return h, trafienia + n
 
 
+# odesłania do starej procedury zamieniamy na odesłania wewnętrzne, bo treść jest już tutaj
+_ROZDZ = {'zasady': NUMS.get('zasady'), 'stany-831': NUMS.get('stany-831')}
+_ODES = [
+    (r'HTML §8\.9', f'<a href="#N05">Connector 2.0</a>'),
+    (r'\(?HTML §[\d.]+[^,;.)<]{0,34}\)?',
+     f'<a href="#zasady">rozdz. {_ROZDZ["zasady"]}</a>'),
+    (r'Przyklady_FID1-831\.md', f'<a href="#stany-831">rozdz. {_ROZDZ["stany-831"]}</a>'),
+]
+
+
+def _podmien_odeslania(t):
+    for wzor, cel in _ODES:
+        t = re.sub(wzor, cel, t)
+    return t
+
+
 HTML, _styl_n = styl(HTML)
+HTML = on_plain_text(HTML, _podmien_odeslania)
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
 # „telefon CCC" w opisach fallbacków → link do tabeli kontaktów (numer pod ręką)
 HTML = on_plain_text(HTML, lambda t: re.sub(

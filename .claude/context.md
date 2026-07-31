@@ -304,6 +304,33 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   duplikatami, ujęciami rozmytymi albo wycinkami bez kontekstu („nieczytelna miniaturka Edit").
 - Dokument: 1034 obrazy (0 nieładujących się), 265 kotwic / 943 linki, PDF 216 stron / 764 obrazy.
 
+## v8 — jeden plik zamiast odesłań + ekrany w naturalnej wielkości (31.07, dziewiąta tura)
+- **Ekrany nie są już skalowane**: `figure.shot` ma `width:max-content`, obraz `max-width:none`,
+  podpis wyśrodkowany i `position:sticky` (widoczny przy przewijaniu szerokiego zrzutu).
+  Ekran szerszy niż kolumna przewija się we własnej ramce, strona nie przewija się poziomo.
+  W druku (`@media print`) obraz wraca do `max-width:100%`, inaczej wychodziłby poza stronę.
+  Kontrola: 408 figur, 0 pomniejszonych (min. skala 1.00), 200 z przewijaniem własnym.
+- **Treść z dokumentów zewnętrznych przepisana do procedury** (wymóg: pełna dokumentacja
+  w jednym pliku):
+  - `v52_slice()` → nowy rozdział „Zasady szczególne i dopuszczone działania backupowe":
+    zasady IVA BACKUP, zasady ATC, tryb backupowy FBA/ATC, tabela scenariuszy S.1–S.13
+    (z PROCEDURA_IDCC_TSO_v5_2.html, kotwice z przedrostkiem `v52-`).
+  - `docx_html()` → pełna treść **FBA_TSO_NOR_03 v0.21** i **FBA_TSO_BUP_03 v0.31** w rozdz. 11,
+    w zwijanych blokach. Obrazy z Worda rozpoznawane po **MD5** i podmieniane na ekrany
+    z repozytorium (19/19 dla NOR, 98/100 dla BUP), więc mają podpisy z manifestu; podpis
+    „Rysunek N" z Worda trafia przed podpis z manifestu.
+  - `przyklady_831()` → katalog 28 stanów AC dla IDCC(a) (`Przyklady_FID1-831.md`) w rozdz. 16.
+  - `kreator_idcf()` → procedura ręcznej generacji GLSK/CBCORA/RA (`Procedura_KreatorIDCF…html`).
+- **Odesłania zamienione na linki wewnętrzne**: 13 wystąpień „HTML §x" → rozdz. „Zasady
+  szczególne", „HTML §8.9" → narzędzie N05, `Przyklady_FID1-831.md` → rozdz. 16.1.
+  Zostają wyłącznie odesłania proweniencyjne („Procedura v5.2 §9 R06", „BUP DA §Ryzyko 27"),
+  które mówią skąd pochodzi treść, a nie dokąd iść po treść.
+- Galerie NOR/BUP zostawione obok pełnych transkrypcji, żeby żaden ekran nie wypadł
+  (powtórzenia są dopuszczone).
+- Zależność buildu: `python-docx` (obok `markdown`, `openpyxl`, `pillow`).
+- Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
+  22 rozdziały, PDF **311 stron** / 843 obrazy.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
