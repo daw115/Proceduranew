@@ -259,6 +259,29 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Druk: każda część zaczyna nową stronę, nagłówek części bez wypełnienia tłem.
 - Dokument: 684 KB, 265 kotwic / 943 linki (0 martwych), 962 obrazy, PDF 199 stron.
 
+## v8 — przegląd językowy: styl inżynierski, punkty, polecenia (31.07, siódma tura)
+- **Zero form bezosobowych i przypuszczających**: „należy", „trzeba", „można", „powinien" = 0
+  wystąpień w dokumencie. Osiem fraz z katalogu stanów i Inwentarza zamienionych listą `STYL`
+  na wyjściu (źródła bez zmian), reszta poprawiona w tekstach autorskich.
+- **Wstępy 14 faz przepisane na punkty** z etykietami (Zakres, Pliki obowiązkowe, Kontrola
+  dyspozytora, Bramki, Skutek braku…). `wstep` renderuje się teraz w `<div class="lead">`,
+  bo zawiera listy (`<ul>` w `<p>` to niepoprawny HTML).
+- **11 wprowadzeń rozdziałów** przepisanych: zdanie wiodące + `ul.kv` z etykietami.
+- **Opisy kroków BPD** (`bpd_punkty()`): akapit rozcinany na znanych etykietach
+  (Ścieżka, Bramki, Fallbacki, Terminy, Uwaga, Harmonogram, Współodpowiedzialność, Opóźnienia)
+  na zdanie wiodące + punkty. Treść merytoryczna nietknięta, bo cięcie idzie tylko po etykietach.
+  Dodatkowo „TET gg:mm, CET gg:mm" dostaje etykietę „Bramki".
+- **193 surowe myślniki markdownu** wewnątrz pozycji list zamienione na zagnieżdżone `<ul class="sub">`
+  (`podlisty()`), stosowane do kart ryzyk, narzędzi, procedur, ACK, U-kodów i TODO.
+  python-markdown nie rozpoznaje ich wewnątrz `<li>` i zostawiał blok tekstu z myślnikami.
+- **29 kart ryzyk**: nagłówek „Aplikacja … Źródło … U-kod … Wpływ" rozbity na `ul.kv.meta`
+  (`karta_meta()`).
+- Przecinek przed zdaniem podrzędnym po trybie rozkazującym („sprawdź czy" → „sprawdź, czy"),
+  10 miejsc.
+- Efekt mierzalny: akapity dłuższe niż 230 znaków 105 → 50 (reszta to opisy kroków BPD, karty
+  ryzyk i angielskie szablony maili), pozycji list 700 → 1185.
+- Dokument: 690 KB, 265 kotwic / 943 linki (0 martwych), 962 obrazy, PDF 207 stron.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

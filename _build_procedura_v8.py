@@ -565,8 +565,7 @@ def F(id_, tytul, warunek, dzialanie, kod='', ref=''):
 FAZY_BCD = [
     dict(
         id='F0', nazwa='Faza 0 — Przygotowanie dyżuru',
-        wstep='Czynności wykonywane przed startem każdej iteracji IDCC(b)/(c)/(d). '
-              'Nie mają odzwierciedlenia w pulpicie — warunkują możliwość prowadzenia procesu.',
+        wstep='<p>Czynności przed startem każdej iteracji IDCC(b)/(c)/(d). Nie mają odzwierciedlenia w pulpicie, warunkują prowadzenie procesu.</p>',
         czynnosci=[
             D('D0.1', 'Otwarcie pulpitu dyspozytorskiego',
               'Zaloguj się do CCM (<code>https://ccm.spsm.pse.pl</code>), otwórz pulpit „IDCC FB Pulpit dyspozytorski" '
@@ -609,9 +608,7 @@ FAZY_BCD = [
     dict(
         id='F1', nazwa='Faza 1 — TSO Data Gathering (dane wejściowe PSE)',
         obszar='IDCC(x) — Dane wejściowe Initial TSO receiving',
-        wstep='PSE dostarcza do Core CC Tool komplet własnych danych wejściowych. Oba pliki '
-              '(<strong>GLSK FIDx-607</strong> i <strong>CBCORA FIDx-617</strong>) są <strong>obowiązkowe</strong> — '
-              'ich brak przed CET oznacza zastąpienie danych (replacement) lub Fallback Domain dla całej doby.',
+        wstep='<p>PSE dostarcza do Core CC Tool komplet własnych danych wejściowych.</p><ul class="kv"><li><b>Pliki obowiązkowe:</b> GLSK (<code>FIDx-607</code>) i CBCORA (<code>FIDx-617</code>).</li><li><b>Kontrola dyspozytora:</b> po dwa zielone kafelki na każdym z plików przed TET.</li><li><b>Skutek braku przed CET:</b> zastąpienie danych (replacement) lub Fallback Domain dla całej doby.</li></ul>',
         img=['screens/ccm/ccm-047.png', 'screens/ccm/ccm-048.png',
              'screens_kreatoridcf/11_ccm_weryfikacja.png', 'screens/ccm/ccm-049.png'],
         podpisy={
@@ -684,9 +681,7 @@ FAZY_BCD = [
     dict(
         id='F2', nazwa='Faza 2 — CGM merging, RefProg, Initial FB Computation (składowe paczki)',
         obszar='IDCC(x) — Individual Validation (składowe agregatu)',
-        wstep='Fazy centralne (Coreso / CCCt / FBPCM). PSE nie wykonuje w nich czynności wykonawczych — '
-              'odbiera produkty, które Connector 2.0 zapisuje na MinIO jako <strong>składowe paczki '
-              'PERUN_IDx</strong>. Kontrola dyspozytora polega na sprawdzeniu kompletności składowych.',
+        wstep='<p>Fazy centralne po stronie Coreso, CCCt i FBPCM. PSE nie wykonuje w nich czynności wykonawczych.</p><ul class="kv"><li><b>Wejście PSE:</b> produkty zapisywane przez Connector 2.0 na MinIO jako składowe paczki <code>PERUN_IDx</code>.</li><li><b>Kontrola dyspozytora:</b> sprawdź kompletność składowych i rozmiary plików.</li></ul>',
         czynnosci=[
             A('A2.1', 'Scalenie IGM → CGM i kontrola jakości', 'Coreso / CCCt',
               'Powstają: <strong>Merged DACF/IDCF Common Grid Model (FIDx-620)</strong> i raport '
@@ -741,10 +736,7 @@ FAZY_BCD = [
     dict(
         id='F3', nazwa='Faza 3 — Individual Validation FBA (paczka → Perun4V → IVA)',
         obszar='IDCC(x) — Individual Validation',
-        wstep='<strong>Kluczowy krok PSE.</strong> PSE samodzielnie waliduje wynik initial FB pod kątem bezpieczeństwa '
-              'własnego obszaru i koryguje domenę plikiem <strong>IVA (FIDx-710)</strong>. IVA zmniejsza RAM '
-              'na CNEC-ach PSE — przyjmuje wyłącznie wartości dodatnie, a redukcja musi zapewnić nieujemny RAM. '
-              'Okno walidacji: <strong>40 min</strong>, zawsze co najmniej <strong>25 min</strong> nawet przy opóźnieniu.',
+        wstep='<p>Kluczowy krok PSE: samodzielna walidacja wyniku initial FB pod kątem bezpieczeństwa obszaru PSE i korekta domeny plikiem IVA (<code>FIDx-710</code>).</p><ul class="kv"><li><b>Działanie IVA:</b> zmniejsza RAM na CNEC-ach PSE.</li><li><b>Ograniczenia wartości:</b> wyłącznie dodatnie; redukcja musi zapewnić nieujemny RAM.</li><li><b>Okno walidacji:</b> 40 min, zawsze co najmniej 25 min, także przy opóźnieniu.</li></ul>',
         img=['screens/ccm/ccm-143.png', 'screens/ccm/ccm-148.png', 'screens/ccm/ccm-127.png',
              'screens/ccm/ccm-129.png'],
         podpisy={
@@ -866,11 +858,7 @@ FAZY_BCD = [
     dict(
         id='F4', nazwa='Faza 4 — Walidacja domeny ATC (tor równoległy)',
         obszar='IDCC(x) — Walidacja domeny ATC',
-        wstep='Tor ATC biegnie równolegle do toru FBA i ma własną paczkę, własne obliczenie w Perun4V oraz własny '
-              'plik zwrotny. Walidacja ATC-based polega na ustawieniu maksymalnych ATC na granicach zorientowanych '
-              'PSE — gdy oba TSO podają wartość, obowiązuje <strong>niższa</strong>. Plik '
-              '<strong>ATC Based Validation (FIDx-928)</strong> jest plikiem <strong>zwrotnym</strong>: '
-              'nie jest wysyłany przez TSO, lecz publikowany przez CCCt do TSO.',
+        wstep='<p>Tor ATC biegnie równolegle do toru FBA.</p><ul class="kv"><li><b>Własne elementy toru:</b> paczka, obliczenie w Perun4V, plik zwrotny.</li><li><b>Zasada walidacji:</b> ustaw maksymalne ATC na granicach zorientowanych PSE; gdy oba TSO podają wartość, obowiązuje niższa.</li><li><b>Plik zwrotny:</b> ATC Based Validation (<code>FIDx-928</code>) publikuje CCCt do TSO, TSO go nie wysyła.</li></ul>',
         img=['screens/ccm/ccm-062.png', 'screens/ccm/ccm-125.png', 'screens/ccm/ccm-126.png',
              'screens/ccm/ccm-050.png', 'screens/ccm/ccm-128.png', 'screens/ccm/ccm-130.png'],
         podpisy={
@@ -929,9 +917,7 @@ FAZY_BCD = [
     dict(
         id='F5', nazwa='Faza 5 — Allocation Constraints (AC)',
         obszar='IDCC(x) — Allocation Constraints',
-        wstep='PSE publikuje ograniczenia alokacyjne wyznaczone we własnym zakresie. Ścieżka: '
-              '<strong>ZP → Connector 2.0 → Core CC Tool → PuTo</strong>. Plik jest wynikiem procesu IDCC '
-              'dla danej iteracji.',
+        wstep='<p>PSE publikuje ograniczenia alokacyjne wyznaczone we własnym zakresie.</p><ul class="kv"><li><b>Ścieżka pliku:</b> ZP → Connector 2.0 → Core CC Tool → PuTo.</li><li><b>Znaczenie:</b> plik jest wynikiem procesu IDCC dla danej iteracji.</li></ul>',
         img=['screens/ac_zp/image1.png', 'screens/ac_zp/image2.png', 'screens/ccm/ccm-028.png',
              'screens/ccm/ccm-032.png'],
         podpisy={
@@ -984,10 +970,7 @@ FAZY_BCD = [
     dict(
         id='F6', nazwa='Faza 6 — ID ATC Extraction i finalne NTC',
         obszar='IDCC(x) — Finalne wyniki NTC z procesu IDCC',
-        wstep='Faza centralna: CCCt wyznacza ATC/NTC na bazie najnowszych AAC i przekazuje wyniki do XBID. '
-              'PSE odbiera wartości dla swoich granic (50Hertz–PSE, CEPS–PSE, SEPS–PLC). '
-              '<strong>Współodpowiedzialność:</strong> TSO po obu stronach granicy sprawdzają poprawność zdolności '
-              'wgranych na swojej granicy i potwierdzają je do CCC.',
+        wstep='<p>Faza centralna: CCCt wyznacza ATC/NTC na bazie najnowszych AAC i przekazuje wyniki do XBID.</p><ul class="kv"><li><b>Zakres PSE:</b> wartości dla granic 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li><li><b>Współodpowiedzialność:</b> TSO po obu stronach granicy sprawdzają poprawność wgranych zdolności i potwierdzają je do CCC.</li></ul>',
         czynnosci=[
             A('A6.1', 'Ekstrakcja ATC i wyznaczenie NTC', 'Core CC Tool / FBPCM',
               'Powstają <strong>Final Intraday NTC (FIDx-921)</strong> oraz wartości ATC (FIDx-922) per granica; '
@@ -1030,7 +1013,7 @@ FAZY_BCD = [
 
     dict(
         id='F7', nazwa='Faza 7 — Zamknięcie iteracji i dokumentacja',
-        wstep='Czynności kończące iterację. Obowiązkowe po każdym działaniu ręcznym.',
+        wstep='<p>Czynności kończące iterację. Wykonaj je po każdym działaniu ręcznym.</p>',
         czynnosci=[
             D('D7.1', 'Wpis w karcie A.4 (procedura P06)',
               'Każde działanie ręczne odnotuj w karcie A.4. Wpis zawiera:'
@@ -1063,8 +1046,7 @@ FAZY_BCD = [
 FAZY_A = [
     dict(
         id='A1', nazwa='Faza A1 — Distribution of Initial Data',
-        wstep='CCC wysyła do XBID pliki <strong>high-negative NTC</strong> (test komunikacji). Krok obejmuje '
-              'zdolności na granicach PSE — działania wykonuje CCC, PSE monitoruje wynik na swoich granicach.',
+        wstep='<p>CCC wysyła do XBID pliki high-negative NTC jako test komunikacji.</p><ul class="kv"><li><b>Wykonuje:</b> CCC.</li><li><b>Rola PSE:</b> monitoruj wynik na granicach PSE.</li></ul>',
         czynnosci=[
             A('Aa1.1', 'Dystrybucja high-negative NTC', 'CCC / Core CC Tool',
               'CCC przesyła do XBID pliki high-negative NTC (FID1-921) jako test komunikacji przed właściwym procesem.',
@@ -1081,9 +1063,7 @@ FAZY_A = [
     dict(
         id='A2', nazwa='Faza A2 — Open gates for AC (Allocation Constraints)',
         obszar='IDCC(a) — Allocation Constraints',
-        wstep='PSE dostarcza plik <strong>AC — Allocation Constraints (FID1-831)</strong>, czyli ograniczenia '
-              'alokacyjne wyznaczone przez PSE. Ścieżka: <strong>ZP → Connector 2.0 → Core CC Tool → PuTo</strong>. '
-              'TET <strong>13:50</strong>, CET <strong>14:45</strong>.',
+        wstep='<p>PSE dostarcza plik AC, czyli ograniczenia alokacyjne wyznaczone przez PSE (<code>FID1-831</code>).</p><ul class="kv"><li><b>Ścieżka pliku:</b> ZP → Connector 2.0 → Core CC Tool → PuTo.</li><li><b>Bramki:</b> TET 13:50, CET 14:45.</li></ul>',
         img=['screens/ccm/ccm-056.png', 'screens/ccm/ccm-027.png', 'screens/ccm/ccm-029.png',
              'screens/ccm/ccm-031.png'],
         czynnosci=[
@@ -1108,11 +1088,7 @@ FAZY_A = [
     dict(
         id='A3', nazwa='Faza A3 — Individual CB and ATC validation',
         obszar='IDCC(a) — ATC Based Validation',
-        wstep='PSE prowadzi indywidualną walidację we własnym zakresie — czy zdolności nie naruszają granic '
-              'bezpieczeństwa w obszarze PSE i czy da się temu zapobiec środkami zaradczymi. '
-              'Okno <strong>40 min</strong>, zawsze co najmniej <strong>25 min</strong> nawet w fallbacku. '
-              'W IDCC(a) <strong>nie ma paczki Perun ani IVA FBA</strong> — PSE monitoruje wyłącznie plik zwrotny '
-              '<strong>FID1-928</strong>.',
+        wstep='<p>PSE prowadzi walidację indywidualną: sprawdza, czy zdolności nie naruszają granic bezpieczeństwa w obszarze PSE i czy środki zaradcze temu zapobiegną.</p><ul class="kv"><li><b>Okno walidacji:</b> 40 min, zawsze co najmniej 25 min, także w fallbacku.</li><li><b>Zakres w IDCC(a):</b> brak paczki Perun i pliku IVA FBA; monitoruj wyłącznie plik zwrotny <code>FID1-928</code>.</li></ul>',
         czynnosci=[
             A('Aa3.1', 'Publikacja wersji v1 pliku FID1-928', 'CCA / Core CC Tool',
               'Około <strong>10:00 D-1</strong> publikowana jest wersja <strong>v1</strong> z wartościami zerowymi '
@@ -1122,7 +1098,7 @@ FAZY_A = [
               'walidacji ATC. TET <strong>13:40</strong>, CET <strong>14:20</strong>.',
               pulpit='FID1-928 — <em>CCtool wysł.</em> + <em>CCtool zwalid.</em>', stan='v2 zielona po 13:15 D-1'),
             D('Da3.1', 'Kontrola wersji v2',
-              'Po <strong>13:15 D-1</strong> wiersz „ATC Based Validation (FID1-928)" powinien pokazywać '
+              'Po <strong>13:15 D-1</strong> wiersz „ATC Based Validation (FID1-928)" pokazuje '
               '<strong>wersję 2</strong> i zielone kafelki. Wersja 1 zawiera wartości zerowe.',
               pulpit='FID1-928', stan='v2, kafelki zielone'),
             D('Da3.2', 'Aktualizacja EC/ATC dla wirtualnych hubów',
@@ -1141,9 +1117,7 @@ FAZY_A = [
     dict(
         id='A4', nazwa='Faza A4 — Final ID ATC extraction',
         obszar='IDCC(a) — Finalne wyniki NTC',
-        wstep='Otwierane są bramki, w których PSE może dostarczyć indywidualne EC/ATC. Wynikiem finalnym jest '
-              '<strong>Final Intraday NTC (FID1-921)</strong> oraz wartości per granica (ID1-921-XX), '
-              'wysyłane do XBID. TET <strong>14:45</strong>, CET <strong>14:55</strong>; kanał zapasowy sFTP.',
+        wstep='<p>CCCt otwiera bramki, w których PSE dostarcza indywidualne EC/ATC.</p><ul class="kv"><li><b>Wynik finalny:</b> Final Intraday NTC (<code>FID1-921</code>) i wartości per granica (<code>ID1-921-XX</code>), wysyłane do XBID.</li><li><b>Bramki:</b> TET 14:45, CET 14:55.</li><li><b>Kanał zapasowy:</b> sFTP.</li></ul>',
         img=['screens/ccm/ccm-030.png'],
         czynnosci=[
             A('Aa4.1', 'Wyznaczenie i dystrybucja finalnych NTC', 'Core CC Tool',
@@ -1172,9 +1146,7 @@ FAZY_A = [
     dict(
         id='A5', nazwa='Faza A5 — MCR Data Gathering / Shadow Auction (MD250)',
         obszar='IDCC(a) — Shadow Auction',
-        wstep='Krok warunkowy — uruchamiany przy <strong>(częściowym) decouplingu SDAC</strong> na granicach Core. '
-              'PSE otrzymuje mailowe przypomnienie o obowiązku dostarczenia '
-              '<strong>MD250 — Shadow Auction Results (FID1-250)</strong> przez ECP/EDX.',
+        wstep='<p>Krok warunkowy, uruchamiany przy (częściowym) decouplingu SDAC na granicach Core.</p><ul class="kv"><li><b>Sygnał:</b> mailowe przypomnienie o obowiązku dostarczenia MD250.</li><li><b>Plik i kanał:</b> Shadow Auction Results (<code>FID1-250</code>) przez ECP/EDX.</li></ul>',
         img=['screens/ccm/ccm-051.png', 'screens/ccm/ccm-026.png', 'screens/ccm/ccm-121.png'],
         czynnosci=[
             A('Aa5.1', 'Wezwanie do dostarczenia MD250', 'CCC',
@@ -1199,8 +1171,7 @@ FAZY_A = [
         ]),
     dict(
         id='A6', nazwa='Faza A6 — Changing individual factors (rLTAincl / rAmrId)',
-        wstep='Krok wewnętrzny PSE — zmiana parametrów redukcji wirtualnych zdolności. Wykonywany poza bieżącym '
-              'dyżurem, według harmonogramu.',
+        wstep='<p>Krok wewnętrzny PSE: zmiana parametrów redukcji wirtualnych zdolności.</p><ul class="kv"><li><b>Kiedy:</b> poza bieżącym dyżurem, według harmonogramu.</li></ul>',
         czynnosci=[
             D('Da6.1', 'Harmonogram zmiany parametrów',
               '<strong>D-14</strong> — poinformować pozostałych TSO przez Core CCB; <strong>D-7</strong> — '
@@ -1257,7 +1228,7 @@ def render_faza(f):
     if f.get('obszar'):
         parts.append(f'<p class="areatag">Obszar pulpitu: <strong>{esc(f["obszar"])}</strong></p>')
     if f.get('wstep'):
-        parts.append(f'<p class="lead">{f["wstep"]}</p>')
+        parts.append(f'<div class="lead">{f["wstep"]}</div>')
     parts.append(faza_times(f))
     if f.get('img'):
         parts.append(shots(f['img'], f.get('podpisy')))
@@ -1346,7 +1317,7 @@ CCM_ACTIONS = [
          kroki=[
              'Pulpit sygnalizuje ostrzeżeniem w nagłówku, gdy powiadomienia są wyłączone.',
              'Kliknij ikonę kłódki przy adresie → ustaw <strong>Powiadomienia: Dozwolone</strong> → odśwież stronę.',
-             'Sprawdź działanie przyciskiem <strong>Test powiadomień</strong> — powinien pojawić się komunikat '
+             'Sprawdź działanie przyciskiem <strong>Test powiadomień</strong>; pojawia się komunikat '
              '„powiadomienia poprawnie skonfigurowane".',
              'Przykład powiadomienia roboczego: „konieczna weryfikacja statusu FIDx-710 (IVA)".',
          ],
@@ -1472,7 +1443,7 @@ CCM_ACTIONS = [
          kroki=[
              'Przycisk <strong>Pomoc</strong> w nagłówku pulpitu otwiera „Instrukcję Użytkownika obsługującego '
              'proces ID" w formacie PDF.',
-             'Szerokość kolumn tabeli można dostosować, przeciągając krawędź w nagłówku.',
+             'Szerokość kolumn tabeli dostosuj, przeciągając krawędź w nagłówku.',
          ],
          img=['screens/ccm/ccm-090.png', 'screens/ccm/ccm-087.png'],
          ikony=['screens/ccm/ccm-089.png', 'screens/ccm/ccm-083.png', 'screens/ccm/ccm-084.png',
@@ -1625,12 +1596,49 @@ for _h in ('TOOLS_HTML', 'BUCKETS_HTML', 'PROFILE_HTML', 'PROC_HTML', 'MATRIX_HT
            'UKODY_HTML', 'TODO_HTML'):
     globals()[_h] = globals()[_h].replace('Inwentarz_IDCC.md#', '#').replace('Karta_ryzyk_IDCC.md#', '#')
 
+def podlisty(h):
+    """Zagnieżdżone wypunktowania z markdownu („- ") zamień na listę HTML.
+
+    python-markdown nie rozpoznaje ich wewnątrz pozycji listy i zostawia surowe myślniki
+    w jednym akapicie, przez co kroki procedury zlewają się w blok tekstu.
+    """
+    def repl(m):
+        out, buf = [], []
+        for ln in m.group(1).split('\n'):
+            s = ln.strip()
+            if s.startswith('- '):
+                buf.append(s[2:].strip())
+                continue
+            if buf:
+                out.append('<ul class="sub">' + ''.join(f'<li>{x}</li>' for x in buf) + '</ul>')
+                buf = []
+            out.append(ln)
+        if buf:
+            out.append('<ul class="sub">' + ''.join(f'<li>{x}</li>' for x in buf) + '</ul>')
+        return '<li>' + '\n'.join(out) + '</li>'
+
+    return re.sub(r'<li>(.*?)</li>', repl, h, flags=re.S)
+
+
+def karta_meta(h):
+    """Nagłówek karty ryzyka: „Aplikacja … Źródło … U-kod … Wpływ" → lista etykietowana."""
+    def repl(m):
+        czesci = re.split(r'<strong>([^<]+):</strong>\s*', m.group(1))
+        if len(czesci) < 3 or czesci[0].strip():
+            return m.group(0)
+        punkty = ''.join(f'<li><b>{czesci[i]}:</b> {czesci[i + 1].strip().rstrip("|").strip()}</li>'
+                         for i in range(1, len(czesci) - 1, 2))
+        return f'<ul class="kv meta">{punkty}</ul>'
+
+    return re.sub(r'<p>(<strong>Aplikacja:</strong>.*?)</p>', repl, h, flags=re.S)
+
+
 UKODY_HTML = re.sub(r'<a href="Karta_ryzyk_IDCC\.md">[^<]*</a>',
                     '<a href="#rkarty">karty ryzyk R01–R29 (rozdz. 9.2)</a>', UKODY_HTML)
 # odesłania do starego dokumentu §9 → nazwa karty ryzyka w tym dokumencie
 UKODY_HTML = UKODY_HTML.replace('HTML §9:', 'Karta ryzyka:')
 # odesłania „HTML §9: R06" → linki do kart ryzyk z rozdz. 9 (tylko kody, które faktycznie istnieją)
-RISKS_HTML = render_risks()
+RISKS_HTML = karta_meta(podlisty(render_risks()))
 R_IDS = set(re.findall(r'id="(R\d{2})"', RISKS_HTML))
 UKODY_HTML = on_plain_text(UKODY_HTML, lambda t: re.sub(
     r'\bR(\d{2})\b',
@@ -1727,7 +1735,9 @@ KONTAKTY_HTML = (
     '<p class="note">Pełna lista kontaktów Core (114 pozycji, per TSO): '
     '<i>Core_Operational_Contact_List.xlsx</i>, arkusz „IDCC (TSO only)".</p>')
 for _h in ('BUCKETS_HTML', 'PROFILE_HTML', 'PROC_HTML', 'MATRIX_HTML', 'ACK_HTML', 'UKODY_HTML'):
-    globals()[_h] = reheading(globals()[_h])
+    globals()[_h] = podlisty(reheading(globals()[_h]))
+TOOLS_HTML = podlisty(TOOLS_HTML)
+TODO_HTML = podlisty(TODO_HTML)
 
 # ══════════════════════════════════════════════════════════════════════════
 # 7. SCENARIUSZE B1–B4 + PRZEBIEG NOMINALNY (fragmenty)
@@ -1883,10 +1893,48 @@ assert _cut > 0, 'nie znaleziono granicy przebieg/awarie we fragmencie happyday'
 FRAG_NOMINAL, FRAG_AWARIE = FRAG_HAPPY[:_cut], FRAG_HAPPY[_cut:]
 
 
+BPD_ETYKIETY = ['Ścieżka', 'Bramki', 'Fallbacki', 'Fallback opóźnienia okna', 'Fallback',
+                'Deadline 1', 'Uwaga', 'Harmonogram', 'Współodpowiedzialność PSE',
+                'Współodpowiedzialność', 'Opóźnienia', 'Różnice', 'Wejście PSE']
+# etykiety ze źródła bywają skrótowe; w dokumencie mają brzmieć jednolicie
+BPD_NAZWY = {'Deadline 1': 'Terminy', 'Fallback opóźnienia okna': 'Fallback opóźnienia',
+             'Współodpowiedzialność PSE': 'Współodpowiedzialność'}
+
+
+def bpd_punkty(frag):
+    """Opis kroku BPD: zdanie wiodące + punkty z etykietami zamiast jednego bloku prozy.
+
+    Rozcinamy wyłącznie na znanych etykietach, więc treść merytoryczna zostaje bez zmian.
+    """
+    etykiety = '|'.join(re.escape(e) for e in BPD_ETYKIETY)
+
+    def repl(m):
+        inner = re.sub(r'\s(TET \d{1,2}:\d{2}, CET \d{1,2}:\d{2})', r' Bramki: \1', m.group(1))
+        czesci = re.split(rf'(?:^|[.;]\s+|\s)({etykiety})\s*:\s*', inner)
+        if len(czesci) < 3:
+            return m.group(0)
+        def zdanie(t):
+            t = t.strip().rstrip(';,')
+            return t if not t or t.endswith(('.', ':', '>')) else t + '.'
+
+        lead = zdanie(czesci[0])
+        punkty = ''.join(f'\n<li><b>{BPD_NAZWY.get(czesci[i], czesci[i])}:</b> '
+                         f'{zdanie(czesci[i + 1])}</li>'
+                         for i in range(1, len(czesci) - 1, 2))
+        lead = f'<p>{lead}</p>' if lead else ''
+        return f'{lead}<ul class="kv">{punkty}\n</ul>'
+
+    return re.sub(r'<p>(.*?)</p>', repl, frag, flags=re.S)
+
+
 def strip_head(frag):
     """Zdejmij pierwszy nagłówek fragmentu; jego id przejmuje nagłówek rozdziału."""
     return re.sub(r'^\s*<h[1-6][^>]*>.*?</h[1-6]>\s*', '', frag, count=1, flags=re.S)
 
+
+FRAG_A = bpd_punkty(FRAG_A)
+FRAG_BCD = bpd_punkty(FRAG_BCD)
+FRAG_WALID = bpd_punkty(FRAG_WALID)
 
 FRAG_WALID = strip_head(FRAG_WALID)     # tytuł przechodzi na <h2 id="walidacja">
 FRAG_MASKI = strip_head(FRAG_MASKI)     # tytuł przechodzi na <h2 id="maski">
@@ -1936,6 +1984,14 @@ code{background:#eef2f6;padding:1px 5px;border-radius:4px;font:12.6px/1.5 "Casca
 a{color:var(--accent)}
 .lead{font-size:15.2px;color:var(--ink2);background:var(--bg2);border-left:3px solid var(--line);
   padding:10px 14px;border-radius:0 6px 6px 0}
+.lead p{margin:0 0 7px}
+ul.sub{margin:5px 0 5px;padding-left:19px;list-style:square}
+ul.sub li{margin:2px 0}
+ul.kv.meta{background:var(--bg2);border:1px solid var(--line);border-radius:6px;
+  padding:9px 14px 9px 32px;margin:8px 0 12px;font-size:13.3px}
+.lead ul,ul.kv{margin:6px 0 0;padding-left:19px}
+.lead li,ul.kv li{margin:3px 0}
+ul.kv>li>b:first-child,.lead li>b:first-child{color:var(--ink)}
 .areatag{font-size:12.8px;color:var(--ink2);margin:2px 0 8px}
 .note{font-size:13px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);
   border-radius:6px;padding:9px 12px;margin:10px 0}
@@ -2366,16 +2422,21 @@ BODY = f"""
 <a id="top"></a>
 <h1>Procedura operacyjna procesu IDCC dla dyspozytora PSE (TSO)</h1>
 <p class="lead">Instrukcja obsługi procesu Intraday Capacity Calculation (IDCC) w regionie Core.
-Dokument prowadzi od zrozumienia procesu i jego pojęć, przez przebieg normalny dyżuru,
-po ryzyka i procedury awaryjne. Wersja {DOCVER}, {DOCDATE}.</p>
+Układ dokumentu odpowiada kolejności pracy na dyżurze: proces i pojęcia, przebieg normalny,
+ryzyka, procedury awaryjne. Wersja {DOCVER}, {DOCDATE}.</p>
 
 <div class="part" id="cz1"><span>Część I</span>Wprowadzenie do procesu</div>
 
 <h2 id="s1">§ Proces IDCC: cel, zakres i podział na grupy</h2>
 <h3>§ Cel dokumentu</h3>
-<p>Dokument opisuje przebieg procesu IDCC z perspektywy PSE jako TSO regionu Core. Obejmuje
-cztery etapy: dane wejściowe dostarczane przez PSE, walidację indywidualną domeny Flow-Based,
-walidację domeny ATC oraz publikację ograniczeń alokacyjnych i finalnych zdolności NTC.</p>
+<p>Dokument opisuje przebieg procesu IDCC z perspektywy PSE jako TSO regionu Core.
+Zakres obejmuje cztery etapy:</p>
+<ol>
+<li>dane wejściowe dostarczane przez PSE,</li>
+<li>walidację indywidualną domeny Flow-Based,</li>
+<li>walidację domeny ATC,</li>
+<li>publikację ograniczeń alokacyjnych i finalnych zdolności NTC.</li>
+</ol>
 <p>Dla każdej fazy podano trzy warstwy informacji:</p>
 <ul>
 <li><strong>Czynność automatyczna (A)</strong>: co wykonuje system, bez udziału dyspozytora.</li>
@@ -2450,9 +2511,12 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 </ul>
 
 <h2 id="bpd">§ Kontekst procesu: Business Process Description</h2>
-<p class="lead">Wyciąg z opisu procesu Core IDCC ograniczony do kroków istotnych dla PSE.
-Rozdział wyjaśnia, <em>dlaczego</em> poszczególne pliki powstają. Czynności operacyjne
-opisano w rozdziale <a href="#s4">4</a> dla IDCC(a) i <a href="#s5">5</a> dla IDCC(b)–(e).</p>
+<div class="lead"><p>Wyciąg z opisu procesu Core IDCC, ograniczony do kroków istotnych dla PSE.</p>
+<ul class="kv">
+<li><b>Zakres rozdziału:</b> geneza plików, czyli dlaczego każdy z nich powstaje.</li>
+<li><b>Poza zakresem:</b> czynności operacyjne, opisane w rozdziale <a href="#s4">4</a>
+dla IDCC(a) i <a href="#s5">5</a> dla IDCC(b)–(e).</li>
+</ul></div>
 {FRAG_GLOS}
 {FRAG_A}
 {FRAG_BCD}
@@ -2581,15 +2645,23 @@ v4.1, HLBP CCCt 4.2).</p>
 {FRAG_NOMINAL}
 
 <h2 id="s3">§ Obsługa CCM: czynności ręczne krok po kroku</h2>
-<p class="lead">Katalog operacji wykonywanych przez dyspozytora na pulpicie. Do tych czynności
-odwołują się fallbacki opisane w rozdziale <a href="#s4">4</a> (IDCC(a)) i <a href="#s5">5</a> (IDCC(b)–(e)).</p>
+<div class="lead"><p>Katalog operacji wykonywanych przez dyspozytora na pulpicie CCM.</p>
+<ul class="kv">
+<li><b>Zakres:</b> pojedyncze operacje w interfejsie, opisane krok po kroku, z ekranami.</li>
+<li><b>Powiązanie:</b> odwołują się do nich fallbacki z rozdziału <a href="#s4">4</a>
+(IDCC(a)) i <a href="#s5">5</a> (IDCC(b)–(e)).</li>
+</ul></div>
 {render_ccm_actions()}
 
 <h2 id="s4">§ Grupa I: IDCC(a), iteracja dzienna</h2>
-<p class="lead">IDCC(a) prowadzi się według odrębnej procedury, na własnym, krótkim pulpicie:
-bez paczki do Perun4V i bez pliku IVA FBA. PSE dostarcza ograniczenia alokacyjne, monitoruje
-zwrotny wynik walidacji ATC i finalne NTC. Przy decouplingu SDAC PSE dostarcza dodatkowo wyniki
-Shadow Auction. Iteracja ma jeden zestaw godzin, podany wprost w tabelach.</p>
+<div class="lead"><p>IDCC(a) prowadź według odrębnej procedury, na własnym pulpicie.</p>
+<ul class="kv">
+<li><b>Zadania PSE:</b> dostarcz ograniczenia alokacyjne, monitoruj zwrotny wynik walidacji ATC
+i finalne NTC.</li>
+<li><b>Zadanie warunkowe:</b> przy decouplingu SDAC dostarcz wyniki Shadow Auction.</li>
+<li><b>Poza zakresem iteracji:</b> paczka do Perun4V i plik IVA FBA.</li>
+<li><b>Godziny:</b> jeden zestaw bramek, podany wprost w tabelach faz.</li>
+</ul></div>
 <h3 id="s4-pulpit">§ Pulpit IDCC(a)</h3>
 <p>Przypomnienie układu; znaczenie kolumn: rozdz. <a href="#s2-uklad">2.1</a>. Dalej fazy
 w kolejności obszarów na pulpicie, każda otwarta tabelą bramek czasowych.</p>
@@ -2598,10 +2670,13 @@ w kolejności obszarów na pulpicie, każda otwarta tabelą bramek czasowych.</p
 {''.join(render_faza(f) for f in FAZY_A)}
 
 <h2 id="s5">§ Grupa II: IDCC(b)–(e), iteracje śróddzienne</h2>
-<p class="lead">Cztery iteracje śróddzienne mają <strong>identyczną procedurę</strong> i identyczne
-zestawy stanów kafelków, dlatego opisano je jednym wzorcem na uniwersalnym pulpicie FIDx.
-Każda faza zawiera czynności automatyczne (A), dyspozytorskie (D) i fallbackowe (F), a kolejność
-faz odpowiada kolejności obszarów na pulpicie.</p>
+<div class="lead"><p>Cztery iteracje śróddzienne mają <strong>identyczną procedurę</strong>
+i identyczne zestawy stanów kafelków, dlatego opisano je jednym wzorcem na uniwersalnym
+pulpicie FIDx.</p>
+<ul class="kv">
+<li><b>Zawartość fazy:</b> czynności automatyczne (A), dyspozytorskie (D) i fallbackowe (F).</li>
+<li><b>Kolejność faz:</b> zgodna z kolejnością obszarów na pulpicie.</li>
+</ul></div>
 <div class="callout"><strong>Jak korzystać ze wzorca:</strong>
 <ul>
 <li>Podstaw prefiks kodu: <code>FID2</code> dla IDCC(b), <code>FID3C</code> dla IDCC(c),
@@ -2632,14 +2707,22 @@ w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowyc
 
 <h2 id="ryzyka">§ Ryzyka procesu IDCC</h2>
 <h3 id="ukody">§ Ryzyka uniwersalne U01–U23: skorowidz</h3>
-<p class="lead">Kody U<i>xx</i> to uniwersalne nazwy ryzyk używane w całym dokumencie: przy stanach
-kafelków (rozdz. <a href="#stany">7</a>), przy narzędziach (rozdz. <a href="#narzedzia">10</a>)
-i w <a href="#mapa">mapie relacji</a>. Każdy wpis wskazuje odpowiadającą kartę ryzyka
-R<i>xx</i> oraz scenariusz w dokumentach walidacyjnych NOR/BUP.</p>
+<div class="lead"><p>Kody U<i>xx</i> to uniwersalne nazwy ryzyk używane w całym dokumencie.</p>
+<ul class="kv">
+<li><b>Gdzie występują:</b> przy stanach kafelków (rozdz. <a href="#stany">7</a>), przy narzędziach
+(rozdz. <a href="#narzedzia">10</a>) i w <a href="#mapa">mapie relacji</a>.</li>
+<li><b>Zawartość wpisu:</b> odpowiadająca karta ryzyka R<i>xx</i> oraz scenariusz z dokumentów
+walidacyjnych NOR/BUP.</li>
+</ul></div>
 {UKODY_HTML}
 <h3 id="rkarty">§ Pełne karty ryzyk R01–R29</h3>
-<p class="lead">Każda karta zawiera opis wpływu na proces IDCC, procedurę szczegółową, skrót
-strzałkami oraz powiązania z innymi ryzykami i procedurami.</p>
+<div class="lead"><p>Karta ryzyka zawiera cztery elementy:</p>
+<ul class="kv">
+<li><b>Wpływ:</b> skutek dla procesu IDCC.</li>
+<li><b>Procedura szczegółowa:</b> kolejne kroki postępowania.</li>
+<li><b>Skrót:</b> ścieżka działania zapisana strzałkami.</li>
+<li><b>Powiązania:</b> inne ryzyka i procedury.</li>
+</ul></div>
 {RISKS_HTML}
 
 <h2 id="ack">§ Kody ACK i komunikaty błędów</h2>
@@ -2661,21 +2744,33 @@ strzałkami oraz powiązania z innymi ryzykami i procedurami.</p>
 <div class="part" id="cz5"><span>Część V</span>Procedury awaryjne</div>
 
 <h2 id="skorowidz">§ Skorowidz awaryjny: objaw → procedura</h2>
-<p class="lead">Wejście po objawie. Znajdź warunek, który widzisz na pulpicie, i przejdź do
-procedury fallbackowej. Pełne opisy pozostają przy fazach, w rozdziałach
-<a href="#s4">4</a> i <a href="#s5">5</a>, żeby nie tracić kontekstu iteracji.</p>
+<div class="lead"><p>Wejście po objawie.</p>
+<ul class="kv">
+<li><b>Krok 1:</b> znajdź w kolumnie „Objaw" warunek, który widzisz na pulpicie.</li>
+<li><b>Krok 2:</b> przejdź linkiem do procedury fallbackowej przy właściwej fazie.</li>
+<li><b>Gdzie są pełne opisy:</b> przy fazach, w rozdziałach <a href="#s4">4</a>
+i <a href="#s5">5</a>, razem z kontekstem iteracji.</li>
+</ul></div>
 {render_skorowidz()}
 
 <h2 id="awarie">§ Tryby zastępcze i scenariusze awaryjne</h2>
-<p class="lead">IVA BACKUP, ERR-I, Process failed i scenariusze B1–B4. Każdy scenariusz otwiera
-wycinek pulpitu ze stanami, które realnie występują w katalogu.</p>
+<div class="lead"><p>Tryby zastępcze i scenariusze awaryjne: IVA BACKUP, ERR-I, Process failed
+oraz B1–B4.</p>
+<ul class="kv">
+<li><b>Układ opisu:</b> każdy scenariusz otwiera wycinek pulpitu ze stanami kafelków, które
+realnie występują w katalogu stanów.</li>
+<li><b>Kolejność czytania:</b> rozpoznaj stan na pulpicie, potem wykonaj kroki procedury.</li>
+</ul></div>
 {FRAG_AWARIE}
 
 <h2 id="stany">§ Katalog stanów kafelków (uniwersalny, per kod FIDx)</h2>
-<p class="lead">Dla każdej pozycji pulpitu podano komplet możliwych kombinacji kafelków, opis
-sytuacji i procedurę awaryjną. Zestawy stanów są <strong>identyczne dla wszystkich iteracji</strong>
-IDCC(b)/(c)/(d), dlatego katalog prowadzony jest na kodach uniwersalnych. Kliknij pozycję,
-aby rozwinąć tabelę stanów.</p>
+<div class="lead"><p>Katalog kombinacji kafelków dla każdej pozycji pulpitu.</p>
+<ul class="kv">
+<li><b>Zawartość wpisu:</b> zestaw kafelków, opis sytuacji, procedura awaryjna.</li>
+<li><b>Zakres:</b> zestawy stanów są <strong>identyczne dla iteracji IDCC(b)/(c)/(d)</strong>,
+dlatego katalog prowadzony jest na kodach uniwersalnych.</li>
+<li><b>Obsługa:</b> kliknij pozycję, aby rozwinąć tabelę stanów.</li>
+</ul></div>
 <p class="note">Procedury awaryjne w tabelach odwołują się do czterech operacji w CCM.
 Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:</p>
 {refshot('#c6')}
@@ -2715,8 +2810,11 @@ Do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</p>
 w procedurze, które opisuje daną kontrolę.</p>
 {render_checklisty()}
 <h3 id="stickery">§ Stickery: krótkie kroki działania</h3>
-<p class="lead">Karty do wydruku i naklejenia przy stanowisku. Każdy krok jest hiperłączem do
-właściwego miejsca w procedurze. Ten sam wsad trafia do pliku <code>STICKERY_IDCC.md</code>.</p>
+<div class="lead"><p>Karty do wydruku i naklejenia przy stanowisku.</p>
+<ul class="kv">
+<li><b>Nawigacja:</b> każdy krok jest hiperłączem do właściwego miejsca w procedurze.</li>
+<li><b>Wersja tekstowa:</b> ten sam wsad trafia do pliku <code>STICKERY_IDCC.md</code>.</li>
+</ul></div>
 {render_stickery()}
 
 
@@ -2805,6 +2903,35 @@ HTML = f"""<!DOCTYPE html>
 </html>
 """
 
+# ── styl inżynierski w tekstach importowanych ─────────────────────────────
+# Formy przypuszczające i bezosobowe z katalogu stanów i Inwentarza zamieniamy na
+# oznajmujące albo rozkazujące. Podmiana działa na gotowym HTML, źródła zostają bez zmian.
+STYL = [
+    ('komunikat statusu powinien się pojawić', 'komunikat statusu pojawia się'),
+    ('status powinien się utrzymać krócej', 'status utrzymuje się krócej'),
+    ('Kafelek IVA Backup powinien pokazać', 'Kafelek IVA Backup pokazuje'),
+    ('Bez ZP nie można wykonać', 'Bez ZP nie da się wykonać'),
+    ('po CET dograć nie można', 'po CET dogranie pliku jest niemożliwe'),
+    ('czas oczekiwania można sprawdzić najeżdżając kursorem',
+     'czas oczekiwania sprawdzisz, najeżdżając kursorem'),
+    ('po najechaniu na znak zapytania można sprawdzić ile upłynęło czasu',
+     'po najechaniu na znak zapytania sprawdzisz, ile upłynęło czasu'),
+    ('Po weryfikacji można nadać', 'Po weryfikacji nadaj'),
+]
+
+
+def styl(h):
+    trafienia = 0
+    for a, b in STYL:
+        h, n = re.subn(re.escape(a), b, h)
+        trafienia += n
+    # przecinek przed zdaniem podrzędnym: „sprawdź czy" → „sprawdź, czy"
+    h, n = re.subn(r'\b(sprawdź|sprawdzić|zweryfikuj|potwierdź|oceń|ustal|odczytaj|upewnij się)'
+                   r'\s+(czy|że)\b', r'\1, \2', h, flags=re.I)
+    return h, trafienia + n
+
+
+HTML, _styl_n = styl(HTML)
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
 # „telefon CCC" w opisach fallbacków → link do tabeli kontaktów (numer pod ręką)
 HTML = on_plain_text(HTML, lambda t: re.sub(
@@ -2826,6 +2953,7 @@ print(f'  wierszy pulpitu      : {sum(len(i) for _, i in PULPIT)} (uniwersalny) 
       f'{sum(len(i) for _, i in PULPIT_A)} (IDCC(a))')
 print(f'  kart stanów          : {len(UHINTS)}  / {n_states} stanów')
 print(f'  ekranów wpiętych     : {len(USED_SHOTS)}')
+print(f'  poprawek stylu       : {_styl_n}')
 
 missing = [f for f in USED_SHOTS if not (ROOT / f).exists()]
 if missing:
