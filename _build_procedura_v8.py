@@ -32,6 +32,16 @@ def esc(s):
     return html.escape(str(s if s is not None else ''))
 
 
+def on_plain_text(h, fn):
+    """Zastosuj fn tylko do tekstu poza znacznikami i poza istniejącymi hiperłączami.
+
+    Chroni przed zagnieżdżonym <a> (przeglądarka zamyka wtedy link wcześniej i reszta
+    podpisu przestaje być klikalna) oraz przed podmianą wewnątrz atrybutów.
+    """
+    parts = re.split(r'(<a\b[^>]*>.*?</a>|<[^>]+>)', h, flags=re.S)
+    return ''.join(p if p.startswith('<') else fn(p) for p in parts)
+
+
 # ── styl inżynierski: bez długich myślników ───────────────────────────────
 def _nodash_text(t, after_close=False):
     """Zamiana długiego myślnika w pojedynczym węźle tekstowym.
@@ -1554,9 +1564,10 @@ UKODY_HTML = UKODY_HTML.replace('HTML §9:', 'Karta ryzyka:')
 # odesłania „HTML §9: R06" → linki do kart ryzyk z rozdz. 9 (tylko kody, które faktycznie istnieją)
 RISKS_HTML = render_risks()
 R_IDS = set(re.findall(r'id="(R\d{2})"', RISKS_HTML))
-UKODY_HTML = re.sub(r'\bR(\d{2})\b',
-                    lambda m: f'<a href="#{m.group(0)}">{m.group(0)}</a>' if m.group(0) in R_IDS else m.group(0),
-                    UKODY_HTML)
+UKODY_HTML = on_plain_text(UKODY_HTML, lambda t: re.sub(
+    r'\bR(\d{2})\b',
+    lambda m: f'<a href="#{m.group(0)}">{m.group(0)}</a>' if m.group(0) in R_IDS else m.group(0),
+    t))
 TODO_HTML = TODO_HTML.replace('HTML §9', 'Procedura v5.2 §9')
 TODO_HTML = re.sub(r'<h1([^>]*)>.*?</h1>', '', TODO_HTML, flags=re.S)
 TODO_HTML = re.sub(r'<h2([^>]*)>', r'<h5\1>', TODO_HTML).replace('</h2>', '</h5>')
@@ -1579,6 +1590,36 @@ def reheading(h):
 
 
 TOOLS_HTML = reheading(denumber(TOOLS_HTML))
+
+# ── kontakty operacyjne (numery do eskalacji telefonicznej) ───────────────
+# Dokument w wielu miejscach każe zadzwonić do CCC; numery muszą być w jednym miejscu.
+KONTAKTY = [
+    ('TSCNET (CCC)', 'operator@tscnet.eu', '+49 89 45554 201',
+     'Operator CCCt: decyzje o backupie i przerwaniu obliczeń'),
+    ('Coreso (CCC)', 'day-ahead.engineer@coreso.eu', '+32 2 743 21 10',
+     'Principal contact, scalanie CGM'),
+    ('USY IDCC', 'idcc.helpdesk@unicorn.com', '+420 221 400 540',
+     'Helpdesk CCCt: GUI, pliki, obliczenia'),
+    ('USY ECP/EDX', 'global-ecp@unicorn.com', '+420 221 400 902',
+     'Kanał ECP/EDX (dotyczy scenariusza <a href="#B4">B4</a>)'),
+    ('Raport CCA', 'kdm6@pse.pl', '', 'Skrzynka raportów walidacji (<a href="#N11">N11</a>)'),
+    ('CIZ / WPO', 'zgłoszenie wewnętrzne PSE', '', 'Rejestracja incydentu i ryzyka'),
+    ('PSE Innowacje', 'zgłoszenie przez CIZ/WPO', '',
+     'Connector 2.0, sFTP, MinIO (<a href="#N20">N20</a>)'),
+]
+KONTAKTY_HTML = (
+    '<h3 id="kontakty">Kontakty operacyjne i eskalacja</h3>'
+    '<p class="lead">Zadzwoń, gdy procedura tego wymaga: brak reakcji systemu w bramce czasowej, '
+    'decyzja o backupie, awaria kanału. Zgłoszenie telefoniczne nie zastępuje wpisu w karcie A.4 '
+    '(<a href="#P06">P06</a>) ani zgłoszenia ryzyka do CIZ, WPO i PSE Innowacje.</p>'
+    '<table class="ref"><thead><tr><th>Podmiot / narzędzie</th><th>E-mail / kanał</th>'
+    '<th>Telefon</th><th>Kiedy dzwonisz</th></tr></thead><tbody>'
+    + ''.join(f'<tr><td><strong>{esc(p)}</strong></td><td>{esc(m)}</td>'
+              f'<td>{esc(t) if t else "brak"}</td><td>{z}</td></tr>'
+              for p, m, t, z in KONTAKTY)
+    + '</tbody></table>'
+    '<p class="note">Pełna lista kontaktów Core (114 pozycji, per TSO): '
+    '<i>Core_Operational_Contact_List.xlsx</i>, arkusz „IDCC (TSO only)".</p>')
 for _h in ('BUCKETS_HTML', 'PROFILE_HTML', 'PROC_HTML', 'MATRIX_HTML', 'ACK_HTML', 'UKODY_HTML'):
     globals()[_h] = reheading(globals()[_h])
 
@@ -1747,6 +1788,17 @@ ol.steps li{margin:6px 0}
 .chk h4{margin-top:0}
 .chk label{display:block;padding:3px 0;font-size:13.4px}
 .chk input{margin-right:8px}
+.chk label a{font-size:12px;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.chk label a:hover{color:var(--accent);text-decoration:underline}
+/* ── stickery: karty do druku ── */
+.stickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px;margin:18px 0}
+.stick{background:#fffdf3;border:1px solid var(--line);border-left:6px solid #e8b64c;
+  border-radius:8px;padding:12px 16px 14px;break-inside:avoid}
+.stick h4{margin:0 0 8px;font-size:14.4px}
+.stick ol{margin:0;padding-left:20px}
+.stick li{margin:5px 0;font-size:13.2px;line-height:1.45}
+.stick li a{color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--accent)}
+.stick li a:hover{color:var(--accent)}
 /* ── ryzyka ── */
 h4.risk-h{background:var(--errbg);border-left:4px solid var(--err);padding:7px 12px;border-radius:0 6px 6px 0;
   margin-top:22px;font-size:14.6px}
@@ -1824,7 +1876,7 @@ NAV = [
     ('8. Kody ACK i komunikaty błędów', '#ack', []),
     ('9. Ryzyka procesu IDCC', '#ryzyka', [
         ('9.1 Skorowidz U01–U23', '#ukody'), ('9.2 Karty ryzyk R01–R29', '#rkarty')]),
-    ('10. Narzędzia i kanały', '#narzedzia', []),
+    ('10. Narzędzia i kanały', '#narzedzia', [('Kontakty operacyjne', '#kontakty')]),
     ('11. Dane referencyjne', '#refer', [
         ('Maski plików i ścieżki', '#maski'), ('Buckety MinIO', '#buckety'),
         ('Harmonogram HLBP', '#harmonogram'), ('Procedury P01–P06', '#procedury'),
@@ -1833,7 +1885,8 @@ NAV = [
         ('Skróty i zakres PSE', '#proc-pse'), ('IDCC(a) — kroki BPD', '#proc-a'),
         ('IDCC(b)–(d) — kroki BPD', '#proc-bcd'), ('Walidacja domeny FBA (DA/LTA)', '#walidacja')]),
     ('13. Szablony maili Core ID', '#maile', []),
-    ('14. Checklisty dyżuru', '#check', []),
+    ('14. Checklisty dyżuru i stickery', '#check', [
+        ('14.1 Checklisty kontrolne', '#check-listy'), ('14.2 Stickery', '#stickery')]),
 ]
 
 
@@ -1850,38 +1903,106 @@ def render_nav():
 
 CHECKLISTY = [
     ('Przed startem iteracji', [
-        'Pulpit CCM otwarty na właściwej dobie handlowej',
-        'Tryb odświeżania: szybki (30 s); w oknie walidacji ultraszybki (10 s)',
-        'Powiadomienia przeglądarki: Dozwolone (wykonany Test powiadomień)',
-        'Dostęp potwierdzony: Perun4V, MinIO, Core CC Tool, ZP, kdm6@pse.pl',
-        'Ustalony podział czynności z drugim stanowiskiem',
+        ('Pulpit CCM otwarty na właściwej dobie handlowej', '#c2'),
+        ('Tryb odświeżania: szybki (30 s); w oknie walidacji ultraszybki (10 s)', '#c3'),
+        ('Powiadomienia przeglądarki: Dozwolone (wykonany Test powiadomień)', '#c4'),
+        ('Dostęp potwierdzony: Perun4V, MinIO, Core CC Tool, ZP, kdm6@pse.pl', '#F0'),
+        ('Ustalony podział czynności z drugim stanowiskiem', '#F0'),
     ]),
     ('Kontrola przebiegu iteracji IDCC(b)/(c)/(d)', [
-        'GLSK (FIDx-607) i CBCORA (FIDx-617) — po 2 zielone kafelki',
-        'Paczka ZIP IDx do Perun — MinIO i sFTP/ZP wysł. zielone',
-        'Rozwinięty agregat — komplet 9 składowych zielonych',
-        'Perun4V — właściwy BD, użytkownik sFTP@pse.pl, 0 Failed TS',
-        'IVA (FIDx-710) — 3 zielone kafelki',
-        'Raporty IDx z Perun — MinIO zielony',
-        'Paczka ATC (PERUN_IDx_ATC) — MinIO i sFTP/ZP wysł. zielone',
-        'IVA_ATC (FIDx-710_ATC) i Raporty ATC — zielone',
-        'ATC Based Validation (FIDx-928) — zielony w terminie TET',
-        'AC (FIDx-831) — 2 zielone kafelki, wersja zgodna z ZP',
-        'Final Intraday NTC (FIDx-921) — sFTP/ZP wysł. zielony',
-        'Raport CCA odczytany na kdm6 — niepoliczone TS i wartości IVA ocenione',
+        ('GLSK (FIDx-607) i CBCORA (FIDx-617) — po 2 zielone kafelki', '#F1'),
+        ('Paczka ZIP IDx do Perun — MinIO i sFTP/ZP wysł. zielone', '#F2'),
+        ('Rozwinięty agregat — komplet 9 składowych zielonych', '#c7'),
+        ('Perun4V — właściwy BD, użytkownik sFTP@pse.pl, 0 Failed TS', '#maski-perun'),
+        ('IVA (FIDx-710) — 3 zielone kafelki', '#F3'),
+        ('Raporty IDx z Perun — MinIO zielony', '#st-RAP-PERUN-IDx'),
+        ('Paczka ATC (PERUN_IDx_ATC) — MinIO i sFTP/ZP wysł. zielone', '#F4'),
+        ('IVA_ATC (FIDx-710_ATC) i Raporty ATC — zielone', '#st-FIDx-710-ATC'),
+        ('ATC Based Validation (FIDx-928) — zielony w terminie TET', '#st-FIDx-928'),
+        ('AC (FIDx-831) — 2 zielone kafelki, wersja zgodna z ZP', '#F5'),
+        ('Final Intraday NTC (FIDx-921) — sFTP/ZP wysł. zielony', '#F6'),
+        ('Raport CCA odczytany na kdm6 — niepoliczone TS i wartości IVA ocenione', '#hd-6krokow'),
     ]),
     ('Kontrola przebiegu iteracji IDCC(a)', [
-        'ATC Based Validation (FID1-928) — wersja 2 zielona po 13:15 D-1',
-        'AC (FID1-831) — 2 zielone kafelki przed TET 13:50',
-        'Final Intraday NTC (FID1-921) — sFTP/ZP wysł. zielony (TET 14:45)',
-        'MD250 (FID1-250) — tylko przy decouplingu SDAC (TET 17:24)',
-        'Zdolności na granicach PSE zweryfikowane i potwierdzone do CCC',
+        ('ATC Based Validation (FID1-928) — wersja 2 zielona po 13:15 D-1', '#A3'),
+        ('AC (FID1-831) — 2 zielone kafelki przed TET 13:50', '#A2'),
+        ('Final Intraday NTC (FID1-921) — sFTP/ZP wysł. zielony (TET 14:45)', '#A4'),
+        ('MD250 (FID1-250) — tylko przy decouplingu SDAC (TET 17:24)', '#A5'),
+        ('Zdolności na granicach PSE zweryfikowane i potwierdzone do CCC', '#hd-a'),
     ]),
     ('Po każdym działaniu ręcznym', [
-        'Wpis w karcie A.4: data, iteracja, kod FIDx, stan przed/po, procedura, ryzyko, wersja',
-        'Zgłoszenie ryzyka do CIZ, WPO, PSE-I',
-        'Weryfikacja skutku w narzędziu docelowym (CCCt Message Viewer — status Processed)',
-        'Pozycje ze statusem ręcznym „R" przekazane następnej zmianie',
+        ('Wpis w karcie A.4: data, iteracja, kod FIDx, stan przed/po, procedura, ryzyko, wersja', '#P06'),
+        ('Zgłoszenie ryzyka do CIZ, WPO, PSE-I', '#kontakty'),
+        ('Weryfikacja skutku w narzędziu docelowym (CCCt Message Viewer — status Processed)', '#maski-mv'),
+        ('Pozycje ze statusem ręcznym „R" przekazane następnej zmianie', '#c11'),
+    ]),
+]
+
+# ── STICKERY: krótkie kroki działania (jedno źródło → sekcja 14.2 + STICKERY_IDCC.md) ──
+STICKER_STEPS = [
+    ('🟢 Start dyżuru', [
+        ('Zaloguj się do CCM i otwórz właściwy pulpit', '#c1'),
+        ('Ustaw dobę handlową', '#c2'),
+        ('Sprawdź bramki czasowe bieżącej iteracji', '#s2-czasy'),
+        ('Przejdź checklistę przed startem', '#check'),
+    ]),
+    ('👁 Monitorowanie IDCC(b)–(e)', [
+        ('Wykonaj 6 kroków przebiegu nominalnego', '#hd-6krokow'),
+        ('Podstaw prefiks iteracji pod kod FIDx', '#s2-podst'),
+        ('Perun4V: sprawdź timestampy (0 Failed)', '#maski-perun'),
+        ('Rozpoznaj status kafelka wg legendy', '#s2-legenda'),
+        ('Sprawdź stany kodu w katalogu', '#stany'),
+    ]),
+    ('👁 Monitorowanie IDCC(a)', [
+        ('Monitoruj FID1-928: wersja 2 zielona po 13:15 D-1', '#hd-a'),
+        ('Brak wersji 2 po 14:30: MinIO cca/…, potem telefon do CCC', '#hd-a'),
+        ('Pilnuj AC (FID1-831) pobranego z ZP', '#A2'),
+        ('Pilnuj finalnych NTC (FID1-921)', '#A4'),
+        ('Kroki PSE w iteracji (a) wg BPD', '#proc-a'),
+    ]),
+    ('📤 Wysyłka ręczna i status R', [
+        ('Wyślij plik przed CET: PPM, Wyślij', '#c9'),
+        ('Wyślij po CET: PPM, Wyślij po CET', '#c10'),
+        ('Ustaw lub przywróć status ręczny R', '#c11'),
+        ('Sprawdź maskę pliku przed wysyłką', '#maski-iva'),
+        ('Odnotuj działanie w karcie A.4', '#P06'),
+    ]),
+    ('⚠️ Kafelki alarmowe', [
+        ('Czerwony „?" (brak ACK): sprawdź Message Viewer CCCt', '#R06'),
+        ('Czerwony „!" (za mały plik): procedura B2', '#B2'),
+        ('Czarny agregat (brak paczki ZIP): procedura B3', '#B3'),
+        ('ACK Rejected: odczytaj kod odrzucenia', '#ack'),
+        ('Pozostałe scenariusze awaryjne', '#hd-inne'),
+    ]),
+    ('🧯 Walidacja: problemy', [
+        ('ERR-I (część TS niepoliczona): czekaj na IVA BACKUP', '#hd-erri'),
+        ('Process failed (0 TS): wyślij IVA BACKUP', '#hd-pf'),
+        ('Zasady wysyłki IVA BACKUP', '#hd-iva-backup'),
+        ('Brak transferu sFTP ponad 30 min: procedura B1', '#B1'),
+        ('Awaria ECP/EDX: ręczny upload IVA (B4)', '#B4'),
+        ('Tryb backup BUP: paczka ręczna, F308', '#wal-bup'),
+    ]),
+    ('🛠 Awarie narzędzi', [
+        ('Brak dostępu do CCM', '#R01'),
+        ('Brak dostępu do Core CC Tool', '#R03'),
+        ('Ręczny upload do CCCt (Manual Upload)', '#P01'),
+        ('Pobranie pliku z ZP i wysyłka', '#P02'),
+        ('Ręczne uruchomienie obliczeń w Perun4V', '#P03'),
+        ('Logowanie i nawigacja w narzędziach', '#procedury'),
+    ]),
+    ('📦 Dane wejściowe PSE', [
+        ('Faza TSO Data Gathering: komplet plików', '#F1'),
+        ('GLSK (FIDx-607): stany i działania', '#st-FIDx-607'),
+        ('CBCORA (FIDx-617): stany i działania', '#st-FIDx-617'),
+        ('Publikacja z Kreatora IDCF (GLSK/CBCORA/RA)', '#N08'),
+        ('Składowe paczki do Perun4V', '#F2'),
+    ]),
+    ('📣 Komunikacja i eskalacja', [
+        ('Wybierz właściwy szablon maila Core ID', '#proc-mail'),
+        ('Telefony: CCC, USY, kdm6', '#kontakty'),
+        ('Znajdź kartę ryzyka i skrót działania', '#rkarty'),
+        ('Skorowidz ryzyk uniwersalnych U01–U23', '#ukody'),
+        ('Fallbacki iteracji (b)–(d) wg BPD', '#proc-bcd'),
     ]),
 ]
 
@@ -1889,9 +2010,18 @@ CHECKLISTY = [
 def render_checklisty():
     out = []
     for title, items in CHECKLISTY:
-        lis = ''.join(f'<label><input type="checkbox"> {esc(i)}</label>' for i in items)
+        lis = ''.join(f'<label><input type="checkbox"> {esc(t)} '
+                      f'<a href="{h}" title="przejdź do procedury">▸</a></label>' for t, h in items)
         out.append(f'<div class="chk"><h4>✓ {esc(title)}</h4>{lis}</div>')
     return '\n'.join(out)
+
+
+def render_stickery():
+    cards = ''
+    for title, steps in STICKER_STEPS:
+        lis = ''.join(f'<li><a href="{h}">{esc(t)}</a></li>' for t, h in steps)
+        cards += f'<div class="stick"><h4>{esc(title)}</h4><ol>{lis}</ol></div>'
+    return f'<div class="stickgrid">{cards}</div>'
 
 
 BODY = f"""
@@ -2160,6 +2290,7 @@ strzałkami oraz powiązania z innymi ryzykami i procedurami.</p>
 
 <h2 id="narzedzia">10. Narzędzia i kanały</h2>
 {TOOLS_HTML}
+{KONTAKTY_HTML}
 
 <h2 id="refer">11. Dane referencyjne</h2>
 {FRAG_MASKI}
@@ -2193,8 +2324,15 @@ opisano w rozdziale <a href="#s4">4</a> dla IDCC(a) i <a href="#s5">5</a> dla ID
 <h2 id="maile">13. Szablony maili Core ID</h2>
 {FRAG_MAIL}
 
-<h2 id="check">14. Checklisty dyżuru</h2>
+<h2 id="check">14. Checklisty dyżuru i stickery</h2>
+<h3 id="check-listy">14.1 Checklisty kontrolne</h3>
+<p class="lead">Odhacz pozycję po sprawdzeniu jej w CCM. Strzałka przy pozycji prowadzi do miejsca
+w procedurze, które opisuje daną kontrolę.</p>
 {render_checklisty()}
+<h3 id="stickery">14.2 Stickery: krótkie kroki działania</h3>
+<p class="lead">Karty do wydruku i naklejenia przy stanowisku. Każdy krok jest hiperłączem do
+właściwego miejsca w procedurze. Ten sam wsad trafia do pliku <code>STICKERY_IDCC.md</code>.</p>
+{render_stickery()}
 
 <footer>
 <p><strong>PROCEDURA IDCC, TSO / PSE, {DOCVER}</strong> · wygenerowano {DOCDATE} ·
@@ -2208,6 +2346,11 @@ COMMENTS = ''
 _cw = ROOT / '_comments_widget.html'
 if _cw.exists():
     COMMENTS = _cw.read_text(encoding='utf-8')
+    # Widget kotwiczy komentarze przez hostId + indeks węzła. v7 i v8 mają inną strukturę,
+    # więc wspólny klucz localStorage przenosiłby komentarze recenzenta na przypadkowe bloki.
+    _key = f"idcc_{DOCVER.split('.')[0]}_comments"
+    COMMENTS, _n = re.subn(r"var KEY='[^']+'", f"var KEY='{_key}'", COMMENTS)
+    assert _n == 1, f'nie podmieniono klucza localStorage w widgecie komentarzy (trafień: {_n})'
 
 HTML = f"""<!DOCTYPE html>
 <html lang="pl">
@@ -2228,6 +2371,9 @@ HTML = f"""<!DOCTYPE html>
 """
 
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
+# „telefon CCC" w opisach fallbacków → link do tabeli kontaktów (numer pod ręką)
+HTML = on_plain_text(HTML, lambda t: re.sub(
+    r'\btelefon (do )?CCC\b', lambda m: f'<a href="#kontakty">telefon {m.group(1) or ""}CCC</a>', t))
 HTML = HTML.replace('<li>', '\n<li>').replace('</ul>', '\n</ul>').replace('</ol>', '\n</ol>')
 OUT.write_text(HTML, encoding='utf-8')
 
@@ -2260,3 +2406,20 @@ print(f'  ekrany dobre niewpięte: {len(_unused)}')
 if _dead:
     print(f'  ⚠ martwe kotwice ({len(_dead)}): {_dead}')
     sys.exit(1)
+
+# zagnieżdżony <a> urywa link w przeglądarce: reszta podpisu przestaje być klikalna
+_nested = re.findall(r'<a[^>]*>[^<]*<a', HTML)
+if _nested:
+    print(f'  ⚠ zagnieżdżone hiperłącza ({len(_nested)}): {_nested[:3]}')
+    sys.exit(1)
+
+# ── STICKERY_IDCC.md (ten sam wsad co sekcja 14.2) ────────────────────────
+_lines = ['# STICKERY IDCC — szybkie kroki działania', '',
+          f'Każdy krok linkuje do pełnej procedury `{OUT.name}` ({DOCVER}, {DOCDATE}).', '']
+for _title, _steps in STICKER_STEPS:
+    _lines += [f'## {_title}', '']
+    _lines += [f'1. [{_t}]({OUT.name}{_h})' for _t, _h in _steps]
+    _lines.append('')
+(ROOT / 'STICKERY_IDCC.md').write_text('\n'.join(_lines), encoding='utf-8')
+print(f'✓ STICKERY_IDCC.md  ({len(STICKER_STEPS)} grup, '
+      f'{sum(len(s) for _, s in STICKER_STEPS)} kroków)')
