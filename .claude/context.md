@@ -331,6 +331,70 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — styl inżynierski w treściach importowanych + skala druku (05.08, dziesiąta tura)
+- **Regresja stylu z dziewiątej tury usunięta.** Przepisanie NOR_03/BUP_03, wycinka v5.2
+  i Kreatora IDCF wniosło z powrotem formy bezosobowe, których siódma tura się pozbyła:
+  161 × „należy", 27 × „powinien", 15 × „można". Teraz **0** i pilnuje tego asercja w buildzie
+  (`form bezosobowych` = 0, inaczej exit 1), bo każdy kolejny import wniesie je ponownie.
+- `_rozkaz()` (na tekście węzłów, źródła bez zmian) zamienia „należy [wtrącenie] <bezokolicznik>"
+  na tryb rozkazujący z zachowaniem szyku: „należy w polu X wpisać numer" → „wpisz w polu X numer".
+  Słownik `ROZKAZ` (71 czasowników) powstał z **wykazu form faktycznie występujących**
+  w dokumencie, nie ze zgadywania.
+  - Zdanie podrzędne blokuje zamianę (`_PODRZEDNE`): „Lista plików, które należy pobrać"
+    zostaje, bo „które pobierz" byłoby błędem. Takie zdania przebudowane ręcznie przez `STYL`
+    („Lista plików do pobrania").
+  - Dalsze człony wyliczenia odmieniane w miejscu (`_SPOJNIK`), inaczej zdanie zostaje w pół drogi:
+    „wpisz … , a następnie kliknąć Apply". Wtrącenie z „należy" albo ze spójnikiem podrzędnym
+    wyklucza człon (pułapka: „wgraj pliki, które uprzednio należy pobrać" → „należy pobierz").
+  - Łańcuchy telegraficzne (`_STRZALKA`, `_KROK1`): „Działanie: pobrać ZIP → wgrać → uruchomić"
+    → „pobierz ZIP → wgraj → uruchom". Dotyczy kart ryzyk, kodów ACK i scenariuszy S.x.
+- `STYL` urósł do 60 wpisów (149 trafień). **Każdy wzorzec musi trafić** — `STYL_PUDLA` przerywa
+  build, gdy wzorzec rozminie się ze źródłem (poprawka przepadała po cichu; pierwsza wersja
+  trzech wpisów nie działała przez `\xa0` i przez to, że `styl()` biegnie przed `_rozkaz()`).
+- Przy okazji: 16 surowych `**` z wycinka v5.2 → `<strong>`, literówki transkrypcji
+  (możliowości, obliczeńń, MnIO, Mesage Viewer, „od stronu"), spacje przed przecinkiem.
+- **PDF drukował się w skali 67 %.** Osiem ekranów Kreatora IDCF traciło klasę `shot`
+  (`re.sub(r'class="[^"]*"')` czyścił klasy PO wstawieniu figur), więc zrzuty 1145–1184 px
+  wychodziły poza kolumnę. Chrome włączał wtedy shrink-to-fit: strona mieściła viewport
+  1112 px w skali 2.0833 zamiast 741 px w skali 3.125, czyli **cały dokument, łącznie z tekstem,
+  drukował się o jedną trzecią mniejszy**, a 311 stron brało się właśnie z tego pomniejszenia.
+  Po poprawce druk jest 1:1 i ma **450 stron** — to nie jest regresja, tylko właściwa wielkość.
+  Diagnoza z nagłówka strumienia strony: `… 0 0 … cm` + `0 0 <szer> <wys> re`.
+- Figury wpięte w tok listy dostają `shot fit` (mieszczą się w kolumnie, bez ramki z przewijaniem);
+  ramka przewijana zostaje tam, gdzie figura stoi samodzielnie. Build odrzuca figurę bez klasy `shot`.
+- Weryfikacja w Chromium: 1217/1217 obrazów wczytanych, 0 błędów konsoli, 0 odpowiedzi ≥400,
+  **0 przewijania poziomego także po rozwinięciu wszystkich `<details>`** (wcześniej 298 px).
+
+## v8 — nawigacja po rozdz. 11 i stabilność układu (05.08, jedenasta tura)
+- **Rozdz. 11 (walidacja FBA) to 26 % tekstu i 47 % ekranów dokumentu, a miał 2 podtytuły
+  w nawigacji i zero kotwic.** Transkrypcje odsyłają same do siebie („postępuj zgodnie z opisem
+  w Ryzyko 3"), co przy 130 stronach druku znaczyło przewijanie na oślep.
+  - `tabela_ryzyk()` czyta numer → tytuł z tabel o nagłówku „# | Ryzyka" (dokument ma ich kilka;
+    wybór po nagłówku, bo tabela kroków procesu też ma numery w pierwszej kolumnie).
+  - `kotwice_ryzyk()` nadaje sekcjom kotwice `bup-rN` (tytuły z tabeli pokrywają się co do znaku
+    z nagłówkami, bo pochodzą z tego samego pliku Worda) i zamienia odwołania na linki.
+    **34 kotwice, 97 linków.**
+  - NOR_03 wymienia te same 34 ryzyka co BUP_03 (numeracja i tytuły zgodne co do znaku),
+    ale opisuje je tylko BUP_03, więc 42 odwołania z NOR kierowane są do sekcji BUP —
+    i tylko wtedy, gdy tytuł pod danym numerem się zgadza (`zapas`).
+  - Tabela ryzyk stała się spisem treści rozdziału: tytuł prowadzi do sekcji.
+  - PUŁAPKA: pierwsza wersja podmieniała `<td>liczba</td><td>tekst</td>` w całym dokumencie,
+    więc linkami do ryzyk stały się nazwy plików i kroki procesu. Podmiana musi biec
+    **wewnątrz tabel ryzyk**, a treść komórki musi zgadzać się z tytułem spod tego numeru.
+  - Linkujemy całą frazę („Ryzyko 3"), nie samą cyfrę: treść linku będąca liczbą jest dla
+    `fix_refs()` odesłaniem do rozdziału i wywala asercję.
+- **Skok do kotwicy w zwiniętym `<details>` lądował kilkadziesiąt tysięcy pikseli obok celu**
+  (62 kotwice, w tym karty stanów `st-*` linkowane z tabel zdarzeń — defekt był tu od v8).
+  Przeglądarka rozwija sekcję, ale przewija przed rozwinięciem. `REVEAL_JS` przewija drugi raz.
+- **Wszystkie 1217 obrazów dostało `width`/`height`** (rozmiary są już w manifeście jako `_wh`;
+  kafelki i ikony czytane przez `wymiary_pliku()`). Bez tego leniwe ekrany rozpychały treść
+  w trakcie czytania i sam `REVEAL_JS` nie wystarczał: cel uciekał w dół po każdym doczytanym
+  obrazie (kontrola: 12 kotwic, wszystkie lądują w kadrze; wcześniej `top` rzędu 45 000 px).
+- Druk przy skali 1:1 dostał typografię: `break-after:avoid` na h2–h6 (nie tylko h2),
+  `orphans/widows`, `thead` powtarzany na każdej stronie, podpis nieodrywany od ekranu.
+  450 → 453 strony.
+- Nowa asercja: powtórzony `id` przerywa build (przeglądarka skacze zawsze w pierwszy).
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
