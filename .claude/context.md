@@ -331,6 +331,40 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — styl inżynierski w treściach importowanych + skala druku (05.08, dziesiąta tura)
+- **Regresja stylu z dziewiątej tury usunięta.** Przepisanie NOR_03/BUP_03, wycinka v5.2
+  i Kreatora IDCF wniosło z powrotem formy bezosobowe, których siódma tura się pozbyła:
+  161 × „należy", 27 × „powinien", 15 × „można". Teraz **0** i pilnuje tego asercja w buildzie
+  (`form bezosobowych` = 0, inaczej exit 1), bo każdy kolejny import wniesie je ponownie.
+- `_rozkaz()` (na tekście węzłów, źródła bez zmian) zamienia „należy [wtrącenie] <bezokolicznik>"
+  na tryb rozkazujący z zachowaniem szyku: „należy w polu X wpisać numer" → „wpisz w polu X numer".
+  Słownik `ROZKAZ` (71 czasowników) powstał z **wykazu form faktycznie występujących**
+  w dokumencie, nie ze zgadywania.
+  - Zdanie podrzędne blokuje zamianę (`_PODRZEDNE`): „Lista plików, które należy pobrać"
+    zostaje, bo „które pobierz" byłoby błędem. Takie zdania przebudowane ręcznie przez `STYL`
+    („Lista plików do pobrania").
+  - Dalsze człony wyliczenia odmieniane w miejscu (`_SPOJNIK`), inaczej zdanie zostaje w pół drogi:
+    „wpisz … , a następnie kliknąć Apply". Wtrącenie z „należy" albo ze spójnikiem podrzędnym
+    wyklucza człon (pułapka: „wgraj pliki, które uprzednio należy pobrać" → „należy pobierz").
+  - Łańcuchy telegraficzne (`_STRZALKA`, `_KROK1`): „Działanie: pobrać ZIP → wgrać → uruchomić"
+    → „pobierz ZIP → wgraj → uruchom". Dotyczy kart ryzyk, kodów ACK i scenariuszy S.x.
+- `STYL` urósł do 60 wpisów (149 trafień). **Każdy wzorzec musi trafić** — `STYL_PUDLA` przerywa
+  build, gdy wzorzec rozminie się ze źródłem (poprawka przepadała po cichu; pierwsza wersja
+  trzech wpisów nie działała przez `\xa0` i przez to, że `styl()` biegnie przed `_rozkaz()`).
+- Przy okazji: 16 surowych `**` z wycinka v5.2 → `<strong>`, literówki transkrypcji
+  (możliowości, obliczeńń, MnIO, Mesage Viewer, „od stronu"), spacje przed przecinkiem.
+- **PDF drukował się w skali 67 %.** Osiem ekranów Kreatora IDCF traciło klasę `shot`
+  (`re.sub(r'class="[^"]*"')` czyścił klasy PO wstawieniu figur), więc zrzuty 1145–1184 px
+  wychodziły poza kolumnę. Chrome włączał wtedy shrink-to-fit: strona mieściła viewport
+  1112 px w skali 2.0833 zamiast 741 px w skali 3.125, czyli **cały dokument, łącznie z tekstem,
+  drukował się o jedną trzecią mniejszy**, a 311 stron brało się właśnie z tego pomniejszenia.
+  Po poprawce druk jest 1:1 i ma **450 stron** — to nie jest regresja, tylko właściwa wielkość.
+  Diagnoza z nagłówka strumienia strony: `… 0 0 … cm` + `0 0 <szer> <wys> re`.
+- Figury wpięte w tok listy dostają `shot fit` (mieszczą się w kolumnie, bez ramki z przewijaniem);
+  ramka przewijana zostaje tam, gdzie figura stoi samodzielnie. Build odrzuca figurę bez klasy `shot`.
+- Weryfikacja w Chromium: 1217/1217 obrazów wczytanych, 0 błędów konsoli, 0 odpowiedzi ≥400,
+  **0 przewijania poziomego także po rozwinięciu wszystkich `<details>`** (wcześniej 298 px).
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
