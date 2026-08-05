@@ -7856,6 +7856,21 @@ Eskalacja procesowa: <a href="#kontakty">telefon do CCC</a>/RCC wg listy operacy
 </footer>
 </main>
 </div>
+<script>
+(function(){
+  function odsloc(id){
+    var c = id && document.getElementById(id);
+    if (!c) return;
+    for (var w = c.parentElement; w; w = w.parentElement)
+      if (w.tagName === 'DETAILS') w.open = true;
+    c.scrollIntoView();
+  }
+  addEventListener('hashchange', function(){ odsloc(decodeURIComponent(location.hash.slice(1))); });
+  addEventListener('DOMContentLoaded', function(){
+    if (location.hash) odsloc(decodeURIComponent(location.hash.slice(1)));
+  });
+})();
+</script>
 <!-- ══════════ WARSTWA KOMENTARZY RECENZENTA (offline, localStorage) ══════════ -->
 <style>
 .cw-fab{position:fixed;right:22px;bottom:22px;z-index:9800;display:flex;gap:8px;font-family:var(--sans)}

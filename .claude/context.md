@@ -331,6 +331,43 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — półpauzy, kotwice procedur źródłowych, skorowidz BUP (05.08, dziesiąta tura)
+- **Reguła „bez długich myślników" objęła też półpauzę `–`.** `nodash()` działał wyłącznie na
+  pauzie `—`, więc treść wciągnięta z Worda w turze dziewiątej (NOR_03, BUP_03) wnosiła 176
+  półpauz w roli separatora zdania, obok zera pauz. `_endash_text()` zamienia je na pauzę przed
+  regułami `_nodash_text()`, czyli „etykieta – opis" → dwukropek, wtrącenie → przecinek.
+  Nietknięte zostają trzy rodzaje wystąpień:
+  - zakresy bez spacji (`U01–U23`, `IDCC(b)–(e)`, `50Hertz–PSE`), 75 sztuk,
+  - zakresy kod – kod (`ID2_1 – ID2_25`) rozpoznawane po zgodnym wzorcu cyfr (`_ksztalt()`),
+  - wartości wpisywane albo wybierane w narzędziu, w cudzysłowie: „Process failed – v1",
+    „310 – Individual CB Validation". Podmiana zepsułaby polecenie dla dyspozytora.
+  PUŁAPKA: spacje wokół myślnika siedzą w lookaround, więc przy szukaniu sąsiednich słów trzeba
+  `rstrip()`/`lstrip()` — bez tego `\S+$` nie trafia i zakres kod – kod dostaje dwukropek.
+  Wynik: 165 poprawek, w dokumencie zostało 11 wystąpień (8 wartości UI + 3 zakresy).
+- **Procedury źródłowe mają kotwice i zachowaną hierarchię.** `docx_html()` dostał parametry
+  `prefiks` i `spis`: każdy nagłówek Worda dostaje kotwicę `nor03-…`/`bup03-…` z tytułu
+  (`slug()`), a struktura wraca do wywołującego. Poziomy Worda 1–3 → h4–h6, poziomy 4–5 →
+  `p.podkrok`. Wcześniej `min(6, …)` sklejał poziomy 3, 4 i 5 do h6, przez co pięć kroków
+  rozwiązania scenariusza „Brak działania sFTP" wyglądało na osobne scenariusze.
+- **Skorowidz awaryjny objął awarie walidacji domeny FBA.** Rozdz. 14 dzieli się na 14.1 (objawy
+  na pulpicie, 42 fallbacki przy fazach) i 14.2 (29 scenariuszy z BUP_03: MinIO, Perun4V,
+  Connector 2.0, Core CC Tool, raport CCA, CCM). Wcześniej te scenariusze były w dokumencie,
+  ale wyłącznie wewnątrz zwiniętego bloku z całą procedurą źródłową, więc po objawie nie dało
+  się do nich trafić. Kolumna „Obszar" bierze dopisek z tytułu: DA 12, LTA 10, Raport CCA 2,
+  CCM 1, cały proces 4.
+- **Skok do kotwicy w zwiniętym `<details>`** obsłużony skryptem (`ROZWIJANIE`): przy zmianie
+  hasha i przy wejściu z hashem w adresie otwierają się wszystkie nadrzędne `<details>`.
+  Naprawia 11 linków, które już wcześniej prowadziły donikąd (karty stanów `#st-…` z wycinków
+  pulpitu per zdarzenie) poza Chrome; razem z nowymi to 40 kotwic.
+- Build pilnuje teraz także **zdublowanych kotwic** (exit 1) — kotwice z tytułów mogłyby
+  kolidować, a przeglądarka skacze wtedy do pierwszego wystąpienia.
+- Kontrola w przeglądarce (Chromium, 1280 px): 0 błędów konsoli, 0 nieudanych żądań,
+  1217 obrazów bez błędu ładowania (576 to `loading="lazy"` w zwiniętych blokach, nietknięte),
+  40/40 kotwic w `<details>` widocznych po skoku, 29/29 linków skorowidza FBA trafia w treść
+  rozwiązania, brak przewijania poziomego.
+- Dokument: 922 KB, 337 kotwic (0 zdublowanych) / 1102 linki wewnętrzne (0 martwych),
+  22 rozdziały, PDF 311 stron / 17,8 MB.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:

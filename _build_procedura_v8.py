@@ -3323,6 +3323,24 @@ if _cw.exists():
     COMMENTS, _n = re.subn(r"var KEY='[^']+'", f"var KEY='{_key}'", COMMENTS)
     assert _n == 1, f'nie podmieniono klucza localStorage w widgecie komentarzy (trafień: {_n})'
 
+# Skok do kotwicy schowanej w zwiniętym <details> (karty stanów, procedury źródłowe)
+# nie działa w przeglądarkach innych niż Chrome, więc rozwijamy blok sami.
+ROZWIJANIE = """<script>
+(function(){
+  function odsloc(id){
+    var c = id && document.getElementById(id);
+    if (!c) return;
+    for (var w = c.parentElement; w; w = w.parentElement)
+      if (w.tagName === 'DETAILS') w.open = true;
+    c.scrollIntoView();
+  }
+  addEventListener('hashchange', function(){ odsloc(decodeURIComponent(location.hash.slice(1))); });
+  addEventListener('DOMContentLoaded', function(){
+    if (location.hash) odsloc(decodeURIComponent(location.hash.slice(1)));
+  });
+})();
+</script>"""
+
 HTML = f"""<!DOCTYPE html>
 <html lang="pl">
 <head>
@@ -3336,6 +3354,7 @@ HTML = f"""<!DOCTYPE html>
 <nav class="side">{render_nav()}</nav>
 <main>{BODY}</main>
 </div>
+{ROZWIJANIE}
 {COMMENTS}
 </body>
 </html>
@@ -3421,9 +3440,16 @@ if _colbad:
     print(f'  ⚠ wiersze pulpitu niezgodne z profilem ({len(_colbad)}): {_colbad}')
     sys.exit(1)
 
-_ids = set(re.findall(r'id="([^"]+)"', HTML)) | {'top'}
+_wszystkie_id = re.findall(r'\sid="([^"]+)"', HTML)
+_ids = set(_wszystkie_id) | {'top'}
 _links = re.findall(r'href="#([^"]+)"', HTML)
 _dead = sorted({a for a in _links if a not in _ids})
+# kotwice procedur źródłowych powstają z tytułów, więc pilnujemy kolizji: przy powtórzonym
+# id przeglądarka skacze do pierwszego wystąpienia i skorowidz prowadzi w złe miejsce
+_zdublowane = sorted({i for i in _wszystkie_id if _wszystkie_id.count(i) > 1})
+if _zdublowane:
+    print(f'  ⚠ zdublowane kotwice ({len(_zdublowane)}): {_zdublowane[:5]}')
+    sys.exit(1)
 _unused = sorted({m['file'] for m in MAN if is_good(m) and m['file'] not in USED_SHOTS})
 print(f'  kotwic / linków wewn.: {len(_ids)} / {len(_links)}')
 print(f'  ekrany dobre niewpięte: {len(_unused)}')
