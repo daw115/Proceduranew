@@ -2114,12 +2114,30 @@ def _mapa_obrazow():
 HASH2SHOT = _mapa_obrazow()
 
 
-def docx_html(nazwa):
+def slug(tekst, uzyte):
+    """Kotwica z tytułu: bez diakrytyków, małe litery, unikalna w obrębie dokumentu."""
+    s = tekst.lower().translate(str.maketrans('ąćęłńóśźż', 'acelnoszz'))
+    s = re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:52] or 'p'
+    n, kandydat = 1, s
+    while kandydat in uzyte:
+        n += 1
+        kandydat = f'{s}-{n}'
+    uzyte.add(kandydat)
+    return kandydat
+
+
+def docx_html(nazwa, prefiks, spis=None):
     """Przepisz procedurę źródłową z .docx na HTML: nagłówki, listy, tabele i ekrany.
 
     Obrazy z dokumentu Word rozpoznajemy po skrócie MD5 i podmieniamy na ekrany
     z repozytorium, żeby miały te same podpisy co reszta dokumentu.
+
+    Nagłówki dostają kotwice `prefiks-tytuł`, żeby dało się linkować do pojedynczego
+    scenariusza (np. ze skorowidza awaryjnego). Poziomy Worda 1–3 mapujemy na h4–h6,
+    głębsze na akapit `p.podkrok` — HTML kończy się na h6, a scalanie poziomów zrównywało
+    kroki rozwiązania ze scenariuszami. Struktura trafia do `spis`: (poziom, tytuł, kotwica).
     """
+    uzyte_kotwice = set()
     d = docx.Document(str(ROOT / nazwa))
     ns = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
           'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
@@ -2179,8 +2197,15 @@ def docx_html(nazwa):
             continue
         if styl_p.startswith('Heading'):
             zamknij_liste()
-            poziom = min(6, 3 + int(styl_p.split()[-1]) if styl_p.split()[-1].isdigit() else 5)
-            out.append(f'<h{poziom}>{esc(tekst)}</h{poziom}>')
+            ostatni = styl_p.split()[-1]
+            wlvl = int(ostatni) if ostatni.isdigit() else 2
+            kotwica = f'{prefiks}-{slug(tekst, uzyte_kotwice)}'
+            if spis is not None:
+                spis.append((wlvl, tekst, kotwica))
+            if wlvl <= 3:
+                out.append(f'<h{wlvl + 3} id="{kotwica}">{esc(tekst)}</h{wlvl + 3}>')
+            else:   # poniżej h6 nie ma już nagłówków: krok rozwiązania jako akapit z etykietą
+                out.append(f'<p class="podkrok" id="{kotwica}">{esc(tekst)}</p>')
         elif styl_p == 'List Paragraph' or re.match(r'^[A-Z]?\d{2,4}[\w/_.]*\s*[–\-]\s+\S', tekst):
             # wyliczenia plików („F109 – Merged CGM") bywają zwykłymi akapitami: robimy z nich listę
             lista.append(tekst)
@@ -2214,8 +2239,33 @@ def kreator_idcf():
 
 
 KREATOR_HTML = kreator_idcf()
-NOR_HTML = docx_html('FBA_TSO_NOR_03 - Walidacja domeny FBA_v0.21.docx')
-BUP_HTML = docx_html('FBA_TSO_BUP_03 - Walidacja domeny FBA_v0.31.docx')
+NOR_SPIS, BUP_SPIS = [], []
+NOR_HTML = docx_html('FBA_TSO_NOR_03 - Walidacja domeny FBA_v0.21.docx', 'nor03', NOR_SPIS)
+BUP_HTML = docx_html('FBA_TSO_BUP_03 - Walidacja domeny FBA_v0.31.docx', 'bup03', BUP_SPIS)
+
+
+def scenariusze_bup():
+    """Scenariusze awaryjne z BUP_03: nagłówki poziomu 3 w sekcji „Ryzyka".
+
+    Wcześniejsze poziomy to wstęp i przegląd procesu, więc do skorowidza bierzemy
+    dopiero to, co stoi po nagłówku sekcji z ryzykami.
+    """
+    poz, w_ryzykach = [], False
+    for wlvl, tytul, kotwica in BUP_SPIS:
+        if wlvl <= 2:
+            w_ryzykach = tytul.startswith('Ryzyka')
+            continue
+        if w_ryzykach and wlvl == 3:
+            m = re.search(r'\s*\(([^)]+)\)\s*$', tytul)
+            obszar = m.group(1) if m else 'cały proces'
+            poz.append((tytul[:m.start()].strip() if m else tytul,
+                        obszar.replace('weryfikacja domeny ', '').replace('weryfikacja w ', ''),
+                        kotwica))
+    return poz
+
+
+SCEN_BUP = scenariusze_bup()
+assert len(SCEN_BUP) >= 25, f'za mało scenariuszy BUP w skorowidzu: {len(SCEN_BUP)}'
 
 FRAG_A = bpd_punkty(FRAG_A)
 FRAG_BCD = bpd_punkty(FRAG_BCD)
@@ -2429,6 +2479,13 @@ h4.risk-h{background:var(--errbg);border-left:4px solid var(--err);padding:7px 1
   margin-top:22px;font-size:14.6px}
 details.gal>summary{cursor:pointer;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);
   border-radius:7px;font-size:13.3px}
+/* ── procedury źródłowe przepisane z Worda ── */
+p.podkrok{font-weight:600;margin:14px 0 4px;padding-left:11px;border-left:3px solid var(--line)}
+:target{scroll-margin-top:12px}
+h4[id^="nor03-"],h5[id^="nor03-"],h6[id^="nor03-"],
+h4[id^="bup03-"],h5[id^="bup03-"],h6[id^="bup03-"]{scroll-margin-top:12px}
+h6[id^="bup03-"]:target,p.podkrok:target{background:var(--warnbg);border-radius:4px;
+  box-shadow:0 0 0 6px var(--warnbg)}
 /* ── stopka / druk ── */
 footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-size:12.3px;color:var(--ink2)}
 @media print{
@@ -2525,7 +2582,8 @@ NAV = [
     ('ch', 'Kody ACK i komunikaty błędów', '#ack', []),
 
     ('part', 'Procedury awaryjne', '#cz5'),
-    ('ch', 'Skorowidz awaryjny: objaw → procedura', '#skorowidz', []),
+    ('ch', 'Skorowidz awaryjny: objaw → procedura', '#skorowidz', [
+        ('Objawy na pulpicie', '#skorowidz-fazy'), ('Awarie walidacji FBA', '#skorowidz-fba')]),
     ('ch', 'Tryby zastępcze i scenariusze awaryjne', '#awarie', [
         ('IVA BACKUP: zasady', '#hd-iva-backup'), ('ERR-I', '#hd-erri'),
         ('Process failed', '#hd-pf'), ('B1: brak transferu sFTP', '#B1'),
@@ -2693,6 +2751,23 @@ def render_skorowidz():
     return ('<table class="ref skorowidz"><thead><tr><th>Objaw / warunek</th><th>Faza</th>'
             '<th>Procedura fallbackowa</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>')
+
+
+def render_skorowidz_fba():
+    """Skorowidz awaryjny walidacji domeny FBA: objaw → rozwiązanie w BUP_03.
+
+    Scenariusze są przepisane w rozdz. o walidacji, ale w zwiniętym bloku z całą procedurą
+    źródłową. Bez tej tabeli dyspozytor nie trafia do nich po objawie.
+    """
+    rows = ''.join(
+        f'<tr><td><a href="#{k}">{esc(objaw)}</a></td>'
+        f'<td class="flow">{esc(obszar)}</td>'
+        f'<td><a href="#{k}">Szczegółowe rozwiązanie</a> '
+        f'<span class="code">BUP_03</span></td></tr>'
+        for objaw, obszar, k in SCEN_BUP)
+    return ('<table class="ref skorowidz"><thead><tr><th>Objaw / warunek</th><th>Obszar</th>'
+            '<th>Procedura</th></tr></thead>'
+            f'<tbody>{rows}</tbody></table>')
 
 
 def render_checklisty():
@@ -3065,10 +3140,18 @@ walidacyjnych NOR/BUP.</li>
 <li><b>Krok 2:</b> przejdź linkiem do procedury fallbackowej przy właściwej fazie.</li>
 <li><b>Gdzie są pełne opisy:</b> przy fazach, w rozdziałach <a href="#s4">4</a>
 i <a href="#s5">5</a>, razem z kontekstem iteracji.</li>
+<li><b>Awarie walidacji domeny FBA:</b> osobna tabela niżej, bo objawy dotyczą narzędzi
+(MinIO, Perun4V, Connector 2.0), a nie kafelka na pulpicie.</li>
 </ul></div>
 {shots(['screens/ccm/ccm-017.png'], {
     'screens/ccm/ccm-017.png': 'Legenda kolorów i oznaczeń kafelków, punkt wyjścia do rozpoznania objawu'})}
+<h3 id="skorowidz-fazy">§ Objawy na pulpicie: fallbacki przy fazach</h3>
 {render_skorowidz()}
+
+<h3 id="skorowidz-fba">§ Awarie walidacji domeny FBA: scenariusze BUP_03</h3>
+<p>Objawy z procedury backupowej walidacji domeny. Link prowadzi do scenariusza przepisanego
+w rozdz. <a href="#bup03">11.2</a>; blok z pełną treścią rozwija się sam.</p>
+{render_skorowidz_fba()}
 
 <h2 id="awarie">§ Tryby zastępcze i scenariusze awaryjne</h2>
 <div class="lead"><p>Tryby zastępcze i scenariusze awaryjne: IVA BACKUP, ERR-I, Process failed
