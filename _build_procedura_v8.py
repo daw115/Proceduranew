@@ -44,6 +44,48 @@ def on_plain_text(h, fn):
 
 
 # ── styl inżynierski: bez długich myślników ───────────────────────────────
+_CYTAT = re.compile(r'„[^„”"]*[”"]|"[^"]*"')
+
+
+def _ksztalt(w):
+    """Wzorzec kodu (cyfry → '#'); None, gdy słowo nie zawiera cyfry, więc nie jest kodem."""
+    return re.sub(r'\d+', '#', w) if any(c.isdigit() for c in w) else None
+
+
+def _endash_text(t):
+    """Półpauza w roli myślnika zdaniowego → pauza (normalizowana regułami niżej).
+
+    Bez zmian zostają:
+      • zakresy bez spacji: 'U01–U23', 'IDCC(b)–(e)', '50Hertz–PSE',
+      • zakresy kod – kod:  'ID2_1 – ID2_25',
+      • wartości wpisywane albo wybierane w narzędziu: „Process failed – v1",
+        „310 – Individual CB Validation" (zmiana zepsułaby polecenie dla dyspozytora).
+    """
+    if '–' not in t:
+        return t
+
+    def konwertuj(frag):
+        def zamien(m):
+            # spacje wokół myślnika zostają poza dopasowaniem (są w lookaround), stąd strip
+            a = re.search(r'\S+$', frag[:m.start()].rstrip())
+            b = re.match(r'\S+', frag[m.end():].lstrip())
+            if a and b:
+                k = _ksztalt(a.group())
+                if k is not None and k == _ksztalt(b.group()):
+                    return m.group()                    # zakres kod – kod
+            return '—'
+        # tylko półpauza oddzielona spacjami (albo otwierająca węzeł); zakresy bez spacji zostają
+        return re.sub(r'(?:(?<=\s)|^)–(?=\s|$)', zamien, frag)
+
+    out, i = [], 0
+    for m in _CYTAT.finditer(t):
+        out.append(konwertuj(t[i:m.start()]))
+        out.append(m.group())                           # treść w cudzysłowie bez zmian
+        i = m.end()
+    out.append(konwertuj(t[i:]))
+    return ''.join(out)
+
+
 def _nodash_text(t, after_close=False):
     """Zamiana długiego myślnika w pojedynczym węźle tekstowym.
 
@@ -52,6 +94,7 @@ def _nodash_text(t, after_close=False):
       'etykieta — opis' (krótka etykieta) → 'etykieta: opis'
       pozostałe wtrącenia w zdaniu        → przecinek
     """
+    t = _endash_text(t)
     if '—' not in t:
         return t
     if set(t.strip()) <= set('— /|,;.'):  # myślnik jako jedyna treść pola = brak wartości
