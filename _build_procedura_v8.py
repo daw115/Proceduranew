@@ -16,9 +16,9 @@ Założenia v8 (budowa od nowa):
   screens_manifest.json        — 309 ekranów (opis, jakość, podpis)
   process2_*.html / frag7_*.html — BPD (PSE-focused), harmonogram HLBP, maski, walidacja NOR/BUP, maile
 """
-import hashlib, json, re, html, sys
+import functools, hashlib, json, re, html, sys
 from pathlib import Path
-from collections import OrderedDict, defaultdict
+from collections import Counter, OrderedDict, defaultdict
 
 import docx
 import markdown
@@ -146,7 +146,12 @@ def shot(file, cap=None, cls='shot'):
     m = BYFILE[file]
     USED_SHOTS.add(file)
     cap = cap or m.get('caption') or m.get('shows') or ''
-    return (f'<figure class="{cls}"><img loading="lazy" src="{esc(file)}" alt="{esc(cap)}">'
+    # width/height rezerwują miejsce przed wczytaniem obrazu. Bez nich 1200 leniwych
+    # ekranów przesuwa treść w trakcie czytania, a skok do kotwicy ląduje obok celu,
+    # bo obrazy nad nią dopiero po skoku dostają swoją wysokość.
+    wh = m.get('_wh') or (0, 0)
+    rozm = f' width="{wh[0]}" height="{wh[1]}"' if 0 < wh[0] < 9999 else ''
+    return (f'<figure class="{cls}"><img loading="lazy" src="{esc(file)}"{rozm} alt="{esc(cap)}">'
             f'<figcaption>{esc(cap)}</figcaption></figure>')
 
 
@@ -187,7 +192,9 @@ def iconstrip(files):
         m = BYFILE[f]
         USED_SHOTS.add(f)
         cap = m.get('caption') or m.get('shows') or ''
-        cells.append(f'<span class="icell" title="{esc(cap)}"><img src="{esc(f)}" alt="{esc(cap)}">'
+        wh = m.get('_wh') or (0, 0)
+        rozm = f' width="{wh[0]}" height="{wh[1]}"' if 0 < wh[0] < 9999 else ''
+        cells.append(f'<span class="icell" title="{esc(cap)}"><img src="{esc(f)}"{rozm} alt="{esc(cap)}">'
                      f'<small>{esc(cap[:64])}</small></span>')
     return f'<div class="iconstrip">{"".join(cells)}</div>' if cells else ''
 
@@ -335,17 +342,29 @@ ENUM2TILE = {
 }
 
 
+@functools.lru_cache(maxsize=None)
+def wymiary_pliku(sciezka):
+    """Rozmiar obrazu spoza manifestu (kafelki) albo pusty napis."""
+    try:
+        with Image.open(ROOT / sciezka) as im:
+            return f' width="{im.size[0]}" height="{im.size[1]}"'
+    except Exception:
+        return ''
+
+
 def tile(colname, enum):
     lab, _ = STATUS_PL.get(enum, (enum, 'idle'))
+    plik = f'img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}'
     return (f'<span class="tcell" title="{esc(colname)}: {esc(lab)} ({esc(enum)})">'
-            f'<img class="tile" src="img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}" alt="{esc(lab)}">'
+            f'<img class="tile" src="{plik}"{wymiary_pliku(plik)} alt="{esc(lab)}">'
             f'<span class="tlab">{esc(colname)}</span></span>')
 
 
 def tile_only(enum, title=''):
     lab, _ = STATUS_PL.get(enum, (enum, 'idle'))
-    return (f'<img class="tile" title="{esc(title or lab)}" alt="{esc(lab)}" '
-            f'src="img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}">')
+    plik = f'img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}'
+    return (f'<img class="tile"{wymiary_pliku(plik)} title="{esc(title or lab)}" '
+            f'alt="{esc(lab)}" src="{plik}">')
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -1564,7 +1583,7 @@ def render_legend():
     ]
     for src, enum, lab in extra:
         if (ROOT / src).exists():
-            rows.append(f'<tr><td class="tl"><img class="tile" src="{src}" alt="{esc(lab)}"></td>'
+            rows.append(f'<tr><td class="tl"><img class="tile" src="{src}"{wymiary_pliku(src)} alt="{esc(lab)}"></td>'
                         f'<td class="enum"><code>{esc(enum)}</code></td><td>{esc(lab)}</td></tr>')
     return ('<table class="ref legend"><thead><tr><th>Kafelek</th><th>Status w systemie</th>'
             f'<th>Znaczenie</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
@@ -2153,6 +2172,109 @@ def docx_html(nazwa):
     return '\n'.join(out)
 
 
+def _norm_txt(s):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', s))).strip().lower()
+
+
+def tabela_ryzyk(h):
+    """Numer ryzyka → tytuł, z tabel o nagłówku „# | Ryzyka" (bywa ich w dokumencie kilka)."""
+    numery = {}
+    for tab in re.findall(r'<table[^>]*>.*?</table>', h, re.S):
+        wiersze = re.findall(r'<tr[^>]*>(.*?)</tr>', tab, re.S)
+        naglowek = [_norm_txt(c) for c in re.findall(r'<th[^>]*>(.*?)</th>', wiersze[0], re.S)]
+        if naglowek[:1] != ['#'] or not any('ryzyk' in c for c in naglowek[1:]):
+            continue        # np. „# | Process | Narzędzie" też ma numery w pierwszej kolumnie
+        for w in wiersze[1:]:
+            kom = [_norm_txt(c) for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', w, re.S)]
+            if len(kom) >= 2 and re.fullmatch(r'\d+(?:\.\d+)?', kom[0]):
+                numery.setdefault(kom[0], kom[1])
+    return numery
+
+
+def kotwice_ryzyk(h, prefix, zapas=None):
+    """Kotwice na sekcjach ryzyk transkrypcji i działające odwołania „Ryzyko N".
+
+    Procedury NOR_03 i BUP_03 odsyłają do opisów ryzyk 26 razy („postępuj zgodnie
+    z opisem w Ryzyko 3"), a rozdział ma 130 stron druku, więc bez linku takie
+    odesłanie oznacza przewijanie na oślep. Numery bierzemy z tabeli ryzyk danego
+    dokumentu, a tytuły z tej tabeli pokrywają się co do znaku z nagłówkami sekcji,
+    bo pochodzą z tego samego pliku Worda.
+
+    NOR_03 wymienia te same 34 ryzyka co BUP_03 (numeracja i tytuły zgodne co do
+    znaku), ale opisuje je tylko BUP_03. Dlatego odwołania bez własnej sekcji
+    kierujemy do `zapas`, i tylko wtedy, gdy tytuł pod tym numerem się zgadza.
+    """
+    norm = _norm_txt
+    numery = tabela_ryzyk(h)
+    if not numery:
+        return h, 0, 0, {}
+
+    tyt2id = {t: f'{prefix}-r{n.replace(".", "-")}' for n, t in numery.items()}
+    zakotwiczone = set()
+
+    def anchor(m):
+        cel = tyt2id.get(norm(m.group(2)))
+        if not cel or cel in zakotwiczone:
+            return m.group(0)
+        zakotwiczone.add(cel)
+        return f'<{m.group(1)} id="{cel}">{m.group(2)}</{m.group(1)}>'
+
+    h = re.sub(r'<(h[3-6])>(.*?)</\1>', anchor, h, flags=re.S)
+    n_kotwic = len(zakotwiczone)
+
+    def cel_dla(num):
+        cel = f'{prefix}-r{num.replace(".", "-")}'
+        if cel in zakotwiczone:
+            return cel
+        if zapas and num in zapas and zapas[num][1] == numery.get(num):
+            return zapas[num][0]        # opis tego ryzyka stoi w drugim dokumencie
+        return None
+
+    n_link = 0
+
+    def linkuj(t):
+        nonlocal n_link
+
+        def sub(m):
+            nonlocal n_link
+            cel = cel_dla(m.group(2))
+            if not cel:
+                return m.group(0)
+            n_link += 1
+            # linkujemy całą frazę, nie samą cyfrę: większy cel kliknięcia, a przy okazji
+            # treść linku nie jest liczbą, którą fix_refs() bierze za odesłanie do rozdziału
+            return f'<a href="#{cel}">{m.group(1)} {m.group(2)}</a>'
+        return re.sub(r'\b(Ryzyk[a-zć]*)\s+(\d+(?:\.\d+)?)\b', sub, t)
+
+    h = on_plain_text(h, linkuj)
+
+    # tabela ryzyk staje się spisem treści rozdziału: tytuł prowadzi do sekcji.
+    # Podmiana tylko wewnątrz tabel ryzyk — wzorzec „<td>liczba</td><td>tekst</td>" pasuje
+    # też do wykazu plików i kroków procesu, a tam numer nie oznacza ryzyka.
+    def tytul_w_tabeli(m):
+        nonlocal n_link
+        cel = cel_dla(norm(m.group(1)))
+        # w NOR_03 kolumna obok numeru bywa kolejnym numerem („4" / „4.1"), a nie tytułem
+        if not cel or norm(m.group(2)) != numery.get(norm(m.group(1))):
+            return m.group(0)
+        n_link += 1
+        return f'<td>{m.group(1)}</td><td><a href="#{cel}">{m.group(2)}</a></td>'
+
+    def w_tabeli_ryzyk(m):
+        tab = m.group(0)
+        wiersze = re.findall(r'<tr[^>]*>(.*?)</tr>', tab, re.S)
+        naglowek = [norm(c) for c in re.findall(r'<th[^>]*>(.*?)</th>', wiersze[0], re.S)]
+        if naglowek[:1] != ['#'] or not any('ryzyk' in c for c in naglowek[1:]):
+            return tab
+        return re.sub(r'<td>(\d+(?:\.\d+)?)</td>\s*<td>([^<]*)</td>', tytul_w_tabeli, tab)
+
+    h = re.sub(r'<table[^>]*>.*?</table>', w_tabeli_ryzyk, h, flags=re.S)
+    # mapa dla drugiego dokumentu: numer → (kotwica, tytuł)
+    mapa = {n: (f'{prefix}-r{n.replace(".", "-")}', t) for n, t in numery.items()
+            if f'{prefix}-r{n.replace(".", "-")}' in zakotwiczone}
+    return h, n_kotwic, n_link, mapa
+
+
 def kreator_idcf():
     """Procedura ręcznej generacji GLSK/CBCORA/RA w KreatorIDCF, przepisana z osobnego pliku."""
     t = (ROOT / 'Procedura_KreatorIDCF_GLSK_CBCORA.html').read_text(encoding='utf-8')
@@ -2177,6 +2299,9 @@ def kreator_idcf():
 KREATOR_HTML = kreator_idcf()
 NOR_HTML = docx_html('FBA_TSO_NOR_03 - Walidacja domeny FBA_v0.21.docx')
 BUP_HTML = docx_html('FBA_TSO_BUP_03 - Walidacja domeny FBA_v0.31.docx')
+# BUP_03 opisuje ryzyka, NOR_03 tylko je wymienia, więc najpierw powstają kotwice w BUP
+BUP_HTML, _bup_a, _bup_l, _bup_map = kotwice_ryzyk(BUP_HTML, 'bup')
+NOR_HTML, _nor_a, _nor_l, _ = kotwice_ryzyk(NOR_HTML, 'nor', zapas=_bup_map)
 
 FRAG_A = bpd_punkty(FRAG_A)
 FRAG_BCD = bpd_punkty(FRAG_BCD)
@@ -2414,7 +2539,13 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
   table.pulpit th.chan,table.pulpit th.t,table.pulpit td.t,table.pulpit td.chan{width:auto;font-size:8px}
   table.ref,main table:not([class]),table.states{font-size:9.4px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-  h2{break-after:avoid}
+  /* nagłówek na dole strony bez treści pod spodem zmusza do przewracania kartki w tę i z powrotem */
+  h2,h3,h4,h5,h6{break-after:avoid}
+  /* pojedyncza linia akapitu oderwana od reszty czyta się jak urwane zdanie */
+  p,li,td,th{orphans:2;widows:2}
+  /* nagłówek tabeli powtarzany na każdej stronie: katalog stanów i pulpit ciągną się długo */
+  thead{display:table-header-group}
+  figcaption{break-before:avoid}
   /* część zaczyna nową stronę; bez wypełnienia, żeby nie zalewać wydruku tuszem */
   .part{break-before:page;background:#fff;color:var(--ink);border-top:3px solid var(--ink);
     border-radius:0;padding:10px 0 6px;font-size:18px}
@@ -3196,6 +3327,28 @@ _zle = [m.group(0) for m in re.finditer(r'<a href="#([^"]+)">(?:rozdz\.\s*)?\d+(
         if m.group(1) not in NUMS]
 assert not _zle, f'odwołania liczbowe do nienumerowanych celów: {_zle[:5]}'
 
+# Skok do kotwicy wewnątrz zwiniętego <details> (62 kotwice: karty stanów, ryzyka NOR/BUP).
+# Przeglądarka sama rozwija sekcję, ale przewija PRZED rozwinięciem, więc ląduje kilkadziesiąt
+# tysięcy pikseli obok celu. Po rozwinięciu trzeba przewinąć drugi raz.
+REVEAL_JS = """<script>
+(function(){
+  function reveal(){
+    var id = decodeURIComponent(location.hash.slice(1));
+    if(!id) return;
+    var el = document.getElementById(id);
+    if(!el) return;
+    var zwiniete = false;
+    for (var p = el.parentElement; p; p = p.parentElement)
+      if (p.tagName === 'DETAILS' && !p.open) { p.open = true; zwiniete = true; }
+    if (zwiniete || Math.abs(el.getBoundingClientRect().top) > innerHeight)
+      requestAnimationFrame(function(){ el.scrollIntoView(); });
+  }
+  addEventListener('hashchange', reveal);
+  addEventListener('DOMContentLoaded', reveal);
+  addEventListener('load', reveal);
+})();
+</script>"""
+
 COMMENTS = ''
 _cw = ROOT / '_comments_widget.html'
 if _cw.exists():
@@ -3220,6 +3373,7 @@ HTML = f"""<!DOCTYPE html>
 <main>{BODY}</main>
 </div>
 {COMMENTS}
+{REVEAL_JS}
 </body>
 </html>
 """
@@ -3542,7 +3696,14 @@ _tekst = html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<script.*?</script>', ''
 _bezosob = {w: len(re.findall(r'\b' + w, _tekst, re.I))
             for w in ('należy', 'trzeba', 'można', 'powin')}
 _bezosob = {w: n for w, n in _bezosob.items() if n}
+print(f'  kotwice ryzyk NOR/BUP: {_nor_a}+{_bup_a} (odwołań: {_nor_l}+{_bup_l})')
 print(f'  form bezosobowych    : {sum(_bezosob.values())}')
+
+# powtórzony id psuje skoki: przeglądarka trafia zawsze w pierwsze wystąpienie
+_dup = [i for i, n in Counter(re.findall(r'id="([^"]+)"', HTML)).items() if n > 1]
+if _dup:
+    print(f'  ⚠ powtórzone kotwice ({len(_dup)}): {_dup[:5]}')
+    sys.exit(1)
 if _bezosob:
     print(f'  ⚠ formy bezosobowe w dokumencie: {_bezosob}')
     sys.exit(1)

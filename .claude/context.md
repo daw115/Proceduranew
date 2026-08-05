@@ -365,6 +365,36 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Weryfikacja w Chromium: 1217/1217 obrazów wczytanych, 0 błędów konsoli, 0 odpowiedzi ≥400,
   **0 przewijania poziomego także po rozwinięciu wszystkich `<details>`** (wcześniej 298 px).
 
+## v8 — nawigacja po rozdz. 11 i stabilność układu (05.08, jedenasta tura)
+- **Rozdz. 11 (walidacja FBA) to 26 % tekstu i 47 % ekranów dokumentu, a miał 2 podtytuły
+  w nawigacji i zero kotwic.** Transkrypcje odsyłają same do siebie („postępuj zgodnie z opisem
+  w Ryzyko 3"), co przy 130 stronach druku znaczyło przewijanie na oślep.
+  - `tabela_ryzyk()` czyta numer → tytuł z tabel o nagłówku „# | Ryzyka" (dokument ma ich kilka;
+    wybór po nagłówku, bo tabela kroków procesu też ma numery w pierwszej kolumnie).
+  - `kotwice_ryzyk()` nadaje sekcjom kotwice `bup-rN` (tytuły z tabeli pokrywają się co do znaku
+    z nagłówkami, bo pochodzą z tego samego pliku Worda) i zamienia odwołania na linki.
+    **34 kotwice, 97 linków.**
+  - NOR_03 wymienia te same 34 ryzyka co BUP_03 (numeracja i tytuły zgodne co do znaku),
+    ale opisuje je tylko BUP_03, więc 42 odwołania z NOR kierowane są do sekcji BUP —
+    i tylko wtedy, gdy tytuł pod danym numerem się zgadza (`zapas`).
+  - Tabela ryzyk stała się spisem treści rozdziału: tytuł prowadzi do sekcji.
+  - PUŁAPKA: pierwsza wersja podmieniała `<td>liczba</td><td>tekst</td>` w całym dokumencie,
+    więc linkami do ryzyk stały się nazwy plików i kroki procesu. Podmiana musi biec
+    **wewnątrz tabel ryzyk**, a treść komórki musi zgadzać się z tytułem spod tego numeru.
+  - Linkujemy całą frazę („Ryzyko 3"), nie samą cyfrę: treść linku będąca liczbą jest dla
+    `fix_refs()` odesłaniem do rozdziału i wywala asercję.
+- **Skok do kotwicy w zwiniętym `<details>` lądował kilkadziesiąt tysięcy pikseli obok celu**
+  (62 kotwice, w tym karty stanów `st-*` linkowane z tabel zdarzeń — defekt był tu od v8).
+  Przeglądarka rozwija sekcję, ale przewija przed rozwinięciem. `REVEAL_JS` przewija drugi raz.
+- **Wszystkie 1217 obrazów dostało `width`/`height`** (rozmiary są już w manifeście jako `_wh`;
+  kafelki i ikony czytane przez `wymiary_pliku()`). Bez tego leniwe ekrany rozpychały treść
+  w trakcie czytania i sam `REVEAL_JS` nie wystarczał: cel uciekał w dół po każdym doczytanym
+  obrazie (kontrola: 12 kotwic, wszystkie lądują w kadrze; wcześniej `top` rzędu 45 000 px).
+- Druk przy skali 1:1 dostał typografię: `break-after:avoid` na h2–h6 (nie tylko h2),
+  `orphans/widows`, `thead` powtarzany na każdej stronie, podpis nieodrywany od ekranu.
+  450 → 453 strony.
+- Nowa asercja: powtórzony `id` przerywa build (przeglądarka skacze zawsze w pierwszy).
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
