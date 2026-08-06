@@ -1,0 +1,412 @@
+{
+ "wersja": "v8.0",
+ "data": "31.07.2026",
+ "tytul": "Procedura operacyjna procesu IDCC dla dyspozytora PSE (TSO)",
+ "naglowki": [
+  {
+   "poziom": 2,
+   "kotwica": "karta",
+   "tytul": "Karta dokumentu"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-metryka",
+   "tytul": "Metryka"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-historia",
+   "tytul": "Historia zmian"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-zasady",
+   "tytul": "Zasady stosowania procedury"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-oznaczenia",
+   "tytul": "System oznaczeń"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-zrodla",
+   "tytul": "Dokumenty źródłowe"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s1",
+   "tytul": "1. Proces IDCC: cel, zakres i podział na grupy"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "role",
+   "tytul": "1.4 Role, odpowiedzialności i eskalacja"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "bpd",
+   "tytul": "2. Kontekst procesu: Business Process Description"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "proc-pse",
+   "tytul": "PSE: skróty, zakres i pliki wejściowe"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "proc-a",
+   "tytul": "IDCC(a): kroki istotne dla PSE"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "proc-bcd",
+   "tytul": "IDCC(b)–(d): wspólny przebieg, kroki istotne dla PSE"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s2",
+   "tytul": "3. Pulpit dyspozytorski: układ i język"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "s2-uklad",
+   "tytul": "3.1 Układ pulpitu IDCC(a)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "s2-uklad-be",
+   "tytul": "3.2 Układ pulpitu IDCC(b)–(e)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "s2-podst",
+   "tytul": "3.3 Podstawienie iteracji: jak czytać kod FIDx"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "s2-profile",
+   "tytul": "3.4 Profile kolumn: które kanały dotyczą której pozycji"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s2-legenda",
+   "tytul": "4. Legenda kafelków"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s2-czasy",
+   "tytul": "5. Bramki czasowe TET/CET i harmonogram HLBP"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "harmonogram",
+   "tytul": "Harmonogram HLBP (CCCt 4.2): bramki czasowe"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "maski",
+   "tytul": "6. Identyfikatory: maski plików, numery komunikatów i ścieżki"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "opisy-plikow",
+   "tytul": "6.1 Opisy plików per typ i profil pulpitu"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s6",
+   "tytul": "7. Przebieg nominalny iteracji"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "happyday",
+   "tytul": "Przebieg nominalny (stan poprawny): krok po kroku"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s3",
+   "tytul": "8. Obsługa CCM: czynności ręczne krok po kroku"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "ccm-instrukcja",
+   "tytul": "8.1 Instrukcja użytkownika CCM: pełna treść"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "ccm-pokrycie",
+   "tytul": "Pokrycie instrukcji użytkownika CCM"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s4",
+   "tytul": "9. Grupa I: IDCC(a), iteracja dzienna"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "s4-pulpit",
+   "tytul": "9.1 Pulpit IDCC(a)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "A1",
+   "tytul": "Faza A1: Distribution of Initial Data"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "A2",
+   "tytul": "Faza A2: Open gates for AC (Allocation Constraints)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "A3",
+   "tytul": "Faza A3: Individual CB and ATC validation"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "A4",
+   "tytul": "Faza A4: Final ID ATC extraction"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "A5",
+   "tytul": "Faza A5: MCR Data Gathering / Shadow Auction (MD250)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "A6",
+   "tytul": "Faza A6: Changing individual factors (rLTAincl / rAmrId)"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "s5",
+   "tytul": "10. Grupa II: IDCC(b)–(e), iteracje śróddzienne"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "s5-pulpit",
+   "tytul": "10.1 Pulpit iteracji śróddziennej"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F0",
+   "tytul": "Faza 0: Przygotowanie dyżuru"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F1",
+   "tytul": "Faza 1: TSO Data Gathering (dane wejściowe PSE)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F2",
+   "tytul": "Faza 2: CGM merging, RefProg, Initial FB Computation (składowe paczki)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F3",
+   "tytul": "Faza 3: Individual Validation FBA (paczka → Perun4V → IVA)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F4",
+   "tytul": "Faza 4: Walidacja domeny ATC (tor równoległy)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F5",
+   "tytul": "Faza 5: Allocation Constraints (AC)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F6",
+   "tytul": "Faza 6: ID ATC Extraction i finalne NTC"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "F7",
+   "tytul": "Faza 7: Zamknięcie iteracji i dokumentacja"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "walidacja",
+   "tytul": "11. Walidacja domeny FBA (DA/LTA): przebieg operacyjny"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "nor03",
+   "tytul": "11.1 Procedura źródłowa NOR_03: tryb normalny (przepisana w całości)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "bup03",
+   "tytul": "11.2 Procedura źródłowa BUP_03: tryb backupowy (przepisana w całości)"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "ryzyka",
+   "tytul": "12. Ryzyka procesu IDCC"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "ukody",
+   "tytul": "12.1 Ryzyka uniwersalne U01–U23: skorowidz"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "rkarty",
+   "tytul": "12.2 Pełne karty ryzyk R01–R29"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "ryzyka-app",
+   "tytul": "12.3 Ryzyka według aplikacji: skorowidz narzędziowy"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "ack",
+   "tytul": "13. Kody ACK i komunikaty błędów"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "ccm-kody",
+   "tytul": "Komunikaty walidacyjne aplikacji CCM (kody 20–75)"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "skorowidz",
+   "tytul": "14. Skorowidz awaryjny: objaw → procedura"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "skorowidz-fazy",
+   "tytul": "14.1 Objawy na pulpicie: fallbacki przy fazach"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "skorowidz-fba",
+   "tytul": "14.2 Awarie walidacji domeny FBA: scenariusze BUP_03"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "awarie",
+   "tytul": "15. Tryby zastępcze i scenariusze awaryjne"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "zasady",
+   "tytul": "16. Zasady szczególne i dopuszczone działania backupowe"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "v52-s6",
+   "tytul": "Tryb backupowy: użycie narzędzi wewnętrznych"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "kreator",
+   "tytul": "16.1 Ręczna generacja GLSK, CBCORA i RA w KreatorIDCF"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "stany",
+   "tytul": "17. Katalog stanów kafelków (uniwersalny, per kod FIDx)"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "kat-legenda",
+   "tytul": "17.1 Kategorie działania A–D"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "stany-831",
+   "tytul": "17.2 Katalog stanów AC dla IDCC(a): FID1-831"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "stany-921",
+   "tytul": "17.3 Katalog stanów Final Intraday NTC dla IDCC(a): FID1-921"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "procedury",
+   "tytul": "18. Procedury P01–P06 i procedury narzędziowe"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "narzedzia",
+   "tytul": "19. Narzędzia, kanały i kontakty"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "kontakty",
+   "tytul": "Kontakty operacyjne i eskalacja"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "refer",
+   "tytul": "20. Dane referencyjne"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "buckety",
+   "tytul": "Buckety MinIO"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "mapa",
+   "tytul": "Mapa relacji narzędzie ↔ ryzyko ↔ procedura"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "todo",
+   "tytul": "20.1 Rejestr kwestii otwartych"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "maile",
+   "tytul": "21. Szablony maili Core ID"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "proc-mail",
+   "tytul": "Szablony maili operacyjnych (Core ID)"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "zapisy",
+   "tytul": "22. Zapisy z dyżuru"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-a4",
+   "tytul": "22.1 Karta A.4: formularz zapisu"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "karta-a4-kiedy",
+   "tytul": "22.2 Kiedy wpis jest obowiązkowy"
+  },
+  {
+   "poziom": 2,
+   "kotwica": "check",
+   "tytul": "23. Checklisty dyżuru i stickery"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "punkt",
+   "tytul": "23.1 Obsługa procesu na punkcie: karta skrócona"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "check-listy",
+   "tytul": "23.2 Checklisty kontrolne"
+  },
+  {
+   "poziom": 3,
+   "kotwica": "stickery",
+   "tytul": "23.3 Stickery: krótkie kroki działania"
+  }
+ ]
+}
