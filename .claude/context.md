@@ -627,6 +627,48 @@ formalnej przy kompletnej treści. Wszystkie uzupełnione w tej turze.
 - Dokument: 922 KB, 337 kotwic (0 zdublowanych) / 1102 linki wewnętrzne (0 martwych),
   22 rozdziały, PDF 311 stron / 17,8 MB.
 
+## v8 — scalenie czterech równoległych gałęzi (06.08, tura scalająca)
+Cztery PR-y (#10, #11, #12, #13) odbiły się od tego samego commita `main` i każdy przebudował
+generator, więc scalenie wymagało rozstrzygnięć merytorycznych, nie tylko tekstowych.
+
+- **Instrukcja użytkownika CCM była zrobiona dwa razy, dwoma sposobami.** #10 przepisał ją
+  dosłownie z PDF (`instrukcja_ccm()`, 147 ekranów dopasowanych po miniaturze), #11 odrzucił tę
+  drogę i przepisał treść na czynności C.14–C.18 plus tabelę kodów CCM 20–75 i mapę pokrycia.
+  Zarzut #11 (warstwa tekstowa PDF zepsuta justowaniem: „U żytkownik", „p owoduje") sprawdzony
+  na wyniku #10: **0 wystąpień**, transkrypcja jest czysta. Obie wersje zostają, bo dają różną
+  treść: czynności prowadzą przez dyżur, transkrypcja rozstrzyga w sprawach, których czynności
+  nie opisują.
+- **Katalog stanów FID1-921 też powstał dwa razy.** Zostaje `przyklady_md()` z #10 (parametr
+  nazwy pliku obsługuje oba katalogi), z #11 dochodzi dynamiczny licznik stanów i odesłanie do
+  karty uniwersalnej FIDx-921, opis rozdziału łączy oba.
+- **Duplikaty czysto techniczne zredukowane do jednej implementacji**: rozwijanie `<details>`
+  przy skoku (#12 i #13; zostaje `REVEAL_JS` z #12, bo przewija drugi raz po rozwinięciu),
+  asercja powtórzonego `id` (#12 i #13), naprawa skali druku w `kreator_idcf()` (#11 i #12;
+  zostaje wariant #12 z klasą `shot fit`).
+- **Dwie interakcje, których żadna gałąź nie mogła zobaczyć osobno:**
+  1. `kotwice_ryzyk()` (#12) dopasowywało nagłówki wzorcem **bez atrybutów**, a `docx_html()`
+     (#13) nadaje im teraz `id` z tytułu. Po scaleniu żadne z 34 ryzyk nie dostałoby kotwicy,
+     a 97 odwołań „Ryzyko N" przestałoby działać **bez śladu w buildzie** (link po prostu nie
+     powstaje, więc asercja martwych kotwic milczy). Wzorzec przepuszcza teraz atrybuty, a numer
+     ryzyka dostaje osobną kotwicę `<a id>` przed nagłówkiem. Ryzyka podnumerowane (poziom Worda
+     4–5, u nas `p.podkrok`) mają własny przebieg dopasowania, inaczej ginęło 5 kotwic i 15 linków.
+  2. Asercja „zero form bezosobowych" (#12) trafiła na transkrypcję instrukcji CCM z #10:
+     21 wystąpień. `_CEL` obsługuje zdanie celowe otwierające zdanie („Aby zamknąć okno należy
+     kliknąć" → „Aby zamknąć okno, kliknij"), które jest poprawnym rozkaźnikiem, w odróżnieniu
+     od zdania względnego blokowanego przez `_PODRZEDNE`. Reszta przez `STYL`.
+     Podobnie asercja „zero znaków zapytania" (#11) trafiła na kwestię otwartą z materiału #10:
+     skierowana do rejestru jako KW-07, zamiast osłabiania asercji.
+- **Usterka znaleziona przy okazji (pochodzi z #10)**: w `ryzyka_per_aplikacja()` podmiana
+  otwierającego `<h1>` wymagała numeru w tytule, a zamykający `</h1>` leciał bezwarunkowo, więc
+  „Podsumowanie agregacji" dawało `<h1>…</h4>` i drugi h1 w dokumencie.
+- Wygenerowane pliki nigdy nie były scalane tekstowo, tylko przebudowywane z połączonego
+  generatora po każdym kroku.
+- Stan po scaleniu: **24 rozdziały**, 18 czynności ręcznych, 313 stanów z triage A–D, rejestr
+  kwestii otwartych, 450 kotwic / 1601 linków wewnętrznych (0 martwych), 1404 obrazy
+  (0 nieładujących się), 0 form bezosobowych, 0 błędów konsoli, brak przewijania poziomego
+  także po rozwinięciu wszystkich `<details>`. HTML 1198 KB, PDF **543 strony** A4 / 22,4 MB
+  ze spisem treści i 81 zakładkami.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
