@@ -331,6 +331,344 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 909 KB, 591 figur, 1217 obrazów (0 nieładujących się), 276 kotwic / 1041 linków,
   22 rozdziały, PDF **311 stron** / 843 obrazy.
 
+## v8 — styl inżynierski w treściach importowanych + skala druku (05.08, dziesiąta tura)
+- **Regresja stylu z dziewiątej tury usunięta.** Przepisanie NOR_03/BUP_03, wycinka v5.2
+  i Kreatora IDCF wniosło z powrotem formy bezosobowe, których siódma tura się pozbyła:
+  161 × „należy", 27 × „powinien", 15 × „można". Teraz **0** i pilnuje tego asercja w buildzie
+  (`form bezosobowych` = 0, inaczej exit 1), bo każdy kolejny import wniesie je ponownie.
+- `_rozkaz()` (na tekście węzłów, źródła bez zmian) zamienia „należy [wtrącenie] <bezokolicznik>"
+  na tryb rozkazujący z zachowaniem szyku: „należy w polu X wpisać numer" → „wpisz w polu X numer".
+  Słownik `ROZKAZ` (71 czasowników) powstał z **wykazu form faktycznie występujących**
+  w dokumencie, nie ze zgadywania.
+  - Zdanie podrzędne blokuje zamianę (`_PODRZEDNE`): „Lista plików, które należy pobrać"
+    zostaje, bo „które pobierz" byłoby błędem. Takie zdania przebudowane ręcznie przez `STYL`
+    („Lista plików do pobrania").
+  - Dalsze człony wyliczenia odmieniane w miejscu (`_SPOJNIK`), inaczej zdanie zostaje w pół drogi:
+    „wpisz … , a następnie kliknąć Apply". Wtrącenie z „należy" albo ze spójnikiem podrzędnym
+    wyklucza człon (pułapka: „wgraj pliki, które uprzednio należy pobrać" → „należy pobierz").
+  - Łańcuchy telegraficzne (`_STRZALKA`, `_KROK1`): „Działanie: pobrać ZIP → wgrać → uruchomić"
+    → „pobierz ZIP → wgraj → uruchom". Dotyczy kart ryzyk, kodów ACK i scenariuszy S.x.
+- `STYL` urósł do 60 wpisów (149 trafień). **Każdy wzorzec musi trafić** — `STYL_PUDLA` przerywa
+  build, gdy wzorzec rozminie się ze źródłem (poprawka przepadała po cichu; pierwsza wersja
+  trzech wpisów nie działała przez `\xa0` i przez to, że `styl()` biegnie przed `_rozkaz()`).
+- Przy okazji: 16 surowych `**` z wycinka v5.2 → `<strong>`, literówki transkrypcji
+  (możliowości, obliczeńń, MnIO, Mesage Viewer, „od stronu"), spacje przed przecinkiem.
+- **PDF drukował się w skali 67 %.** Osiem ekranów Kreatora IDCF traciło klasę `shot`
+  (`re.sub(r'class="[^"]*"')` czyścił klasy PO wstawieniu figur), więc zrzuty 1145–1184 px
+  wychodziły poza kolumnę. Chrome włączał wtedy shrink-to-fit: strona mieściła viewport
+  1112 px w skali 2.0833 zamiast 741 px w skali 3.125, czyli **cały dokument, łącznie z tekstem,
+  drukował się o jedną trzecią mniejszy**, a 311 stron brało się właśnie z tego pomniejszenia.
+  Po poprawce druk jest 1:1 i ma **450 stron** — to nie jest regresja, tylko właściwa wielkość.
+  Diagnoza z nagłówka strumienia strony: `… 0 0 … cm` + `0 0 <szer> <wys> re`.
+- Figury wpięte w tok listy dostają `shot fit` (mieszczą się w kolumnie, bez ramki z przewijaniem);
+  ramka przewijana zostaje tam, gdzie figura stoi samodzielnie. Build odrzuca figurę bez klasy `shot`.
+- Weryfikacja w Chromium: 1217/1217 obrazów wczytanych, 0 błędów konsoli, 0 odpowiedzi ≥400,
+  **0 przewijania poziomego także po rozwinięciu wszystkich `<details>`** (wcześniej 298 px).
+
+## v8 — nawigacja po rozdz. 11 i stabilność układu (05.08, jedenasta tura)
+- **Rozdz. 11 (walidacja FBA) to 26 % tekstu i 47 % ekranów dokumentu, a miał 2 podtytuły
+  w nawigacji i zero kotwic.** Transkrypcje odsyłają same do siebie („postępuj zgodnie z opisem
+  w Ryzyko 3"), co przy 130 stronach druku znaczyło przewijanie na oślep.
+  - `tabela_ryzyk()` czyta numer → tytuł z tabel o nagłówku „# | Ryzyka" (dokument ma ich kilka;
+    wybór po nagłówku, bo tabela kroków procesu też ma numery w pierwszej kolumnie).
+  - `kotwice_ryzyk()` nadaje sekcjom kotwice `bup-rN` (tytuły z tabeli pokrywają się co do znaku
+    z nagłówkami, bo pochodzą z tego samego pliku Worda) i zamienia odwołania na linki.
+    **34 kotwice, 97 linków.**
+  - NOR_03 wymienia te same 34 ryzyka co BUP_03 (numeracja i tytuły zgodne co do znaku),
+    ale opisuje je tylko BUP_03, więc 42 odwołania z NOR kierowane są do sekcji BUP —
+    i tylko wtedy, gdy tytuł pod danym numerem się zgadza (`zapas`).
+  - Tabela ryzyk stała się spisem treści rozdziału: tytuł prowadzi do sekcji.
+  - PUŁAPKA: pierwsza wersja podmieniała `<td>liczba</td><td>tekst</td>` w całym dokumencie,
+    więc linkami do ryzyk stały się nazwy plików i kroki procesu. Podmiana musi biec
+    **wewnątrz tabel ryzyk**, a treść komórki musi zgadzać się z tytułem spod tego numeru.
+  - Linkujemy całą frazę („Ryzyko 3"), nie samą cyfrę: treść linku będąca liczbą jest dla
+    `fix_refs()` odesłaniem do rozdziału i wywala asercję.
+- **Skok do kotwicy w zwiniętym `<details>` lądował kilkadziesiąt tysięcy pikseli obok celu**
+  (62 kotwice, w tym karty stanów `st-*` linkowane z tabel zdarzeń — defekt był tu od v8).
+  Przeglądarka rozwija sekcję, ale przewija przed rozwinięciem. `REVEAL_JS` przewija drugi raz.
+- **Wszystkie 1217 obrazów dostało `width`/`height`** (rozmiary są już w manifeście jako `_wh`;
+  kafelki i ikony czytane przez `wymiary_pliku()`). Bez tego leniwe ekrany rozpychały treść
+  w trakcie czytania i sam `REVEAL_JS` nie wystarczał: cel uciekał w dół po każdym doczytanym
+  obrazie (kontrola: 12 kotwic, wszystkie lądują w kadrze; wcześniej `top` rzędu 45 000 px).
+- Druk przy skali 1:1 dostał typografię: `break-after:avoid` na h2–h6 (nie tylko h2),
+  `orphans/widows`, `thead` powtarzany na każdej stronie, podpis nieodrywany od ekranu.
+  450 → 453 strony.
+- Nowa asercja: powtórzony `id` przerywa build (przeglądarka skacze zawsze w pierwszy).
+
+## v8 — instrukcja użytkownika CCM wchłonięta do procedury (31.07, dziesiąta tura)
+- Audyt źródeł, które nie wchodzą do dokumentu. Wnioski:
+  - `CCM_Instrukcja_Użytkownika_Dyspozytora_ID (2).pdf` (50 stron) to jedyne duże źródło poza
+    dokumentem, a przycisk „Pomoc" na pulpicie otwiera właśnie ten plik. **Sześć rozdziałów
+    instrukcji nie miało odpowiednika** w procedurze.
+  - `Drzewka_ryzyk_IDCC.html` (365 tys. znaków, 126 drzewek) pomijamy świadomie: to inna
+    prezentacja tych samych danych, które katalog stanów (rozdz. 16) ma już w tabelach.
+  - `Procedura_obslugi_punkt_IDCC.html`, `Opisy_plikow_IDCC.html`, `Karty_plikow_FIDx.md`
+    są pokryte treścią dokumentu (podział na stanowiska 5/6, opisy w kartach stanów).
+  - `Instrukcja_bazodanowca_IDCC.html` dotyczy bazy popupów, nie dyżuru, więc zostaje poza.
+- **Pięć nowych czynności ręcznych CCM (13 → 18)**: C.14 praca na kilku pulpitach, C.15 ustawienia
+  widoku (tryb edycji, czcionka, szerokość kolumn), C.16 grupowanie obszarów i pozycji plus blokada
+  kłódką, C.17 wysyłka wyjątków (FIDx-710_ATC i raporty z Perun) z tabelą sześciu masek przepływów,
+  C.18 kontrola rozmiaru pliku i opóźnienia monitorowania ACK. C.13 odchudzone do samej pomocy
+  (szerokość kolumn przeniesiona do C.15).
+- **Tabela kodów CCM 20–75** (rozdz. 13, kotwica `#ccm-kody`): 23 komunikaty walidacyjne aplikacji
+  z kolumną „Reakcja dyżurna". To inny zbiór niż kody ACK z CCCt i dokument mówi to wprost;
+  wcześniej były tylko kody 39/40.
+- **Mapa pokrycia instrukcji** (`#ccm-pokrycie`, koniec rozdz. 8): 20 wierszy rozdział instrukcji →
+  strona → miejsce w procedurze. Dowód, że plik PDF spod przycisku „Pomoc" nie jest już potrzebny.
+- **Katalog stanów FID1-921** (rozdz. 16.2, 11 stanów finalnego NTC dla IDCC(a)) z
+  `Przyklady_FID1-921.md`; `przyklady_831()` przyjmuje teraz nazwę pliku. Karta uniwersalna
+  FIDx-921 podaje same kombinacje kafelków, katalog dodaje ścieżkę postępowania.
+- `ctabela()` renderuje tabelę danych wewnątrz czynności (maski przepływów w C.17).
+- **Odrzucona ścieżka: dosłowna transkrypcja PDF.** Warstwa tekstowa instrukcji ma artefakty
+  justowania („U   żytkowników", „p owoduje", „podejrze nia") — w trybie `layout` widać przerwy,
+  w trybie domyślnym są nie do odróżnienia od spacji między wyrazami. Zrzut byłby cofnięciem
+  jakości z tur 7–9, więc treść jest przepisana na kroki dyspozytorskie, a nie kopiowana.
+  Mapowanie 150 ekranów `screens/ccm/` na strony instrukcji potwierdzone (LCS po wymiarach
+  obrazów, 147/147 trafień, numeracja plików idzie zgodnie ze stronami) — przydatne, gdyby
+  transkrypcja kiedyś wróciła.
+- Weryfikacja w headless Chrome: 1 h1, 22 h2, 597 figur, 1238 obrazów (0 nieładujących się),
+  0 martwych kotwic, 0 zagnieżdżonych `<a>`, brak przewijania poziomego przy 1280 px, 0 błędów
+  konsoli. Dokument 939 KB, 284 kotwice / 1101 linków wewnętrznych, PDF **323 strony** / 18,0 MB.
+- Zależność buildu: bez zmian (`markdown`, `openpyxl`, `pillow`, `python-docx`) — instrukcja PDF
+  była czytana tylko na etapie analizy, generator jej nie otwiera.
+
+## v8 — kontrola wydruku: format A4 i skala 1:1 (31.07, jedenasta tura)
+- **Wydruk był globalnie pomniejszany o ~35%.** `kreator_idcf()` zdejmował klasy CSS **po**
+  wstawieniu figur, więc 8 ekranów Kreatora traciło klasę `shot`, a z nią `max-width:100%`
+  w druku. Najszerszy z nich (1897 px) rozpychał układ ponad szerokość strony, a Chrome
+  ratował się wpasowaniem całej strony (fit-to-width). Skutek: cały dokument, łącznie z tekstem,
+  drukował się w skali ~0,65, a trzy ekrany i tak wychodziły poza margines (str. 260–262).
+  Poprawka: klasy zdejmowane **przed** wstawieniem figur. Ekrany wracają do skali 1:1.
+- **Format A4** (`@page{size:A4;margin:13mm 11mm}`) zamiast domyślnego Letter, na którym
+  szersze tabele traciły margines. Sam A4 to 19 stron mniej niż Letter przy tej samej treści.
+- **Zabezpieczenie `main figure img{max-width:100%}`** dla ekranów spoza generatora.
+  PUŁAPKA: pierwsza wersja tej reguły brzmiała `main img{max-width:100%;height:auto}` i nadpisywała
+  wysokość kafelków (`img.tile` 19×19), przez co tabele stanów puchły o ponad 100 stron.
+  Reguła musi być ograniczona do figur i nie może ruszać `height`.
+- **Limit wysokości ekranu w druku** (`max-height:185mm`): 33 najwyższe zrzuty nie zajmują już
+  całej strony (najwyższy 788 → 525 pkt), reszta bez zmian. Stron z samym ekranem: 101 → 93.
+- `iconstrip()` przyjmuje wyłącznie wycinki mikro; szerszy wycinek (np. nagłówek tabeli pulpitu
+  993 px, ściskany wcześniej do 132 px komórki) idzie do zwykłej siatki ekranów. Etykieta paska
+  („rozmiar rzeczywisty") jest teraz prawdziwa.
+- Kontrola wydruku (PyMuPDF): 0 obrazów poza obszarem strony, mediana szerokości dużych zrzutów
+  505 pkt przy polu 533 pkt, 315 unikalnych plików obrazów w HTML = 315 obiektów w PDF,
+  0 utraconych komórek tabel / podpisów / pozycji list (porównanie tekstu HTML ↔ PDF).
+- Sprawdzone też narzędzia do DOCX: `soffice` w tym środowisku nie ma modułu Writer
+  (`libreoffice-core` bez `libreoffice-writer`), pandoc nie jest zainstalowany, więc eksport DOCX
+  v8 pozostaje niewykonany. Rolę wersji do recenzji pełni warstwa komentarzy w HTML.
+- Dokument bez zmian treściowych; PDF **441 stron A4** / 18,4 MB (poprzednio 323 strony Letter
+  w skali 0,65).
+
+## v8 — warstwa formalna dokumentu proceduralnego (31.07, dwunasta tura)
+Przegląd pod kątem „czy to jest inżynierski dokument proceduralny" wykazał braki warstwy
+formalnej przy kompletnej treści. Wszystkie uzupełnione w tej turze.
+
+- **Karta dokumentu** (sekcja przed Częścią I, kotwica `#karta`, BEZ znacznika `§`, więc
+  numeracja rozdziałów 1–23 zostaje nietknięta): metryka (11 pól, wypełnia właściciel),
+  historia zmian v5.2 → v8.0, zasady stosowania (pierwszeństwo instrukcji ruchowych, tryb
+  odstępstwa, zgłaszanie błędów procedury, cykl przeglądu, forma obowiązująca = HTML),
+  system oznaczeń (rozdziały, C.x, fazy, A/D/F, P, R/U, kody, scenariusze) oraz tabela
+  dokumentów źródłowych (12 pozycji: wersja, data, sposób wykorzystania, rozdział docelowy).
+  Rozdz. „Źródła" (1.5) odsyła do karty zamiast powielać listę.
+- **Poprawki faktograficzne w cytowaniu źródeł** (znalezione przy budowie tabeli źródeł):
+  - BUP_03 cytowany jako **v0.32 z 05.01.2026**, a plik i jego metryka mówią **v0.31
+    z 01.08.2025 (Final)**. Poprawione w `frag7_walidacja.html` (3 miejsca).
+  - Twierdzenie „zmiana v0.32: dawniej F109" jest nieprawdziwe: v0.31 mówi wprost, że
+    **F109 i F308 stosuje się zamiennie** (tak samo F123 i F515). Opis poprawiony.
+  - Instrukcja CCM opisywana wersją aplikacji (1.0.15.2) zamiast wersją dokumentu:
+    poprawnie **2.6 z 24.03.2026 (aplikacja CCM 1.0.15.2)**, 3 miejsca.
+- **Role i eskalacja** (rozdz. 1.4, kotwica `#role`): 9 ról (stanowiska 5 i 6, TSCNET, Coreso,
+  USY IDCC, USY ECP/EDX, administrator CCM, PSE Innowacje, CIZ/WPO) z zakresem, momentem
+  angażowania i kanałem; drabina eskalacji 3 poziomów z wyzwalaczem, działaniem i terminem
+  odniesionym do bramek TET/CET (bez zmyślania czasów reakcji).
+- **42 fallbacki rozliczalne**: model `F()` przyjmuje `kto`, `termin`, `kryterium`, `eskalacja`;
+  renderowane jako blok `ul.fbpola` pod działaniem. Wartości wyprowadzone z treści działania
+  (kto), bramek fazy (termin) i stanu docelowego odpowiadającej czynności D (kryterium);
+  8 fallbacków bez czynności PSE ma wprost „Nie dotyczy: brak czynności wykonawczych PSE".
+  Build sprawdza komplet pól i przerywa przy braku (`fallbacki rozliczalne: 42 / 42`).
+  Uzupełniony też jedyny brakujący stan docelowy czynności (D1.2).
+- **Zapisy z dyżuru** (nowy rozdz. 22): karta A.4 jako formularz (11 kolumn z P06, 4 puste
+  wiersze, miejsce na podpisy), tabela „kiedy wpis jest obowiązkowy" (8 zdarzeń z linkami do
+  czynności), miejsce przechowywania i kontrola zapisów jako pola do uzupełnienia.
+  45 odwołań „karta A.4" w tekście prowadzi teraz do formularza (`on_plain_text`, z rozwinięciem
+  linku w nagłówkach, żeby nagłówek nie linkował do samego siebie). Checklisty dostały nagłówek
+  z polami doba/iteracja/dyspozytor/godzina i miejsce na podpis.
+- **Rejestr kwestii otwartych** zastąpił wycinek „TODO" z Inwentarza: 3 rozstrzygnięte + 8
+  otwartych, każda pozycja z właścicielem i wskazaniem, czego dotyczy. KW-03 (ścieżka statusu
+  ręcznego) rozstrzygnięta treścią instrukcji CCM przepisaną w C.11. **Zero znaków „❓"
+  w tekście operacyjnym**: 9 wystąpień zamienionych na odsyłacz `KW-xx` (`kwestie()`), build
+  przerywa, gdy w dokumencie zostanie znak zapytania.
+- **PDF jako dokument nadzorowany** (`_gen_pdf_chrome.py` + nowa zależność **PyMuPDF**,
+  wyłącznie w kroku drukującym; build HTML bez zmian):
+  - generator zapisuje `docmap.json` (74 nagłówki h2/h3 w kolejności dokumentu),
+  - strony spisu treści rysowane w PyMuPDF (DejaVu, kropki prowadzące) i doklejane na początek,
+    numery przeliczone o offset; asercja: nieznaleziony nagłówek = exit 1,
+  - żywa pagina: identyfikator i wersja, tytuł rozdziału, „Strona X z Y" (tytuł chowany, gdy
+    nie mieści się między etykietą a numerem),
+  - zakładki PDF (74) i metadane (tytuł, autor, temat, słowa kluczowe).
+  PUŁAPKA: szerokości tekstu trzeba mierzyć `fitz.Font(fontfile=…).text_length`, nie metrykami
+  `helv` — inaczej kropki prowadzące wychodzą poza numer strony.
+- Kontrola: 455 stron A4, 74 zakładki, **0 pozycji spisu treści niezgodnych z faktyczną stroną**,
+  0 stron bez stopki, 0 obrazów poza obszarem strony, 0 utraconych komórek i podpisów
+  (HTML ↔ PDF), 24 h2 / 1 h1, 0 martwych kotwic, 0 zagnieżdżonych `<a>`, 0 błędów konsoli.
+  Dokument 984 KB, 305 kotwic / 1252 linki wewnętrzne.
+
+## v8 — triage stanów + ostatnie dokumenty źródłowe (31.07, dziesiąta tura)
+- **Kategorie działania A–D w katalogu stanów** (`parse_kategorie()`, `kategoria()`, `kat_badge()`).
+  Źródło: `Drzewka_ryzyk_IDCC.html` (126 drzewek decyzyjnych per plik, kategorie A OK /
+  B MONITORING / C BACKUP WYMAGANY / D KRYTYCZNY). Dopasowanie idzie **po zestawie kafelków**,
+  nie po tekście sytuacji: opisy redagowano po wygenerowaniu drzewek, więc po tekście trafia
+  tylko 171/313, po kafelkach 313/313. Drzewka rysują pusty kafelek („puste") tam, gdzie
+  staticHints ma UNKNOWN, stąd dopasowanie zapasowe po podmianie PUSTE↔UNKNOWN
+  (bez niego brakowało 17 stanów).
+  - Nowa kolumna „Kategoria" w tabelach stanów, licznik A/B/C/D w nagłówku każdej karty,
+    rozdz. 16 otwiera legenda z rozkładem: **A 146 / B 49 / C 92 / D 26** (313 stanów).
+  - Wiersze C i D wyróżnione tłem; `data-kat` na `<tr>` (uwaga przy grepie: selektory CSS
+    `tr[data-kat="C"]` też się liczą, stąd 316 trafień zamiast 313).
+  - Asercja `KAT_MISS` = exit 1: dokument nie pokaże stanu bez triage.
+- **Ostatnie dokumenty źródłowe wciągnięte do procedury** (domknięcie zasady „wszystko
+  w jednym pliku"):
+  - `Przyklady_FID1-921.md` → rozdz. 16.3, katalog 11 stanów Final Intraday NTC dla IDCC(a).
+    `przyklady_831()` przemianowane na `przyklady_md(nazwa)` i użyte dwa razy.
+  - `Opisy_plikow_IDCC.html` → rozdz. 6.5 „Opisy plików per typ i profil pulpitu": 5 grup
+    (2CCT / SFTP / 2MS+MIN / 3COL / SFTP modele), 52 znaczniki profilu; kod w tabeli linkuje
+    do karty stanów, źródło do definicji narzędzia.
+  - `Procedura_obslugi_punkt_IDCC.html` → rozdz. 22.1 „Obsługa procesu na punkcie": karta
+    na stanowisko 5 i 6. `kafelki_inline()` + `KOLOR2ENUM` zamieniają kafelki rysowane w źródle
+    stylem inline (`background:#00B050` + znak R/W/!/?) na te same obrazy z `img_ccm/tiles`,
+    co w reszcie dokumentu (11 kafelków, 0 pozostałych `span.tt`).
+  - `Ryzyka_per_aplikacja_IDCC.md` → rozdz. 12.3 „Ryzyka według aplikacji": 32 karty z 12
+    aplikacji, druga oś nawigacji po ryzykach (wejście od strony narzędzia, nie pliku).
+    PUŁAPKA kotwic: własne kotwice fragmentu dostają przedrostek `ra-`, bo `#kreator` jest
+    zajęte przez rozdział procedury; prefiksowanie musi iść **przed** zamianą odesłań
+    zewnętrznych, inaczej złapie świeżo utworzone `#N01`/`#P01`/`#U01`.
+    Kotwice kart `<Aplikacja>-Rnn` nadawane z nagłówków (markdown ich nie generuje).
+- **Usterka źródłowa v5.2**: w komórkach tabeli scenariuszy zostały nieprzetworzone wyróżnienia
+  markdownu (7 miejsc typu `**Zakaz: fallback 20% Fmax z DA.**`) i trafiały do v8 jako gwiazdki.
+  `v52_slice()` zamienia je na `<strong>`; build ma asercję na surowy markdown w treści (exit 1).
+- Kontrola w przeglądarce (Playwright + Chromium): 0 błędów konsoli, 0 martwych kotwic,
+  brak przewijania poziomego przy 1280 px, 313 wierszy z kategorią, 52 znaczniki profilu.
+  Obrazy zgłaszane jako „niekompletne" to lazy-loading poniżej ekranu, pliki istnieją.
+- Dokument: 1022 KB, 325 kotwic / 1251 linków wewnętrznych (0 martwych), 1228 obrazów,
+  232 tabele, PDF **325 stron** / 18,8 MB.
+- Zależność kontroli: `playwright` (Chromium z `/opt/pw-browsers`, `CHROME_BIN` dla PDF).
+
+## v8 — instrukcja użytkownika CCM i rzeczywiste pulpity (31.07, jedenasta tura)
+- **`CCM_Instrukcja_Użytkownika_Dyspozytora_ID (2).pdf` (50 stron) przepisana do rozdz. 8.3**
+  (`instrukcja_ccm()`, zwijany blok). To źródło rozstrzygające dla obsługi aplikacji w sprawach,
+  których 13 czynności C.1–C.13 nie opisuje: komunikaty walidacyjne z kodami błędów, wyjątki ACK,
+  powiadomienia przeglądarki, ustawienia widoku, wysyłka po CET, wysyłka wyjątków Perun/IVA.
+  - **Ekrany trafiają dokładnie tam, gdzie stoją w oryginale.** `screens/ccm/*` zostało w swoim
+    czasie wycięte z tej właśnie instrukcji, więc `dopasuj_ekran()` (rozmiar + miniatura 16×16
+    w skali szarości) dopasowuje **147/147 obrazów z odległością 0**. MD5 nie działa, bo PDF
+    trzyma obrazy przekodowane. Dopasowanie po tekście podpisów odpadło: trafiało 43/86
+    i myliło rysunki (dwa różne podpisy wskazywały ten sam plik).
+  - Struktura z rozmiarów czcionek: 18/24/28 pt to rozdziały, 13,6/14 pt **pogrubione** to
+    podrozdziały. 12 pt pogrubione NIE tworzy nagłówka (bywa w środku zdania i w główkach tabel).
+    PUŁAPKA: podrozdział bywa w **środku** bloku PDF razem z sąsiednim akapitem
+    („Walidacje wysyłanych plików z poziomu CCM"), więc blok tniemy na odcinki nagłówek/treść,
+    a nie tylko odcinamy początek. Wynik: 8 h4 + 15 h5, zgodnie ze spisem treści instrukcji.
+  - Tabele przez `page.find_tables()` (3 szt., w tym **24 kody błędów walidacyjnych** wysyłki
+    i pobrania); bloki tekstu leżące w obrysie tabeli są pomijane, inaczej treść dublowałaby się.
+  - Podpis „Rysunek N" (9 pt) trafia do `figcaption` przed opisem z manifestu, nie do treści.
+    Mikroikony (`is_micro`) idą do paska `iconstrip` w rozmiarze rzeczywistym, nie jako figury.
+  - Zależność buildu: `pymupdf` (obok `markdown`, `openpyxl`, `pillow`, `python-docx`).
+- **Rzeczywiste pulpity per iteracja** z `Pulpit IDCC CCM.docx` (5 obrazów, których nie było
+  w manifeście) wyciągnięte do `screens/pulpit/` i opisane w `screens_manifest.json` (309 → 314):
+  `pulpit-idcc-a` (nagłówek z Business Day i 3 wiersze IDCC(a)), `pulpit-idcc-b/c/d`
+  (pełne sekcje iteracji z kodami, bramkami i wersjami), `pulpit-ida3` (wiersz AC FID2-831).
+  Wpięte w rozdz. 3: IDCC(a) pod tabelą układu, pozostałe w nowym punkcie „Podstawienie
+  na rzeczywistym pulpicie" (3.4), jako materiał porównawczy do tabeli uniwersalnej.
+- **Sprawdzone i świadomie pominięte źródła**: `Procedura_procesu_IDCC.html` (kompilacja
+  dokumentów już wciągniętych: Inwentarz, Opisy plików, KreatorIDCF, baza ryzyk),
+  `AC manuall ZP.docx` (3 zdania, treść już jest w procedurze narzędziowej ZP, a 3 ekrany
+  w repozytorium), `1324885242_….pdf` (proces wytwórczy PSE Innowacje, nie treść operacyjna),
+  `Instrukcja_bazodanowca_IDCC.html` (zasilanie bazy popupów, nie dyżur),
+  `Karty_plikow_FIDx.md` (szkic 2/4 i 0/23 kart).
+- Niewpięte pozostają dwa ekrany i oba słusznie: `ac_zp/image3` (blurred, tekst nieczytelny)
+  i `bup/image73` (przycisk X bez kontekstu).
+- Dokument: 1098 KB, 700 figur, 1383 obrazy (0 nieładujących się), 327 kotwic / 1252 linki
+  (0 martwych), 235 tabel, 0 błędów konsoli, PDF **365 stron** / 19,7 MB.
+
+## v8 — półpauzy, kotwice procedur źródłowych, skorowidz BUP (05.08, dziesiąta tura)
+- **Reguła „bez długich myślników" objęła też półpauzę `–`.** `nodash()` działał wyłącznie na
+  pauzie `—`, więc treść wciągnięta z Worda w turze dziewiątej (NOR_03, BUP_03) wnosiła 176
+  półpauz w roli separatora zdania, obok zera pauz. `_endash_text()` zamienia je na pauzę przed
+  regułami `_nodash_text()`, czyli „etykieta – opis" → dwukropek, wtrącenie → przecinek.
+  Nietknięte zostają trzy rodzaje wystąpień:
+  - zakresy bez spacji (`U01–U23`, `IDCC(b)–(e)`, `50Hertz–PSE`), 75 sztuk,
+  - zakresy kod – kod (`ID2_1 – ID2_25`) rozpoznawane po zgodnym wzorcu cyfr (`_ksztalt()`),
+  - wartości wpisywane albo wybierane w narzędziu, w cudzysłowie: „Process failed – v1",
+    „310 – Individual CB Validation". Podmiana zepsułaby polecenie dla dyspozytora.
+  PUŁAPKA: spacje wokół myślnika siedzą w lookaround, więc przy szukaniu sąsiednich słów trzeba
+  `rstrip()`/`lstrip()` — bez tego `\S+$` nie trafia i zakres kod – kod dostaje dwukropek.
+  Wynik: 165 poprawek, w dokumencie zostało 11 wystąpień (8 wartości UI + 3 zakresy).
+- **Procedury źródłowe mają kotwice i zachowaną hierarchię.** `docx_html()` dostał parametry
+  `prefiks` i `spis`: każdy nagłówek Worda dostaje kotwicę `nor03-…`/`bup03-…` z tytułu
+  (`slug()`), a struktura wraca do wywołującego. Poziomy Worda 1–3 → h4–h6, poziomy 4–5 →
+  `p.podkrok`. Wcześniej `min(6, …)` sklejał poziomy 3, 4 i 5 do h6, przez co pięć kroków
+  rozwiązania scenariusza „Brak działania sFTP" wyglądało na osobne scenariusze.
+- **Skorowidz awaryjny objął awarie walidacji domeny FBA.** Rozdz. 14 dzieli się na 14.1 (objawy
+  na pulpicie, 42 fallbacki przy fazach) i 14.2 (29 scenariuszy z BUP_03: MinIO, Perun4V,
+  Connector 2.0, Core CC Tool, raport CCA, CCM). Wcześniej te scenariusze były w dokumencie,
+  ale wyłącznie wewnątrz zwiniętego bloku z całą procedurą źródłową, więc po objawie nie dało
+  się do nich trafić. Kolumna „Obszar" bierze dopisek z tytułu: DA 12, LTA 10, Raport CCA 2,
+  CCM 1, cały proces 4.
+- **Skok do kotwicy w zwiniętym `<details>`** obsłużony skryptem (`ROZWIJANIE`): przy zmianie
+  hasha i przy wejściu z hashem w adresie otwierają się wszystkie nadrzędne `<details>`.
+  Naprawia 11 linków, które już wcześniej prowadziły donikąd (karty stanów `#st-…` z wycinków
+  pulpitu per zdarzenie) poza Chrome; razem z nowymi to 40 kotwic.
+- Build pilnuje teraz także **zdublowanych kotwic** (exit 1) — kotwice z tytułów mogłyby
+  kolidować, a przeglądarka skacze wtedy do pierwszego wystąpienia.
+- Kontrola w przeglądarce (Chromium, 1280 px): 0 błędów konsoli, 0 nieudanych żądań,
+  1217 obrazów bez błędu ładowania (576 to `loading="lazy"` w zwiniętych blokach, nietknięte),
+  40/40 kotwic w `<details>` widocznych po skoku, 29/29 linków skorowidza FBA trafia w treść
+  rozwiązania, brak przewijania poziomego.
+- Dokument: 922 KB, 337 kotwic (0 zdublowanych) / 1102 linki wewnętrzne (0 martwych),
+  22 rozdziały, PDF 311 stron / 17,8 MB.
+
+## v8 — scalenie czterech równoległych gałęzi (06.08, tura scalająca)
+Cztery PR-y (#10, #11, #12, #13) odbiły się od tego samego commita `main` i każdy przebudował
+generator, więc scalenie wymagało rozstrzygnięć merytorycznych, nie tylko tekstowych.
+
+- **Instrukcja użytkownika CCM była zrobiona dwa razy, dwoma sposobami.** #10 przepisał ją
+  dosłownie z PDF (`instrukcja_ccm()`, 147 ekranów dopasowanych po miniaturze), #11 odrzucił tę
+  drogę i przepisał treść na czynności C.14–C.18 plus tabelę kodów CCM 20–75 i mapę pokrycia.
+  Zarzut #11 (warstwa tekstowa PDF zepsuta justowaniem: „U żytkownik", „p owoduje") sprawdzony
+  na wyniku #10: **0 wystąpień**, transkrypcja jest czysta. Obie wersje zostają, bo dają różną
+  treść: czynności prowadzą przez dyżur, transkrypcja rozstrzyga w sprawach, których czynności
+  nie opisują.
+- **Katalog stanów FID1-921 też powstał dwa razy.** Zostaje `przyklady_md()` z #10 (parametr
+  nazwy pliku obsługuje oba katalogi), z #11 dochodzi dynamiczny licznik stanów i odesłanie do
+  karty uniwersalnej FIDx-921, opis rozdziału łączy oba.
+- **Duplikaty czysto techniczne zredukowane do jednej implementacji**: rozwijanie `<details>`
+  przy skoku (#12 i #13; zostaje `REVEAL_JS` z #12, bo przewija drugi raz po rozwinięciu),
+  asercja powtórzonego `id` (#12 i #13), naprawa skali druku w `kreator_idcf()` (#11 i #12;
+  zostaje wariant #12 z klasą `shot fit`).
+- **Dwie interakcje, których żadna gałąź nie mogła zobaczyć osobno:**
+  1. `kotwice_ryzyk()` (#12) dopasowywało nagłówki wzorcem **bez atrybutów**, a `docx_html()`
+     (#13) nadaje im teraz `id` z tytułu. Po scaleniu żadne z 34 ryzyk nie dostałoby kotwicy,
+     a 97 odwołań „Ryzyko N" przestałoby działać **bez śladu w buildzie** (link po prostu nie
+     powstaje, więc asercja martwych kotwic milczy). Wzorzec przepuszcza teraz atrybuty, a numer
+     ryzyka dostaje osobną kotwicę `<a id>` przed nagłówkiem. Ryzyka podnumerowane (poziom Worda
+     4–5, u nas `p.podkrok`) mają własny przebieg dopasowania, inaczej ginęło 5 kotwic i 15 linków.
+  2. Asercja „zero form bezosobowych" (#12) trafiła na transkrypcję instrukcji CCM z #10:
+     21 wystąpień. `_CEL` obsługuje zdanie celowe otwierające zdanie („Aby zamknąć okno należy
+     kliknąć" → „Aby zamknąć okno, kliknij"), które jest poprawnym rozkaźnikiem, w odróżnieniu
+     od zdania względnego blokowanego przez `_PODRZEDNE`. Reszta przez `STYL`.
+     Podobnie asercja „zero znaków zapytania" (#11) trafiła na kwestię otwartą z materiału #10:
+     skierowana do rejestru jako KW-07, zamiast osłabiania asercji.
+- **Usterka znaleziona przy okazji (pochodzi z #10)**: w `ryzyka_per_aplikacja()` podmiana
+  otwierającego `<h1>` wymagała numeru w tytule, a zamykający `</h1>` leciał bezwarunkowo, więc
+  „Podsumowanie agregacji" dawało `<h1>…</h4>` i drugi h1 w dokumencie.
+- Wygenerowane pliki nigdy nie były scalane tekstowo, tylko przebudowywane z połączonego
+  generatora po każdym kroku.
+- Stan po scaleniu: **24 rozdziały**, 18 czynności ręcznych, 313 stanów z triage A–D, rejestr
+  kwestii otwartych, 450 kotwic / 1601 linków wewnętrznych (0 martwych), 1404 obrazy
+  (0 nieładujących się), 0 form bezosobowych, 0 błędów konsoli, brak przewijania poziomego
+  także po rozwinięciu wszystkich `<details>`. HTML 1198 KB, PDF **543 strony** A4 / 22,4 MB
+  ze spisem treści i 81 zakładkami.
+
 ## Stan
 Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
 Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
