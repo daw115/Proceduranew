@@ -16,7 +16,7 @@ Założenia v8 (budowa od nowa):
   screens_manifest.json        — 309 ekranów (opis, jakość, podpis)
   process2_*.html / frag7_*.html — BPD (PSE-focused), harmonogram HLBP, maski, walidacja NOR/BUP, maile
 """
-import hashlib, json, re, html, sys
+import functools, hashlib, json, re, html, sys
 from pathlib import Path
 from collections import Counter, OrderedDict, defaultdict
 
@@ -190,7 +190,12 @@ def shot(file, cap=None, cls='shot'):
     m = BYFILE[file]
     USED_SHOTS.add(file)
     cap = cap or m.get('caption') or m.get('shows') or ''
-    return (f'<figure class="{cls}"><img loading="lazy" src="{esc(file)}" alt="{esc(cap)}">'
+    # width/height rezerwują miejsce przed wczytaniem obrazu. Bez nich 1200 leniwych
+    # ekranów przesuwa treść w trakcie czytania, a skok do kotwicy ląduje obok celu,
+    # bo obrazy nad nią dopiero po skoku dostają swoją wysokość.
+    wh = m.get('_wh') or (0, 0)
+    rozm = f' width="{wh[0]}" height="{wh[1]}"' if 0 < wh[0] < 9999 else ''
+    return (f'<figure class="{cls}"><img loading="lazy" src="{esc(file)}"{rozm} alt="{esc(cap)}">'
             f'<figcaption>{esc(cap)}</figcaption></figure>')
 
 
@@ -240,7 +245,9 @@ def iconstrip(files):
             continue
         USED_SHOTS.add(f)
         cap = m.get('caption') or m.get('shows') or ''
-        cells.append(f'<span class="icell" title="{esc(cap)}"><img src="{esc(f)}" alt="{esc(cap)}">'
+        wh = m.get('_wh') or (0, 0)
+        rozm = f' width="{wh[0]}" height="{wh[1]}"' if 0 < wh[0] < 9999 else ''
+        cells.append(f'<span class="icell" title="{esc(cap)}"><img src="{esc(f)}"{rozm} alt="{esc(cap)}">'
                      f'<small>{esc(cap[:64])}</small></span>')
     pasek = f'<div class="iconstrip">{"".join(cells)}</div>' if cells else ''
     return pasek + shots(duze)
@@ -443,17 +450,29 @@ def kat_badge(k):
     return f'<span class="kat kat{k}" title="{esc(opis)}"><b>{k}</b> {esc(nazwa)}</span>'
 
 
+@functools.lru_cache(maxsize=None)
+def wymiary_pliku(sciezka):
+    """Rozmiar obrazu spoza manifestu (kafelki) albo pusty napis."""
+    try:
+        with Image.open(ROOT / sciezka) as im:
+            return f' width="{im.size[0]}" height="{im.size[1]}"'
+    except Exception:
+        return ''
+
+
 def tile(colname, enum):
     lab, _ = STATUS_PL.get(enum, (enum, 'idle'))
+    plik = f'img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}'
     return (f'<span class="tcell" title="{esc(colname)}: {esc(lab)} ({esc(enum)})">'
-            f'<img class="tile" src="img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}" alt="{esc(lab)}">'
+            f'<img class="tile" src="{plik}"{wymiary_pliku(plik)} alt="{esc(lab)}">'
             f'<span class="tlab">{esc(colname)}</span></span>')
 
 
 def tile_only(enum, title=''):
     lab, _ = STATUS_PL.get(enum, (enum, 'idle'))
-    return (f'<img class="tile" title="{esc(title or lab)}" alt="{esc(lab)}" '
-            f'src="img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}">')
+    plik = f'img_ccm/tiles/{ENUM2TILE.get(enum, "puste.png")}'
+    return (f'<img class="tile"{wymiary_pliku(plik)} title="{esc(title or lab)}" '
+            f'alt="{esc(lab)}" src="{plik}">')
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -1459,8 +1478,8 @@ FAZY_A = [
         wstep='<p>Krok wewnętrzny PSE: zmiana parametrów redukcji wirtualnych zdolności.</p><ul class="kv"><li><b>Kiedy:</b> poza bieżącym dyżurem, według harmonogramu.</li></ul>',
         czynnosci=[
             D('Da6.1', 'Harmonogram zmiany parametrów',
-              '<strong>D-14</strong> — poinformować pozostałych TSO przez Core CCB; <strong>D-7</strong> — '
-              'opublikować Market Message do interesariuszy zewnętrznych i NRA; <strong>D</strong> — wprowadzić '
+              '<strong>D-14</strong> — poinformuj pozostałych TSO przez Core CCB; <strong>D-7</strong> — '
+              'opublikuj Market Message do interesariuszy zewnętrznych i NRA; <strong>D</strong> — wprowadź '
               'zmianę w ekstrakcji ATC na poziomie obszaru i granicy (rLTA).', stan='zmiana wdrożona'),
         ],
         fallbacki=[]),
@@ -2297,7 +2316,7 @@ def render_legend():
     ]
     for src, enum, lab in extra:
         if (ROOT / src).exists():
-            rows.append(f'<tr><td class="tl"><img class="tile" src="{src}" alt="{esc(lab)}"></td>'
+            rows.append(f'<tr><td class="tl"><img class="tile" src="{src}"{wymiary_pliku(src)} alt="{esc(lab)}"></td>'
                         f'<td class="enum"><code>{esc(enum)}</code></td><td>{esc(lab)}</td></tr>')
     return ('<table class="ref legend"><thead><tr><th>Kafelek</th><th>Status w systemie</th>'
             f'<th>Znaczenie</th></tr></thead><tbody>{"".join(rows)}</tbody></table>')
@@ -3047,7 +3066,10 @@ def ryzyka_per_aplikacja():
     t = t[t.index('## Spis treści'):]
     t = t.replace('## Spis treści', '### Spis aplikacji')
     h = md2html(t)
-    h = re.sub(r'<h1[^>]*>\s*\d+\.\s*', '<h4 class="risk-h">', h).replace('</h1>', '</h4>')
+    # numer aplikacji z tytułu zdejmujemy, ale sam znacznik zamieniamy zawsze: nagłówek bez
+    # numeru („Podsumowanie agregacji") zostawał jako <h1> przy zamkniętym </h4>, co dawało
+    # drugi h1 w dokumencie i psuło konspekt
+    h = re.sub(r'<h1[^>]*>\s*(?:\d+\.\s*)?', '<h4 class="risk-h">', h).replace('</h1>', '</h4>')
     h = h.replace('<h3', '<h5').replace('</h3>', '</h5>')          # nagłówki kart ryzyk
     h = h.replace('<h2', '<h5').replace('</h2>', '</h5>')
     # najpierw kotwice własne: na tym etapie każdy goły `#…` jest odsyłaczem wewnątrz fragmentu,
@@ -3215,6 +3237,120 @@ def docx_html(nazwa, prefiks, spis=None):
     return '\n'.join(out)
 
 
+def _norm_txt(s):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', s))).strip().lower()
+
+
+def tabela_ryzyk(h):
+    """Numer ryzyka → tytuł, z tabel o nagłówku „# | Ryzyka" (bywa ich w dokumencie kilka)."""
+    numery = {}
+    for tab in re.findall(r'<table[^>]*>.*?</table>', h, re.S):
+        wiersze = re.findall(r'<tr[^>]*>(.*?)</tr>', tab, re.S)
+        naglowek = [_norm_txt(c) for c in re.findall(r'<th[^>]*>(.*?)</th>', wiersze[0], re.S)]
+        if naglowek[:1] != ['#'] or not any('ryzyk' in c for c in naglowek[1:]):
+            continue        # np. „# | Process | Narzędzie" też ma numery w pierwszej kolumnie
+        for w in wiersze[1:]:
+            kom = [_norm_txt(c) for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', w, re.S)]
+            if len(kom) >= 2 and re.fullmatch(r'\d+(?:\.\d+)?', kom[0]):
+                numery.setdefault(kom[0], kom[1])
+    return numery
+
+
+def kotwice_ryzyk(h, prefix, zapas=None):
+    """Kotwice na sekcjach ryzyk transkrypcji i działające odwołania „Ryzyko N".
+
+    Procedury NOR_03 i BUP_03 odsyłają do opisów ryzyk 26 razy („postępuj zgodnie
+    z opisem w Ryzyko 3"), a rozdział ma 130 stron druku, więc bez linku takie
+    odesłanie oznacza przewijanie na oślep. Numery bierzemy z tabeli ryzyk danego
+    dokumentu, a tytuły z tej tabeli pokrywają się co do znaku z nagłówkami sekcji,
+    bo pochodzą z tego samego pliku Worda.
+
+    NOR_03 wymienia te same 34 ryzyka co BUP_03 (numeracja i tytuły zgodne co do
+    znaku), ale opisuje je tylko BUP_03. Dlatego odwołania bez własnej sekcji
+    kierujemy do `zapas`, i tylko wtedy, gdy tytuł pod tym numerem się zgadza.
+    """
+    norm = _norm_txt
+    numery = tabela_ryzyk(h)
+    if not numery:
+        return h, 0, 0, {}
+
+    tyt2id = {t: f'{prefix}-r{n.replace(".", "-")}' for n, t in numery.items()}
+    zakotwiczone = set()
+
+    def anchor(m):
+        tag, atryb, tresc = m.group(1), m.group(2), m.group(3)
+        cel = tyt2id.get(norm(tresc))
+        if not cel or cel in zakotwiczone:
+            return m.group(0)
+        zakotwiczone.add(cel)
+        if 'id="' in atryb:
+            # nagłówek ma już kotwicę z tytułu (docx_html, skorowidz awarii FBA). Drugi atrybut
+            # id byłby niepoprawny, a obie numeracje są w użyciu: „Ryzyko N" z transkrypcji
+            # i objaw ze skorowidza. Numer ryzyka dostaje więc własną kotwicę przed nagłówkiem.
+            return f'<a id="{cel}"></a>{m.group(0)}'
+        return f'<{tag}{atryb} id="{cel}">{tresc}</{tag}>'
+
+    # nagłówek bywa już z atrybutami, więc wzorzec musi je przepuścić — inaczej żadne
+    # z 34 ryzyk nie dostałoby kotwicy i 97 odwołań „Ryzyko N" przestałoby działać po cichu
+    h = re.sub(r'<(h[3-6])([^>]*)>(.*?)</\1>', anchor, h, flags=re.S)
+    # ryzyka podnumerowane (4.1, 4.2) stoją w źródle na poziomie Worda 4–5, a te renderujemy
+    # jako p.podkrok, bo HTML kończy się na h6. Bez tego przebiegu tracą kotwice i odwołania.
+    h = re.sub(r'<(p)([^>]*class="podkrok"[^>]*)>(.*?)</\1>', anchor, h, flags=re.S)
+    n_kotwic = len(zakotwiczone)
+
+    def cel_dla(num):
+        cel = f'{prefix}-r{num.replace(".", "-")}'
+        if cel in zakotwiczone:
+            return cel
+        if zapas and num in zapas and zapas[num][1] == numery.get(num):
+            return zapas[num][0]        # opis tego ryzyka stoi w drugim dokumencie
+        return None
+
+    n_link = 0
+
+    def linkuj(t):
+        nonlocal n_link
+
+        def sub(m):
+            nonlocal n_link
+            cel = cel_dla(m.group(2))
+            if not cel:
+                return m.group(0)
+            n_link += 1
+            # linkujemy całą frazę, nie samą cyfrę: większy cel kliknięcia, a przy okazji
+            # treść linku nie jest liczbą, którą fix_refs() bierze za odesłanie do rozdziału
+            return f'<a href="#{cel}">{m.group(1)} {m.group(2)}</a>'
+        return re.sub(r'\b(Ryzyk[a-zć]*)\s+(\d+(?:\.\d+)?)\b', sub, t)
+
+    h = on_plain_text(h, linkuj)
+
+    # tabela ryzyk staje się spisem treści rozdziału: tytuł prowadzi do sekcji.
+    # Podmiana tylko wewnątrz tabel ryzyk — wzorzec „<td>liczba</td><td>tekst</td>" pasuje
+    # też do wykazu plików i kroków procesu, a tam numer nie oznacza ryzyka.
+    def tytul_w_tabeli(m):
+        nonlocal n_link
+        cel = cel_dla(norm(m.group(1)))
+        # w NOR_03 kolumna obok numeru bywa kolejnym numerem („4" / „4.1"), a nie tytułem
+        if not cel or norm(m.group(2)) != numery.get(norm(m.group(1))):
+            return m.group(0)
+        n_link += 1
+        return f'<td>{m.group(1)}</td><td><a href="#{cel}">{m.group(2)}</a></td>'
+
+    def w_tabeli_ryzyk(m):
+        tab = m.group(0)
+        wiersze = re.findall(r'<tr[^>]*>(.*?)</tr>', tab, re.S)
+        naglowek = [norm(c) for c in re.findall(r'<th[^>]*>(.*?)</th>', wiersze[0], re.S)]
+        if naglowek[:1] != ['#'] or not any('ryzyk' in c for c in naglowek[1:]):
+            return tab
+        return re.sub(r'<td>(\d+(?:\.\d+)?)</td>\s*<td>([^<]*)</td>', tytul_w_tabeli, tab)
+
+    h = re.sub(r'<table[^>]*>.*?</table>', w_tabeli_ryzyk, h, flags=re.S)
+    # mapa dla drugiego dokumentu: numer → (kotwica, tytuł)
+    mapa = {n: (f'{prefix}-r{n.replace(".", "-")}', t) for n, t in numery.items()
+            if f'{prefix}-r{n.replace(".", "-")}' in zakotwiczone}
+    return h, n_kotwic, n_link, mapa
+
+
 def kreator_idcf():
     """Procedura ręcznej generacji GLSK/CBCORA/RA w KreatorIDCF, przepisana z osobnego pliku."""
     t = (ROOT / 'Procedura_KreatorIDCF_GLSK_CBCORA.html').read_text(encoding='utf-8')
@@ -3226,11 +3362,13 @@ def kreator_idcf():
     t = re.sub(r'<h([234])([^>]*)>', lambda m: f'<h{int(m.group(1)) + 1}{m.group(2)}>', t)
     for st in ('h4', 'h3', 'h2'):
         t = t.replace(f'</{st}>', f'</h{int(st[1]) + 1}>')
-    # klasy źródłowego pliku zdejmujemy PRZED wstawieniem figur — inaczej ekrany traciłyby
-    # klasę „shot", a z nią skalowanie do szerokości strony w druku (wychodziły poza margines)
+    # klasy dokumentu źródłowego zdejmujemy PRZED wstawieniem ekranów, inaczej zabierają
+    # figurom klasę „shot" i szeroki zrzut rozpycha stronę zamiast przewijać się w ramce
     t = re.sub(r'class="[^"]*"', '', t)
-    # ekrany procedury renderujemy jak wszystkie inne: podpis z manifestu, rozmiar naturalny
-    t = re.sub(r'<img[^>]*src="([^"]+)"[^>]*>', lambda m: shot(m.group(1)) or '', t)
+    # ekrany procedury renderujemy jak wszystkie inne: podpis z manifestu, ale dopasowane
+    # do kolumny (siedzą wewnątrz <li>, patrz komentarz przy figure.shot.fit w CSS)
+    t = re.sub(r'<img[^>]*src="([^"]+)"[^>]*>',
+               lambda m: shot(m.group(1), cls='shot fit') or '', t)
     return t
 
 
@@ -3238,7 +3376,9 @@ KREATOR_HTML = kreator_idcf()
 NOR_SPIS, BUP_SPIS = [], []
 NOR_HTML = docx_html('FBA_TSO_NOR_03 - Walidacja domeny FBA_v0.21.docx', 'nor03', NOR_SPIS)
 BUP_HTML = docx_html('FBA_TSO_BUP_03 - Walidacja domeny FBA_v0.31.docx', 'bup03', BUP_SPIS)
-
+# BUP_03 opisuje ryzyka, NOR_03 tylko je wymienia, więc najpierw powstają kotwice w BUP
+BUP_HTML, _bup_a, _bup_l, _bup_map = kotwice_ryzyk(BUP_HTML, 'bup')
+NOR_HTML, _nor_a, _nor_l, _ = kotwice_ryzyk(NOR_HTML, 'nor', zapas=_bup_map)
 
 def scenariusze_bup():
     """Scenariusze awaryjne z BUP_03: nagłówki poziomu 3 w sekcji „Ryzyka".
@@ -3447,6 +3587,11 @@ h4.opis-h{margin:18px 0 7px;font-size:14px;color:var(--ink)}
 figure.shot{margin:16px auto;border:1px solid var(--line);border-radius:7px;background:#fff;
   width:max-content;max-width:100%;overflow-x:auto}
 figure.shot img{display:block;margin:0 auto;background:#fafcfe;max-width:none}
+/* ekran wpięty w tok listy: mieści się w kolumnie zamiast przewijać. Ramka z przewijaniem
+   wewnątrz <li> jest dla paginatora Chrome blokiem nierozdzielnym i rozdmuchuje PDF
+   (311 → 452 strony przy ośmiu takich ekranach), a treści tych zrzutów nic nie ubywa. */
+figure.shot.fit{width:auto;overflow:visible}
+figure.shot.fit img{max-width:100%;height:auto}
 figure.shot figcaption{font-size:12.2px;color:var(--ink2);padding:7px 11px;border-top:1px solid var(--line2);
   text-align:center;position:sticky;left:0;
   background:var(--bg2)}
@@ -3546,7 +3691,13 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
   table.pulpit th.chan,table.pulpit th.t,table.pulpit td.t,table.pulpit td.chan{width:auto;font-size:8px}
   table.ref,main table:not([class]),table.states{font-size:9.4px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-  h2{break-after:avoid}
+  /* nagłówek na dole strony bez treści pod spodem zmusza do przewracania kartki w tę i z powrotem */
+  h2,h3,h4,h5,h6{break-after:avoid}
+  /* pojedyncza linia akapitu oderwana od reszty czyta się jak urwane zdanie */
+  p,li,td,th{orphans:2;widows:2}
+  /* nagłówek tabeli powtarzany na każdej stronie: katalog stanów i pulpit ciągną się długo */
+  thead{display:table-header-group}
+  figcaption{break-before:avoid}
   /* część zaczyna nową stronę; bez wypełnienia, żeby nie zalewać wydruku tuszem */
   .part{break-before:page;background:#fff;color:var(--ink);border-top:3px solid var(--ink);
     border-radius:0;padding:10px 0 6px;font-size:18px}
@@ -4594,6 +4745,28 @@ _zle = [m.group(0) for m in re.finditer(r'<a href="#([^"]+)">(?:rozdz\.\s*)?\d+(
         if m.group(1) not in NUMS]
 assert not _zle, f'odwołania liczbowe do nienumerowanych celów: {_zle[:5]}'
 
+# Skok do kotwicy wewnątrz zwiniętego <details> (62 kotwice: karty stanów, ryzyka NOR/BUP).
+# Przeglądarka sama rozwija sekcję, ale przewija PRZED rozwinięciem, więc ląduje kilkadziesiąt
+# tysięcy pikseli obok celu. Po rozwinięciu trzeba przewinąć drugi raz.
+REVEAL_JS = """<script>
+(function(){
+  function reveal(){
+    var id = decodeURIComponent(location.hash.slice(1));
+    if(!id) return;
+    var el = document.getElementById(id);
+    if(!el) return;
+    var zwiniete = false;
+    for (var p = el.parentElement; p; p = p.parentElement)
+      if (p.tagName === 'DETAILS' && !p.open) { p.open = true; zwiniete = true; }
+    if (zwiniete || Math.abs(el.getBoundingClientRect().top) > innerHeight)
+      requestAnimationFrame(function(){ el.scrollIntoView(); });
+  }
+  addEventListener('hashchange', reveal);
+  addEventListener('DOMContentLoaded', reveal);
+  addEventListener('load', reveal);
+})();
+</script>"""
+
 COMMENTS = ''
 _cw = ROOT / '_comments_widget.html'
 if _cw.exists():
@@ -4637,6 +4810,7 @@ HTML = f"""<!DOCTYPE html>
 </div>
 {ROZWIJANIE}
 {COMMENTS}
+{REVEAL_JS}
 </body>
 </html>
 """
@@ -4644,6 +4818,7 @@ HTML = f"""<!DOCTYPE html>
 # ── styl inżynierski w tekstach importowanych ─────────────────────────────
 # Formy przypuszczające i bezosobowe z katalogu stanów i Inwentarza zamieniamy na
 # oznajmujące albo rozkazujące. Podmiana działa na gotowym HTML, źródła zostają bez zmian.
+STYL_PUDLA = []
 STYL = [
     ('komunikat statusu powinien się pojawić', 'komunikat statusu pojawia się'),
     ('status powinien się utrzymać krócej', 'status utrzymuje się krócej'),
@@ -4655,14 +4830,242 @@ STYL = [
     ('po najechaniu na znak zapytania można sprawdzić ile upłynęło czasu',
      'po najechaniu na znak zapytania sprawdzisz, ile upłynęło czasu'),
     ('Po weryfikacji można nadać', 'Po weryfikacji nadaj'),
+    # transkrypcje NOR_03/BUP_03: zdania, w których sam tryb rozkazujący nie wystarczy
+    ('Weryfikację prawidłowego przekazania', 'Prawidłowe przekazanie'),
+    ('do CCA należy dokonać w CCM', 'do CCA zweryfikuj w CCM'),
+    ('zeroBalanced w polu Value wpisać 20% oraz pole Justification uzupełnić uzasadnieniem',
+     'zeroBalanced, w polu Value wpisz 20%, a pole Justification uzupełnij uzasadnieniem'),
+    ('należy podczas ściągania IVA, ściągnąć ją w wersji wyższej',
+     'podczas ściągania IVA pobierz ją w wersji wyższej'),
+    ('należy ręcznie, za pomocą GUI Core CC Tool, wgrać plik z IVA',
+     'wgraj plik z IVA ręcznie, za pomocą GUI Core CC Tool'),
+    ('należy pliki wejściowe zawarte w Rozdziale 1.Wstęp, sekcja „II Dane wejściowe:”, '
+     'omawianej procedury, ręcznie pobrać z\xa0platformy Core CC Tool i spakować w formacie *.zip',
+     'pobierz ręcznie z platformy Core CC Tool pliki wejściowe wymienione w rozdziale 1. Wstęp, '
+     'sekcja „II Dane wejściowe:”, i spakuj je w formacie *.zip'),
+    ('należy w oknie jak poniżej na screeshot przy nazwie „F310 V □” wstawić numer wersji '
+     'i kliknąć', 'w oknie pokazanym niżej przy nazwie „F310 V □” wstaw numer wersji i kliknij'),
+    ('W CCM weryfikować należy również przekazanie',
+     'W CCM weryfikuj również przekazanie'),
+    # „należy:" zapowiadające listę czynności
+    ('z systemem Core CC Tool należy:', 'z systemem Core CC Tool wykonaj:'),
+    ('W przypadku niedostępności CCM należy:', 'W przypadku niedostępności CCM wykonaj:'),
+    ('na który wykonujemy obliczenia weryfikować pojawienie się',
+     ', na który wykonujemy obliczenia, weryfikuj pojawienie się'),
+    ('w Perunie monitorować uruchomienie', 'w Perunie monitoruj uruchomienie'),
+    ('Weryfikować otrzymanie raportów', 'Weryfikuj otrzymanie raportów'),
+    # „należy" w zdaniu podrzędnym: tryb rozkazujący by je rozbił, więc przebudowa zdania
+    ('wskazuje jakie akcje należy przeprowadzić w celu',
+     'wskazuje akcje do wykonania w celu'),
+    ('Lista plików, które należy pobrać znajduje się poniżej',
+     'Lista plików do pobrania znajduje się poniżej'),
+    ('Należy pamiętać, że po wprowadzeniu ręcznym do CCTool-a należy zmienić status',
+     'Pamiętaj: po wprowadzeniu ręcznym do CCTool-a zmień status'),
+    ('(patrz wyżej), należy „IVA BACKUP” pobrać z MinIO',
+     '(patrz wyżej), pobierz „IVA BACKUP” z MinIO'),
+    ('Core CC Tool-a) należy telefonicznie potwierdzić',
+     'Core CC Tool-a) potwierdź telefonicznie'),
+    ('został odrzucony to należy wykonać próbę ręcznego umieszczenia',
+     'został odrzucony, wykonaj próbę ręcznego umieszczenia'),
+    ('na MinIO należy LPM kliknąć na kafelek', 'na MinIO kliknij LPM na kafelek'),
+    ('Tool-a należy telefonicznie potwierdzić', 'Tool-a potwierdź telefonicznie'),
+    (', które uprzednio należy pobrać z CCCToola', ', pobrane wcześniej z CCCToola'),
+    # „można" (możliwość) → wprost, co robi dyspozytor i gdzie to widzi
+    ('Pojawienie się paczki można zweryfikować poprzez zapalenie się zielonego światełka',
+     'Pojawienie się paczki potwierdza zielone światełko'),
+    ('Można również monitorować samo przekazanie paczki do sFTP',
+     'Przekazanie paczki do sFTP monitorujesz osobno'),
+    ('Brakujące pliki można podejrzeć na platformie CCM',
+     'Brakujące pliki podejrzysz na platformie CCM'),
+    ('Wszystkie pliki można spakować ręcznie do formatu *.zip lub użyć do tego CCM przez '
+     'wysyłkę brakującego pliku za pomocą funkcji Wyślij',
+     'Wszystkie pliki spakuj ręcznie do formatu *.zip albo użyj do tego CCM, przez wysyłkę '
+     'brakującego pliku funkcją Wyślij'),
+    ('W tej kolumnie również można sprawdzić ile godzin zakończyło się niepowodzeniem',
+     'W tej kolumnie sprawdzisz też, ile godzin zakończyło się niepowodzeniem'),
+    ('Takie informacje można również sprawdzić w Core CC Toolu, poprzez wejście w zakładkę',
+     'Takie informacje sprawdzisz też w Core CC Toolu, po wejściu w zakładkę'),
+    ('Czynność tę można wykonać dopiero po uprzednim zweryfikowaniu',
+     'Czynność tę wykonaj dopiero po zweryfikowaniu'),
+    ('Alternatywnie można ręcznie wgrać plik IVA do CCCtoola',
+     'Alternatywnie wgraj plik IVA do CCCtoola ręcznie'),
+    ('W tym celu zalogować się do CCCToola', 'W tym celu zaloguj się do CCCToola'),
+    # „powinien" (oczekiwanie) → tryb oznajmujący albo polecenie
+    ('powinien być monitorowany i utworzenie tego pliku świadczy o prawidłowym działaniu',
+     'monitoruj go, a jego utworzenie potwierdza prawidłowe działanie'),
+    ('paczka powinna trafić do Perun4V gdzie powinny rozpocząć się obliczenia',
+     'paczka trafia do Perun4V, gdzie rozpoczynają się obliczenia'),
+    ('Status dokumentu, który chcemy wysłać powinien być inny niż czarny',
+     'Status dokumentu, który wysyłamy, jest inny niż czarny'),
+    ('Informacja o zastosowaniu DFP lub Spanning powinna zostać wysłana mailem',
+     'Informacja o zastosowaniu DFP lub Spanning przychodzi mailem'),
+    ('w której pojawiły się problemy powinno zapalić się żółte pole',
+     'w której pojawiły się problemy, zapala się żółte pole'),
+    ('na te godziny nie powinna zostać wyznaczona IVA', 'na te godziny IVA nie jest wyznaczana'),
+    ('nie powinna zostać wyznaczona IVA na te godziny', 'IVA nie jest wyznaczana na te godziny'),
+    ('wersja dokumentu powinna być o numerze co najmniej 2',
+     'wersja dokumentu ma numer co najmniej 2'),
+    ('powinien się pojawić status dokumentu czy został dostarczony',
+     'pojawia się status dokumentu, czy został dostarczony'),
+    ('Wewnątrz pliku powinna znajdować się F310 oraz raporty',
+     'Wewnątrz pliku znajdują się F310 oraz raporty'),
+    ('Wewnątrz pliku powinien znajdować się F310 oraz raporty',
+     'Wewnątrz pliku znajdują się F310 oraz raporty'),
+    ('Raporty powinny być dostarczone do ZP (RLTA) jak również na maila',
+     'Raporty trafiają do ZP (RLTA), a także na maila'),
+    ('i tam powinniśmy je zweryfikować jeżeli', 'i tam je zweryfikuj, jeżeli'),
+    ('Po pewnym czasie powinniśmy otrzymać raport', 'Po pewnym czasie raport przychodzi'),
+    ('Raporty LTA_CURTAILMENT powinny zostać wygenerowane i przesłane na adres',
+     'Raporty LTA_CURTAILMENT powstają i trafiają na adres'),
+    ('Działanie backupowe powinno być dobrane do miejsca awarii',
+     'Działanie backupowe dobierz do miejsca awarii'),
+    ('Po CET dograć już nie można', 'Po CET dogranie pliku jest już niemożliwe'),
+    # bezokolicznik rozdzielony znacznikiem, więc nie widzi go zamiana na tekście węzła
+    ('i opublikować je przez', 'i opublikuj je przez'),
+    # literówki z transkrypcji dokumentów źródłowych
+    ('możliowości', 'możliwości'),
+    ('obliczeńń', 'obliczeń'),
+    ('MnIO', 'MinIO'),
+    ('Mesage Viewer', 'Message Viewer'),
+    ('Sposób wgrania plików za pomocą CCM opisane zostało',
+     'Sposób wgrania plików za pomocą CCM opisano'),
+    # zakazy w wycinku v5.2: bezokolicznik po przeczeniu, poza zasięgiem reguły łańcucha
+    ('NIE wysyłać backup z niższą wersją', 'NIE wysyłaj backupu z niższą wersją'),
+    ('NIE wysyłać backupu', 'NIE wysyłaj backupu'),
+    ('NIE wysyłać backup.', 'NIE wysyłaj backupu.'),
+    ('NIE wysyłać ponownie bez weryfikacji', 'NIE wysyłaj ponownie bez weryfikacji'),
+    ('NIE wysyłać ręcznie', 'NIE wysyłaj ręcznie'),
+    ('NIE uruchamiać ręcznej wysyłki', 'NIE uruchamiaj ręcznej wysyłki'),
+    ('Nie zastępować automatyki ręcznym menu', 'Nie zastępuj automatyki ręcznym menu'),
+    ('Nie stosować fallbacku', 'Nie stosuj fallbacku'),
+    ('od stronu narzędzia Core CCC Tool', 'od strony narzędzia Core CC Tool'),
+    ('miedzy innymi', 'między innymi'),
+    ('MinIo', 'MinIO'),
+    ('Vertices_Map', 'Vertices_MAP'),
+    ('niepowodzeniem co pokazano', 'niepowodzeniem, co pokazano'),
+    ('CCCtoola', 'CCCToola'),
+    # transkrypcja instrukcji użytkownika CCM: zdania opisowe, w których „można" i „powinien"
+    # nie są poleceniem, więc tryb rozkazujący ich nie obejmuje
+    ('Dobę biznesową można przełączać', 'Dobę biznesową przełączasz'),
+    ('nie można odczytać zawartości ACK', 'nie da się odczytać zawartości ACK'),
+    ('Monitorowanie plików po CET można wyłączyć', 'Monitorowanie plików po CET wyłączysz'),
+    ('Status ten można ustawić dla dowolnego przepływu',
+     'Status ten ustawisz dla dowolnego przepływu'),
+    ('Kolumny, których wielkość można modyfikować podświetlają się',
+     'Kolumny o modyfikowalnej szerokości podświetlają się'),
+    ('W aplikacji CCM można ustalić czas przed TET', 'W aplikacji CCM ustalasz czas przed TET'),
+    ('a w normalnym procesie oczekuje się że powinien już być',
+     'a w normalnym procesie jest już oczekiwany'),
+    # „należy" bez bezokolicznika (dalej idzie lista) i w zdaniu względnym: rozkaźnik nie wchodzi
+    ('Aby zezwolić na wyświetlanie powiadomień należy:',
+     'Aby zezwolić na wyświetlanie powiadomień:'),
+    ('wraz z sugerowanym działaniem, które należy wykonać',
+     'wraz z sugerowanym działaniem do wykonania'),
     ('Każde ryzyko należy zgłosić do', 'Każde ryzyko zgłoś do'),
 ]
+
+
+# bezokolicznik → tryb rozkazujący 2. os. l. poj. („należy sprawdzić" → „sprawdź")
+ROZKAZ = {
+    'dodać': 'dodaj', 'dograć': 'dograj', 'dokonać': 'dokonaj', 'dostarczyć': 'dostarcz',
+    'kliknąć': 'kliknij', 'monitorować': 'monitoruj', 'nacisnąć': 'naciśnij',
+    'odczekać': 'odczekaj', 'odczytać': 'odczytaj', 'otworzyć': 'otwórz',
+    'pamiętać': 'pamiętaj', 'pobrać': 'pobierz', 'poczekać': 'poczekaj',
+    'podmienić': 'podmień', 'poinformować': 'poinformuj', 'ponowić': 'ponów', 'opublikować': 'opublikuj',
+    'porównać': 'porównaj', 'postąpić': 'postąp', 'postępować': 'postępuj',
+    'potwierdzić': 'potwierdź', 'powtórzyć': 'powtórz', 'przejść': 'przejdź',
+    'przekazać': 'przekaż', 'przeprowadzić': 'przeprowadź', 'przerwać': 'przerwij',
+    'przesunąć': 'przesuń', 'przesłać': 'prześlij', 'przygotować': 'przygotuj',
+    'przywrócić': 'przywróć', 'skorzystać': 'skorzystaj', 'spakować': 'spakuj',
+    'sprawdzić': 'sprawdź', 'spróbować': 'spróbuj', 'udostępnić': 'udostępnij',
+    'upewnić': 'upewnij', 'uruchomić': 'uruchom', 'ustalić': 'ustal', 'ustawić': 'ustaw',
+    'usunąć': 'usuń', 'uzgodnić': 'uzgodnij', 'uzupełnić': 'uzupełnij', 'wejść': 'wejdź',
+    'weryfikować': 'weryfikuj', 'wgrać': 'wgraj', 'wpisać': 'wpisz',
+    'wprowadzić': 'wprowadź', 'wstawić': 'wstaw', 'wybrać': 'wybierz',
+    'wygenerować': 'wygeneruj', 'wykonać': 'wykonaj', 'wypełnić': 'wypełnij',
+    'wysłać': 'wyślij', 'zakończyć': 'zakończ', 'zalogować': 'zaloguj',
+    'zamknąć': 'zamknij', 'zapisać': 'zapisz', 'zaproponować': 'zaproponuj',
+    'zastosować': 'zastosuj', 'zaznaczyć': 'zaznacz', 'załadować': 'załaduj',
+    'zgłosić': 'zgłoś', 'zignorować': 'zignoruj', 'zmienić': 'zmień',
+    'zweryfikować': 'zweryfikuj', 'zwrócić': 'zwróć', 'ściągnąć': 'ściągnij',
+    # czasowniki z telegraficznych łańcuchów kroków („→ pobrać → wysłać")
+    'najechać': 'najedź', 'podbić': 'podbij', 'poprawić': 'popraw', 'pozyskać': 'pozyskaj',
+    'rozwinąć': 'rozwiń', 'wysyłać': 'wysyłaj', 'oczekiwać': 'oczekuj',
+    'uruchamiać': 'uruchamiaj', 'stosować': 'stosuj', 'zastępować': 'zastępuj',
+}
+
+# „należy" w zdaniu podrzędnym opisuje wymóg, a nie polecenie do wykonania teraz
+# („pamiętaj, że … należy zmienić"), więc tryb rozkazujący by je rozbił.
+_PODRZEDNE = re.compile(r'\b(że|iż|aby|żeby|który|która|które|którym|któr\w+|jaki\w*)\b', re.I)
+_BEZOSOB = re.compile(
+    r'\b([Nn]ależy)((?:\s+[^\s.;:!?()]+){0,6}?)\s+(' + '|'.join(ROZKAZ) + r')\b')
+# dalsze człony wyliczenia po już zamienionym czasowniku („…, a następnie kliknąć Apply")
+_SPOJNIK = re.compile(
+    r'(,|\bi\b|\boraz\b|\blub\b|\balbo\b|\bnastępnie\b|\bpo czym\b)'
+    r'((?:\s+[^\s,.;:!?]+){0,4}?)\s+(' + '|'.join(ROZKAZ) + r')\b')
+# „Aby <cel> należy [wtrącenie] <bezokolicznik>" → „Aby <cel>, <rozkaźnik> [wtrącenie]"
+_CEL = re.compile(r'^(\s*(?:Aby|Żeby)\b[^.;:!?]*?),?\s+należy'
+                  r'((?:\s+[^\s.;:!?()]+){0,4}?)\s+(' + '|'.join(ROZKAZ) + r')\b')
+# bezokolicznik po tych słowach jest dopełnieniem innego czasownika, nie poleceniem
+_RZADZI = re.compile(r'\b(aby|żeby|by|w celu|sprób\w+|można|może|mogą|musi|trzeba|warto|'
+                     r'wystarczy|umożliwia|pozwala|zamiast|bez)\b', re.I)
+# krok łańcucha telegraficznego: „→ pobrać", „Działanie: rozwinąć", „Rozwinąć agregat → …"
+_STRZALKA = re.compile(r'((?:→|Działanie:|\()\s*(?:ręcznie\s+|niezwłocznie\s+|ponownie\s+|'
+                       r'[Nn][Ii][Ee]\s+)?)('
+                       + '|'.join(ROZKAZ) + r')\b')
+_KROK1 = re.compile(r'^(\s*)(' + '|'.join(w.capitalize() for w in ROZKAZ) + r')\b')
+
+
+def _rozkaz(t):
+    """„należy [wtrącenie] <bezokolicznik>" → „<rozkaźnik> [wtrącenie]".
+
+    Kolejność wtrącenia zostaje, przesuwa się tylko czasownik na początek, więc
+    zdanie zachowuje sens („należy w polu X wpisać numer" → „wpisz w polu X numer").
+    Dalsze człony wyliczenia odmieniamy w miejscu, bo zdanie po zamianie pierwszego
+    czasownika nie ma już czym rządzić bezokolicznikiem („…, a następnie kliknąć").
+    """
+    wynik = []
+    # separatory zdań zostają w wyniku (grupa przechwytująca), żeby podział nie ruszał
+    # białych znaków w źródle HTML
+    for zdanie in re.split(r'((?<=[.!?])\s+)', t):
+        # zdanie celowe otwierające zdanie nie blokuje rozkaźnika, w odróżnieniu od zdania
+        # względnego, które blokuje go słusznie („pliki, które należy pobrać”). Instrukcja
+        # użytkownika CCM pisze tak konsekwentnie: „Aby zamknąć okno należy kliknąć Zamknij”.
+        zdanie = _CEL.sub(lambda m: f'{m.group(1)}, {ROZKAZ[m.group(3)]}{m.group(2)}', zdanie)
+        nowe = _BEZOSOB.sub(lambda m: _zamien(zdanie, m), zdanie)
+        if '→' in zdanie or 'Działanie:' in zdanie:  # łańcuch kroków: każdy człon to polecenie
+            nowe = _STRZALKA.sub(lambda m: m.group(1) + ROZKAZ[m.group(2)], nowe)
+            nowe = _KROK1.sub(lambda m: m.group(1) + ROZKAZ[m.group(2).lower()].capitalize(), nowe)
+        if nowe != zdanie:
+            nowe = _SPOJNIK.sub(
+                # wtrącenie z „należy" albo ze spójnikiem podrzędnym otwiera nowe zdanie
+                # składowe („…, które uprzednio należy pobrać"), a nie kolejny człon wyliczenia
+                lambda m: m.group(0) if (_RZADZI.search(m.group(2))
+                                         or _PODRZEDNE.search(m.group(2))
+                                         or 'należ' in m.group(2))
+                else f'{m.group(1)}{m.group(2)} {ROZKAZ[m.group(3)]}', nowe)
+        wynik.append(nowe)
+    return ''.join(wynik)
+
+
+def _zamien(zdanie, m):
+    przed = zdanie[:m.start()]
+    # ostatnie zdanie podrzędne przed „należy": tryb rozkazujący byłby błędem
+    klauzula = re.split(r'[.;:!?]|(?<=[a-ząćęłńóśźż]),\s', przed)[-1]
+    if _PODRZEDNE.search(klauzula):
+        return m.group(0)
+    czas = ROZKAZ[m.group(3)]
+    if m.group(1)[0] == 'N':
+        czas = czas[0].upper() + czas[1:]
+    return czas + m.group(2)
 
 
 def styl(h):
     trafienia = 0
     for a, b in STYL:
         h, n = re.subn(re.escape(a), b, h)
+        if not n:                       # wzorzec rozminął się ze źródłem, poprawka przepada
+            STYL_PUDLA.append(a)
         trafienia += n
     # przecinek przed zdaniem podrzędnym: „sprawdź czy" → „sprawdź, czy"
     h, n = re.subn(r'\b(sprawdź|sprawdzić|zweryfikuj|potwierdź|oceń|ustal|odczytaj|upewnij się)'
@@ -4688,7 +5091,13 @@ def _podmien_odeslania(t):
     return t
 
 
+# wycinek v5.2 niesie pogrubienia markdownu, których python-markdown tam nie widział
+HTML, _bold_n = re.subn(r'\*\*(?!\s)([^*<>]{1,120}?)\*\*', r'<strong>\1</strong>', HTML)
 HTML, _styl_n = styl(HTML)
+HTML = on_plain_text(HTML, _rozkaz)   # transkrypcje NOR_03/BUP_03 mówią „należy X"
+# interpunkcja z transkrypcji Worda: spacja przed przecinkiem/kropką, nbsp sklejony ze spacją
+HTML = on_plain_text(HTML, lambda t: re.sub(r'(\S)[ \xa0]+([,.])(?=\s|$)', r'\1\2',
+                                            re.sub(r'\xa0[ ]+|[ ]+\xa0', ' ', t)))
 HTML, _kw_n = kwestie(HTML)  # znaki zapytania w treści → odsyłacz do rejestru kwestii
 HTML = on_plain_text(HTML, _podmien_odeslania)
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
@@ -4733,6 +5142,10 @@ print(f'  wierszy pulpitu      : {sum(len(i) for _, i in PULPIT)} (uniwersalny) 
 print(f'  kart stanów          : {len(UHINTS)}  / {n_states} stanów')
 print(f'  ekranów wpiętych     : {len(USED_SHOTS)}')
 print(f'  poprawek stylu       : {_styl_n}')
+if STYL_PUDLA:
+    print(f'  ⚠ wzorce STYL bez trafienia ({len(STYL_PUDLA)}):')
+    for _w in STYL_PUDLA:
+        print(f'      {_w[:90]}')
 print(f'  odsyłaczy do rejestru: {_kw_n}')
 _fb_all = [c for _f in FAZY_A + FAZY_BCD for c in _f.get('fallbacki', [])]
 _fb_brak = [c['id'] for c in _fb_all if not (c.get('termin') and c.get('kryterium') and c.get('kto'))]
@@ -4793,6 +5206,30 @@ if _md:
 _nested = re.findall(r'<a[^>]*>[^<]*<a', HTML)
 if _nested:
     print(f'  ⚠ zagnieżdżone hiperłącza ({len(_nested)}): {_nested[:3]}')
+    sys.exit(1)
+
+# ── styl inżynierski: zero form bezosobowych i przypuszczających ──────────
+# Każdy import z dokumentu zewnętrznego wnosi je z powrotem, więc pilnuje tego build.
+_tekst = html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<script.*?</script>', '', HTML, flags=re.S)))
+_bezosob = {w: len(re.findall(r'\b' + w, _tekst, re.I))
+            for w in ('należy', 'trzeba', 'można', 'powin')}
+_bezosob = {w: n for w, n in _bezosob.items() if n}
+print(f'  kotwice ryzyk NOR/BUP: {_nor_a}+{_bup_a} (odwołań: {_nor_l}+{_bup_l})')
+print(f'  form bezosobowych    : {sum(_bezosob.values())}')
+
+# powtórzony id psuje skoki: przeglądarka trafia zawsze w pierwsze wystąpienie
+_dup = [i for i, n in Counter(re.findall(r'id="([^"]+)"', HTML)).items() if n > 1]
+if _dup:
+    print(f'  ⚠ powtórzone kotwice ({len(_dup)}): {_dup[:5]}')
+    sys.exit(1)
+if _bezosob:
+    print(f'  ⚠ formy bezosobowe w dokumencie: {_bezosob}')
+    sys.exit(1)
+
+# figura bez klasy „shot" nie ma ramki z przewijaniem, więc szeroki zrzut rozpycha stronę
+_gole = [f for f in re.findall(r'<figure([^>]*)>', HTML) if 'shot' not in f]
+if _gole:
+    print(f'  ⚠ figury bez klasy shot ({len(_gole)}): {_gole[:3]}')
     sys.exit(1)
 
 # ── STICKERY_IDCC.md (ten sam wsad co sekcja 14.2) ────────────────────────
