@@ -2779,5 +2779,45 @@
   "text_visible": "CCS CCA Gin; [CCA] 'lta_curtailment' za 2022-04-13; 20220413-RLTA-v1-CCA-to-ZP.xlsx; 20220413-RLTA-v1-CCA-to-ZP.xml; raport 'lta_curtailment' za 2022-04-13; FB Core Team",
   "quality": "clear",
   "caption": "E-mail z raportem lta_curtailment (RLTA) z CCA o redukcji LTA"
+ },
+ {
+  "file": "screens/pulpit/pulpit-idcc-a.png",
+  "screen": "Pulpit IDCC(a): nagłówek i wiersze iteracji dziennej",
+  "shows": "Górna część pulpitu dyspozytorskiego IDCC z wyborem doby biznesowej, nagłówkami kolumn (Nazwa obszaru, Nazwa przepływu, Kod, Target End Time, Critical End Time, Wersja, CCtool wysł., CCtool zwalid., MinIO, sFTP/ZP wysł.) oraz trzema wierszami IDCC(a): AC FID1-831 13:50/14:45, Final Intraday NTC FID1-921 14:45/14:55, MD250 FID1-250 17:24/17:58.",
+  "maps_to": "pulpit IDCC(a), układ kolumn i bramki czasowe",
+  "text_visible": "IDCC Pulpit dyspozytorski, Business Day 2026-05-20, Legenda, Test powiadomienia, FID1-831, FID1-921, FID1-250",
+  "quality": "clear"
+ },
+ {
+  "file": "screens/pulpit/pulpit-idcc-b.png",
+  "screen": "Pulpit IDCC(b): pełna sekcja iteracji",
+  "shows": "Sekcja IDCC(b) pulpitu w całości: Dane wejściowe Initial TSO receiving (DACF_IGM_UCT, FID2-607, FID2-617), Individual Validation z rozwiniętym agregatem PERUN_ID2 i jego składowymi, IVA FID2-710 z IVA Backup, Walidacja domeny ATC z agregatem PERUN_ID2_ATC, Allocation Constraints FID2-831 i Final Intraday NTC FID2-921, wraz z bramkami TET/CET i wersjami.",
+  "maps_to": "pulpit iteracji śróddziennej IDCC(b), komplet pozycji",
+  "text_visible": "IDCC(b), DACF_IGM_UCT, FID2-607, FID2-617, PERUN_ID2, FID2-710, RAP_PERUN_ID2, FID2-928, FID2-831, FID2-921",
+  "quality": "clear"
+ },
+ {
+  "file": "screens/pulpit/pulpit-idcc-c.png",
+  "screen": "Pulpit IDCC(c): pełna sekcja iteracji",
+  "shows": "Sekcja IDCC(c) pulpitu w całości, z fioletowymi kafelkami GLSK i CBCORA (dostarczone po CET) oraz bramkami 00:00/00:56 dla danych wejściowych i 04:15/04:25 dla AC.",
+  "maps_to": "pulpit iteracji śróddziennej IDCC(c), komplet pozycji",
+  "text_visible": "IDCC(c), FID3C-607, FID3C-617, PERUN_ID3C, FID3C-710, FID3C-928, FID3C-831, FID3C-921",
+  "quality": "clear"
+ },
+ {
+  "file": "screens/pulpit/pulpit-idcc-d.png",
+  "screen": "Pulpit IDCC(d): pełna sekcja iteracji",
+  "shows": "Sekcja IDCC(d) pulpitu w całości, z bramkami 06:20/07:30 dla GLSK i CBCORA oraz fioletowymi kafelkami AC FID3C-831 08:40/09:25.",
+  "maps_to": "pulpit iteracji śróddziennej IDCC(d), komplet pozycji",
+  "text_visible": "IDCC(d), FID3-607, FID3-617, PERUN_ID3, FID3-710, FID3-928, FID3-921",
+  "quality": "clear"
+ },
+ {
+  "file": "screens/pulpit/pulpit-ida3.png",
+  "screen": "Pulpit: wiersz IDA3",
+  "shows": "Pojedynczy wiersz sekcji IDA3 pulpitu: Allocation Constraints, AC, FID2-831, TET 09:45, CET 09:55, wersja 3, oba kafelki CCtool zielone.",
+  "maps_to": "IDA3, wiersz AC na pulpicie",
+  "text_visible": "IDA3, IDA3 - Allocation Constraints, AC, FID2-831, 09:45, 09:55",
+  "quality": "clear"
  }
 ]
