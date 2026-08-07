@@ -3005,6 +3005,7 @@ CHECKLISTY = [
         ('Ustalony podział czynności z drugim stanowiskiem', '#F0'),
     ]),
     ('Kontrola przebiegu iteracji IDCC(b)/(c)/(d)', [
+        ('24 modele IGM (DACF_IGM_UCT) — sFTP/ZP wysł. zielony; tylko IDCC(b), TET 20:00', '#F1'),
         ('GLSK (FIDx-607) i CBCORA (FIDx-617) — po 2 zielone kafelki', '#F1'),
         ('Paczka ZIP IDx do Perun — MinIO i sFTP/ZP wysł. zielone', '#F2'),
         ('Rozwinięty agregat — komplet 9 składowych zielonych', '#c7'),

@@ -510,6 +510,22 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   nieobjęte TET/CET.
 - Dokument: 1390 obrazów, 0 martwych kotwic, 0 błędów konsoli.
 
+## v8 — poprawki rozdział po rozdziale, części IV–VI (07.08, szesnasta tura)
+- **Checklista dyżuru pomijała pozycję `DACF_IGM_UCT` (24 modele IGM)**, jedyną pozycję
+  występującą tylko w IDCC(b), z bramką TET 20:00 / CET 20:19. Rozdz. 3 opisuje ją jako
+  obowiązkową, a checklista przechodziła od razu do GLSK i CBCORA. Dodana.
+  Kontrola systemowa (porównanie pozycji poziomu 1 z `PULPIT` i `PULPIT_A` z treścią
+  checklisty) potwierdza, że po tej poprawce pokryte są **wszystkie** pozycje obu pulpitów.
+- Spójność kodów w całym dokumencie: 23 kody U, 29 R, 6 P, 22 N; **zero wzmianek w tekście
+  bez definicji** i zero martwych kotwic.
+- Kontrola pustych bloków: 0 pustych tabel, 0 pustych `<details>`, `<ul>`, `<p>`
+  i 0 figur bez podpisu.
+- Rozdz. 15 sprawdzony pod kątem wycinków pulpitu per zdarzenie: 31 kafelków graficznych
+  w sekcji, puste komórki to kolumny niemonitorowane dla danej pozycji, nie brak danych.
+  (Przy przeglądzie tekstowym łatwo je wziąć za lukę, bo `<img>` znika przy odtagowaniu.)
+- Dokument: 331 kotwic / 1333 linki (0 martwych), 1390 obrazów, 0 błędów konsoli,
+  PDF **370 stron**.
+
 ## Stan
 **Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).
 v6 i v7 zamrożone, zostają na dysku jako historia. Wszystkie dokumenty źródłowe z repozytorium
