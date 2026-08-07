@@ -1026,6 +1026,14 @@ FAZY_BCD = [
     dict(
         id='F6', nazwa='Faza 6 — ID ATC Extraction i finalne NTC',
         obszar='IDCC(x) — Finalne wyniki NTC z procesu IDCC',
+        img=['screens/pulpit/pulpit-idcc-b.png', 'screens/ccm/ccm-030.png', 'screens/bup/image23.png'],
+        podpisy={
+            'screens/pulpit/pulpit-idcc-b.png':
+                'Pulpit iteracji śróddziennej: wiersz Final Intraday NTC (FIDx-921) na końcu sekcji',
+            'screens/ccm/ccm-030.png':
+                'Dymek kafelka NTC: brama nieotwarta, typowy objaw przy opóźnionej ekstrakcji ATC',
+            'screens/bup/image23.png':
+                'Kolumna sFTP/ZP wysł.: dymek statusu przekazania pliku kanałem sFTP'},
         wstep='<p>Faza centralna: CCCt wyznacza ATC/NTC na bazie najnowszych AAC i przekazuje wyniki do XBID.</p><ul class="kv"><li><b>Zakres PSE:</b> wartości dla granic 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li><li><b>Współodpowiedzialność:</b> TSO po obu stronach granicy sprawdzają poprawność wgranych zdolności i potwierdzają je do CCC.</li></ul>',
         czynnosci=[
             A('A6.1', 'Ekstrakcja ATC i wyznaczenie NTC', 'Core CC Tool / FBPCM',
@@ -1102,6 +1110,10 @@ FAZY_BCD = [
 FAZY_A = [
     dict(
         id='A1', nazwa='Faza A1 — Distribution of Initial Data',
+        img=['screens/pulpit/pulpit-idcc-a.png'],
+        podpisy={'screens/pulpit/pulpit-idcc-a.png':
+                 'Pulpit IDCC(a): wiersz Final Intraday NTC (FID1-921), na którym PSE '
+                 'widzi wynik testu komunikacji na swoich granicach'},
         wstep='<p>CCC wysyła do XBID pliki high-negative NTC jako test komunikacji.</p><ul class="kv"><li><b>Wykonuje:</b> CCC.</li><li><b>Rola PSE:</b> monitoruj wynik na granicach PSE.</li></ul>',
         czynnosci=[
             A('Aa1.1', 'Dystrybucja high-negative NTC', 'CCC / Core CC Tool',
@@ -1144,6 +1156,14 @@ FAZY_A = [
     dict(
         id='A3', nazwa='Faza A3 — Individual CB and ATC validation',
         obszar='IDCC(a) — ATC Based Validation',
+        img=['screens/pulpit/pulpit-idcc-a.png', 'screens/ccm/ccm-091.png', 'screens/bup/image64.png'],
+        podpisy={
+            'screens/pulpit/pulpit-idcc-a.png':
+                'Pulpit IDCC(a): wiersz ATC Based Validation z wersją i kafelkami CCtool',
+            'screens/ccm/ccm-091.png':
+                'Menu kontekstowe pozycji: odczyt informacji o pliku i jego wersji',
+            'screens/bup/image64.png':
+                'MinIO, katalog cca/ID_FBCC/out/[BD]: sprawdzenie, czy plik walidacji ATC powstał'},
         wstep='<p>PSE prowadzi walidację indywidualną: sprawdza, czy zdolności nie naruszają granic bezpieczeństwa w obszarze PSE i czy środki zaradcze temu zapobiegną.</p><ul class="kv"><li><b>Okno walidacji:</b> 40 min, zawsze co najmniej 25 min, także w fallbacku.</li><li><b>Zakres w IDCC(a):</b> brak paczki Perun i pliku IVA FBA; monitoruj wyłącznie plik zwrotny <code>FID1-928</code>.</li></ul>',
         czynnosci=[
             A('Aa3.1', 'Publikacja wersji v1 pliku FID1-928', 'CCA / Core CC Tool',

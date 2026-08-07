@@ -495,6 +495,21 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   z 12 aplikacji", 42 fallbacki w skorowidzu, liczby stanów w kartach) są generowane z danych,
   więc nie wymagają pilnowania.
 
+## v8 — poprawki rozdział po rozdziale, część III (07.08, piętnasta tura)
+- **Trzy fazy nie miały ani jednego ekranu**, mimo że ich kontrola opiera się na odczycie
+  z pulpitu: A1 (Distribution of Initial Data), A3 (Individual CB and ATC validation)
+  i F6 (ID ATC Extraction i finalne NTC). F6 jest o tyle dotkliwe, że wytwarza finalne NTC
+  publikowane do XBID, czyli wynik całej iteracji.
+  Każda dostała ekrany dobrane do swojej kontroli: wiersz pulpitu z właściwą pozycją,
+  menu odczytu informacji o pliku, katalog MinIO z fallbacku, dymek kolumny sFTP/ZP.
+- **A6 zostaje bez ekranu świadomie**: zmiana parametrów rLTAincl/rAmrId to krok
+  administracyjny poza dyżurem (D-14 / D-7 / D), bez odpowiednika na pulpicie.
+- Przegląd kompletności faz (bramki, fallbacki, ekrany) potwierdza resztę: 6 faz grupy I
+  i 8 faz grupy II, 42 fallbacki, tabele bramek wszędzie tam, gdzie faza ma bramkę.
+  Fazy bez tabeli bramek to F0 (przygotowanie dyżuru), F7 (zamknięcie), A1 i A6, czyli kroki
+  nieobjęte TET/CET.
+- Dokument: 1390 obrazów, 0 martwych kotwic, 0 błędów konsoli.
+
 ## Stan
 **Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).
 v6 i v7 zamrożone, zostają na dysku jako historia. Wszystkie dokumenty źródłowe z repozytorium
