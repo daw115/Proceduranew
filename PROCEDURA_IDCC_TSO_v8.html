@@ -466,22 +466,59 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 
 </ul>
 
-<h3>1.4 Źródła</h3>
-<ul class="src">
-
-<li>CCM, Instrukcja Użytkownika Dyspozytora v2.6 (ekrany pulpitu)</li>
-
-<li>HLBP draft timings CCCt 4.2 v1 + Procedura skrócona IDCC_bcd v4.1 (bramki czasowe)</li>
-
-<li>Core IDCC Business Process Description (BPD) + Email Templates for Go live Core IDCC</li>
-
-<li>FBA_TSO_NOR_03 v0.21 i FBA_TSO_BUP_03 v0.32 (walidacja domeny FBA)</li>
-
-<li>Confluence, opisy biznesowe podpowiedzi pulpitu dyspozytorskiego (pozycje IVA i IVA Backup)</li>
-
-<li>AC manuall ZP · IDCF_InstrUżytk_v5 (Kreator) · pełna baza ryzyk IDCC R01–R29</li>
-
-</ul>
+<h3 id="zrodla">1.4 Źródła i gdzie ich treść znajdziesz</h3>
+<p>Procedura jest samowystarczalna: treść dokumentów źródłowych została do niej przepisana,
+a nie tylko przywołana. Tabela mówi, skąd pochodzi który rozdział, żeby dało się sprawdzić
+zapis w oryginale.</p>
+<table class="ref zrodla">
+<thead><tr><th>Dokument źródłowy</th><th>Co z niego pochodzi</th><th>Gdzie w procedurze</th></tr></thead>
+<tbody>
+<tr><td>CCM, Instrukcja Użytkownika Dyspozytora v2.6</td>
+<td>obsługa aplikacji, komunikaty walidacyjne, wyjątki ACK, ekrany pulpitu</td>
+<td><a href="#ccm-instrukcja">rozdz. 8.1</a>, przepisana w całości</td></tr>
+<tr><td>HLBP draft timings CCCt 4.2 v1 · Procedura skrócona IDCC_bcd v4.1</td>
+<td>bramki TET/CET, harmonogram faz, przebieg nominalny</td>
+<td><a href="#s2-czasy">rozdz. 5</a>, <a href="#s6">rozdz. 7</a></td></tr>
+<tr><td>Core IDCC Business Process Description</td>
+<td>geneza plików i przebieg procesu po stronie Core</td>
+<td><a href="#bpd">rozdz. 2</a></td></tr>
+<tr><td>Email Templates for Go live Core IDCC</td>
+<td>wzory komunikatów operacyjnych</td>
+<td><a href="#maile">rozdz. 21</a></td></tr>
+<tr><td>FBA_TSO_NOR_03 v0.21 · FBA_TSO_BUP_03 v0.32</td>
+<td>walidacja domeny FBA w trybie normalnym i backupowym</td>
+<td><a href="#nor03">rozdz. 11.1</a> i <a href="#bup03">11.2</a>, przepisane w całości</td></tr>
+<tr><td>Confluence, opisy podpowiedzi pulpitu (staticHints)</td>
+<td>stany kafelków, opisy sytuacji i procedury awaryjne</td>
+<td><a href="#stany-katalog">rozdz. 17.2</a>, 24 karty / 313 stanów</td></tr>
+<tr><td>Drzewka ryzyk IDCC (drzewka decyzyjne per plik)</td>
+<td>kategorie działania A–D przypisane każdemu stanowi</td>
+<td><a href="#kat-legenda">rozdz. 17.1</a></td></tr>
+<tr><td>Pełna baza ryzyk IDCC R01–R29 · karta ryzyk U01–U23</td>
+<td>karty ryzyk, kody uniwersalne, procedury P01–P06</td>
+<td><a href="#ryzyka">rozdz. 12</a>, <a href="#procedury">rozdz. 18</a></td></tr>
+<tr><td>Ryzyka per aplikacja IDCC</td>
+<td>32 ryzyka w podziale na narzędzia, druga oś skorowidza awaryjnego</td>
+<td><a href="#ryzyka-app">rozdz. 12.3</a>, <a href="#skorowidz-narzedzia">14.2</a></td></tr>
+<tr><td>Inwentarz IDCC</td>
+<td>narzędzia N<i>xx</i>, kody ACK, buckety MinIO, mapa relacji, kwestie otwarte</td>
+<td><a href="#narzedzia">rozdz. 19</a>, <a href="#ack">13</a>, <a href="#refer">20</a></td></tr>
+<tr><td>Opisy plików IDCC · przykłady stanów FID1-831 i FID1-921</td>
+<td>opisy plików per profil pulpitu, katalogi stanów iteracji dziennej</td>
+<td><a href="#opisy-plikow">rozdz. 6.1</a>, <a href="#stany-831">17.3</a> i <a href="#stany-921">17.4</a></td></tr>
+<tr><td>Pulpit IDCC CCM (zrzuty pulpitu per iteracja)</td>
+<td>rzeczywisty wygląd pulpitu dla IDCC(a) do (d) oraz IDA3</td>
+<td><a href="#s2-realne">zrzuty rzeczywistego pulpitu</a> przy podstawieniu iteracji</td></tr>
+<tr><td>Procedura IDCC v5.2</td>
+<td>zasady szczególne, dopuszczone działania backupowe, scenariusze S.1–S.13</td>
+<td><a href="#zasady">rozdz. 16</a></td></tr>
+<tr><td>AC manuall ZP · IDCF_InstrUżytk_v5 (Kreator)</td>
+<td>pobranie AC z ZP, ręczna generacja GLSK, CBCORA i RA</td>
+<td><a href="#procedury">rozdz. 18</a>, <a href="#kreator">16.1</a></td></tr>
+<tr><td>Procedura obsługi punktu IDCC</td>
+<td>karta skrócona na stanowisko: cykl obsługi i reguła koloru</td>
+<td><a href="#punkt">rozdz. 22.1</a></td></tr>
+</tbody></table>
 
 <h2 id="bpd">2. Kontekst procesu: Business Process Description</h2>
 <div class="lead"><p>Wyciąg z opisu procesu Core IDCC, ograniczony do kroków istotnych dla PSE.</p>
@@ -601,10 +638,8 @@ Perun): czy zdolności nie naruszają granic bezpieczeństwa we własnym obszarz
 czy da się temu zapobiec środkami zaradczymi. Okno 40 min, walidacja zawsze min.
 25 min nawet w fallbacku/opóźnieniu. PSE musi uwzględnić pliki
 <strong>FID1-928: ATC Based Validation</strong> (plik zwrotny z walidacji ATC,
-Core CC Tool → Connector 2.0 → CCM.</p><ul class="kv">
-
-<li><b>Bramki:</b> TET 13:40, CET 14:20). PSE może aktualizować
-EC/ATC (MD609) dla wirtualnych hubów do końca okna.</li>
+Core CC Tool → Connector 2.0 → CCM; TET 13:40, CET 14:20). PSE może aktualizować
+EC/ATC (MD609) dla wirtualnych hubów do końca okna.</p><ul class="kv">
 
 <li><b>Fallback opóźnienia:</b> <code>ID1_16</code> (pauza + wznowienie, zapewnienie 25 min).</li>
 

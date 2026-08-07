@@ -2058,8 +2058,19 @@ def bpd_punkty(frag):
     """
     etykiety = '|'.join(re.escape(e) for e in BPD_ETYKIETY)
 
+    def w_nawiasie(tekst, poz):
+        """Czy pozycja wypada wewnątrz nawiasu? Cięcie w takim miejscu rozrywa zdanie
+        i zostawia osierocony nawias po obu stronach."""
+        przed = tekst[:poz]
+        return przed.count('(') > przed.count(')')
+
     def repl(m):
-        inner = re.sub(r'\s(TET \d{1,2}:\d{2}, CET \d{1,2}:\d{2})', r' Bramki: \1', m.group(1))
+        inner = m.group(1)
+        # etykieta „Bramki" tylko poza nawiasem: w środku („… → CCM; TET 13:40, CET 14:20)")
+        # cięcie rozrywało zdanie i zostawiało niedomknięty nawias
+        inner = re.sub(r'\s(TET \d{1,2}:\d{2}, CET \d{1,2}:\d{2})',
+                       lambda x: x.group(0) if w_nawiasie(inner, x.start()) else f' Bramki: {x.group(1)}',
+                       inner)
         czesci = re.split(rf'(?:^|[.;]\s+|\s)({etykiety})\s*:\s*', inner)
         if len(czesci) < 3:
             return m.group(0)
@@ -3208,15 +3219,59 @@ na granicach 50Hertz–PSE, CEPS–PSE i SEPS–PLC.</li>
 <li>⚠ <strong>Każde ryzyko zgłoś do: CIZ, WPO, PSE-I (PSE Innowacje).</strong></li>
 </ul>
 
-<h3>§ Źródła</h3>
-<ul class="src">
-<li>CCM, Instrukcja Użytkownika Dyspozytora v2.6 (ekrany pulpitu)</li>
-<li>HLBP draft timings CCCt 4.2 v1 + Procedura skrócona IDCC_bcd v4.1 (bramki czasowe)</li>
-<li>Core IDCC Business Process Description (BPD) + Email Templates for Go live Core IDCC</li>
-<li>FBA_TSO_NOR_03 v0.21 i FBA_TSO_BUP_03 v0.32 (walidacja domeny FBA)</li>
-<li>Confluence, opisy biznesowe podpowiedzi pulpitu dyspozytorskiego (pozycje IVA i IVA Backup)</li>
-<li>AC manuall ZP · IDCF_InstrUżytk_v5 (Kreator) · pełna baza ryzyk IDCC R01–R29</li>
-</ul>
+<h3 id="zrodla">§ Źródła i gdzie ich treść znajdziesz</h3>
+<p>Procedura jest samowystarczalna: treść dokumentów źródłowych została do niej przepisana,
+a nie tylko przywołana. Tabela mówi, skąd pochodzi który rozdział, żeby dało się sprawdzić
+zapis w oryginale.</p>
+<table class="ref zrodla">
+<thead><tr><th>Dokument źródłowy</th><th>Co z niego pochodzi</th><th>Gdzie w procedurze</th></tr></thead>
+<tbody>
+<tr><td>CCM, Instrukcja Użytkownika Dyspozytora v2.6</td>
+<td>obsługa aplikacji, komunikaty walidacyjne, wyjątki ACK, ekrany pulpitu</td>
+<td><a href="#ccm-instrukcja">rozdz. 8.1</a>, przepisana w całości</td></tr>
+<tr><td>HLBP draft timings CCCt 4.2 v1 · Procedura skrócona IDCC_bcd v4.1</td>
+<td>bramki TET/CET, harmonogram faz, przebieg nominalny</td>
+<td><a href="#s2-czasy">rozdz. 5</a>, <a href="#s6">rozdz. 7</a></td></tr>
+<tr><td>Core IDCC Business Process Description</td>
+<td>geneza plików i przebieg procesu po stronie Core</td>
+<td><a href="#bpd">rozdz. 2</a></td></tr>
+<tr><td>Email Templates for Go live Core IDCC</td>
+<td>wzory komunikatów operacyjnych</td>
+<td><a href="#maile">rozdz. 21</a></td></tr>
+<tr><td>FBA_TSO_NOR_03 v0.21 · FBA_TSO_BUP_03 v0.32</td>
+<td>walidacja domeny FBA w trybie normalnym i backupowym</td>
+<td><a href="#nor03">rozdz. 11.1</a> i <a href="#bup03">11.2</a>, przepisane w całości</td></tr>
+<tr><td>Confluence, opisy podpowiedzi pulpitu (staticHints)</td>
+<td>stany kafelków, opisy sytuacji i procedury awaryjne</td>
+<td><a href="#stany-katalog">rozdz. 17.2</a>, 24 karty / 313 stanów</td></tr>
+<tr><td>Drzewka ryzyk IDCC (drzewka decyzyjne per plik)</td>
+<td>kategorie działania A–D przypisane każdemu stanowi</td>
+<td><a href="#kat-legenda">rozdz. 17.1</a></td></tr>
+<tr><td>Pełna baza ryzyk IDCC R01–R29 · karta ryzyk U01–U23</td>
+<td>karty ryzyk, kody uniwersalne, procedury P01–P06</td>
+<td><a href="#ryzyka">rozdz. 12</a>, <a href="#procedury">rozdz. 18</a></td></tr>
+<tr><td>Ryzyka per aplikacja IDCC</td>
+<td>32 ryzyka w podziale na narzędzia, druga oś skorowidza awaryjnego</td>
+<td><a href="#ryzyka-app">rozdz. 12.3</a>, <a href="#skorowidz-narzedzia">14.2</a></td></tr>
+<tr><td>Inwentarz IDCC</td>
+<td>narzędzia N<i>xx</i>, kody ACK, buckety MinIO, mapa relacji, kwestie otwarte</td>
+<td><a href="#narzedzia">rozdz. 19</a>, <a href="#ack">13</a>, <a href="#refer">20</a></td></tr>
+<tr><td>Opisy plików IDCC · przykłady stanów FID1-831 i FID1-921</td>
+<td>opisy plików per profil pulpitu, katalogi stanów iteracji dziennej</td>
+<td><a href="#opisy-plikow">rozdz. 6.1</a>, <a href="#stany-831">17.3</a> i <a href="#stany-921">17.4</a></td></tr>
+<tr><td>Pulpit IDCC CCM (zrzuty pulpitu per iteracja)</td>
+<td>rzeczywisty wygląd pulpitu dla IDCC(a) do (d) oraz IDA3</td>
+<td><a href="#s2-realne">zrzuty rzeczywistego pulpitu</a> przy podstawieniu iteracji</td></tr>
+<tr><td>Procedura IDCC v5.2</td>
+<td>zasady szczególne, dopuszczone działania backupowe, scenariusze S.1–S.13</td>
+<td><a href="#zasady">rozdz. 16</a></td></tr>
+<tr><td>AC manuall ZP · IDCF_InstrUżytk_v5 (Kreator)</td>
+<td>pobranie AC z ZP, ręczna generacja GLSK, CBCORA i RA</td>
+<td><a href="#procedury">rozdz. 18</a>, <a href="#kreator">16.1</a></td></tr>
+<tr><td>Procedura obsługi punktu IDCC</td>
+<td>karta skrócona na stanowisko: cykl obsługi i reguła koloru</td>
+<td><a href="#punkt">rozdz. 22.1</a></td></tr>
+</tbody></table>
 
 <h2 id="bpd">§ Kontekst procesu: Business Process Description</h2>
 <div class="lead"><p>Wyciąg z opisu procesu Core IDCC, ograniczony do kroków istotnych dla PSE.</p>
@@ -3938,6 +3993,14 @@ print(f'  wierszy pulpitu      : {sum(len(i) for _, i in PULPIT)} (uniwersalny) 
 print(f'  kart stanów          : {len(UHINTS)}  / {n_states} stanów')
 print(f'  ekranów wpiętych     : {len(USED_SHOTS)}')
 print(f'  poprawek stylu       : {_styl_n}')
+
+# Niedomknięty nawias to zwykle ślad cięcia zdania przez generator (tak łamała się etykieta
+# „Bramki" w opisach BPD). Trzy wystąpienia pochodzą z samych NOR_03/BUP_03 i zostają, bo
+# transkrypcja jest dosłowna; wzrost tej liczby oznacza nową usterkę budowy.
+_nawiasy = [html.unescape(re.sub('<[^>]+>', '', a or b)).strip()
+            for a, b in re.findall(r'<p[^>]*>(.*?)</p>|<li[^>]*>(.*?)</li>', HTML, re.S)]
+_nawiasy = [x for x in _nawiasy if len(x) > 25 and x.count('(') > x.count(')')]
+print(f'  niedomkniętych nawiasów: {len(_nawiasy)} (3 = usterki w dokumentach źródłowych)')
 
 missing = [f for f in USED_SHOTS if not (ROOT / f).exists()]
 if missing:

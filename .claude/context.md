@@ -457,6 +457,27 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 1106 KB, 330 kotwic / 1308 linków (0 martwych, 0 wychodzących poza dokument),
   1383 obrazy, 236 tabel, 0 błędów konsoli, PDF **367 stron**.
 
+## v8 — poprawki rozdział po rozdziale, część I (07.08, trzynasta tura)
+- **Rozdz. 1.4 „Źródła" przebudowane na tabelę proweniencji** (dokument źródłowy → co z niego
+  pochodzi → gdzie w procedurze, 15 wierszy). Lista nie była aktualizowana od dziesiątej tury,
+  więc brakowało w niej drzewek ryzyk, ryzyk per aplikacja, opisów plików, przykładów FID1-921,
+  zrzutów pulpitu i procedury obsługi punktu. Teraz każdy wiersz linkuje do rozdziału,
+  w którym treść wylądowała, więc proweniencję da się sprawdzić w oryginale.
+  Wersja instrukcji CCM (v2.6) zweryfikowana w metryce PDF, zgadza się.
+  UWAGA: link tekstem „rozdz. 3.3" do `#s2-realne` odrzuciła asercja odwołań liczbowych,
+  bo to nagłówek nienumerowany. Zamieniony na link tekstowy (ten sam wzorzec co w szóstej turze).
+- **Błąd budowy: `bpd_punkty()` łamało zdanie w środku nawiasu.** Reguła nadająca etykietę
+  „Bramki" ciągowi „TET gg:mm, CET gg:mm" (siódma tura) trafiała także w nawias
+  („… → CCM; TET 13:40, CET 14:20)"), przez co jeden akapit kończył się niedomkniętym „(",
+  a następny zaczynał od osieroconego „)". Cięcie pomija teraz dopasowania wewnątrz nawiasu.
+- Kontrola nawiasów w całym dokumencie: 13 rzekomych niebilansów to znaczniki wyliczeń
+  („a)", „1)"), a nie usterki. Realny tryb awarii to **niedomknięty nawias otwierający**;
+  po naprawie zostają 3 i wszystkie pochodzą z samych NOR_03/BUP_03. Zostają bez zmian,
+  bo transkrypcja jest dosłowna, ale build wypisuje ich liczbę w podsumowaniu, żeby wzrost
+  oznaczał nową usterkę generatora (asercja byłaby fałszywym alarmem na wiernym cytacie).
+- Narzędzie przeglądu: `czytaj.py` (scratchpad) zrzuca rozdział jako czytelny tekst
+  do przeglądu redakcyjnego.
+
 ## Stan
 **Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).
 v6 i v7 zamrożone, zostają na dysku jako historia. Wszystkie dokumenty źródłowe z repozytorium
