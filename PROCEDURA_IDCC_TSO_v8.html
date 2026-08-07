@@ -349,8 +349,9 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);font-si
 <a class="l2" href="#kreator">16.1 Ręczna generacja w KreatorIDCF</a>
 <a href="#stany"><strong>17. Katalog stanów kafelków</strong></a>
 <a class="l2" href="#kat-legenda">17.1 Kategorie działania A–D</a>
-<a class="l2" href="#stany-831">17.2 Katalog stanów AC dla IDCC(a)</a>
-<a class="l2" href="#stany-921">17.3 Katalog stanów Final Intraday NTC dla IDCC(a)</a>
+<a class="l2" href="#stany-katalog">17.2 Karty stanów per kod uniwersalny</a>
+<a class="l2" href="#stany-831">17.3 Katalog stanów AC dla IDCC(a)</a>
+<a class="l2" href="#stany-921">17.4 Katalog stanów Final Intraday NTC dla IDCC(a)</a>
 <a href="#procedury"><strong>18. Procedury P01–P06 i narzędziowe</strong></a>
 <a class="pt" href="#cz6">CZĘŚĆ VI · Materiały dyżurowe</a>
 <a href="#narzedzia"><strong>19. Narzędzia, kanały i kontakty</strong></a>
@@ -1252,7 +1253,7 @@ kombinacji stanów.</p>
 <p><a id="states-2cct"></a></p>
 <h3>Profil 2CCT: CCTool wyśl. + CCTool zwalid.</h3>
 <p>Stosowany dla: <strong>AC (FIDx-831), GLSK (FIDx-607), CBCORA (FIDx-617), ATC Based Validation (FIDx-928), MD250 (FID1-250)</strong>.
-<strong>Pełny katalog 28 stanów</strong> dla FID1-831: patrz <a href="Przyklady_FID1-831.md">Przyklady_FID1-831.md</a>. Wzór ogólny:</p>
+<strong>Pełny katalog 28 stanów</strong> dla FID1-831: patrz <a href="#stany-831">katalog stanów AC dla IDCC(a)</a>. Wzór ogólny:</p>
 <table>
 <thead>
 <tr>
@@ -1852,6 +1853,18 @@ kombinacji stanów.</p>
 <hr /></details>
 
 <h2 id="s2-legenda">4. Legenda kafelków</h2>
+<div class="lead"><p>Kafelek to jedyny komunikat, jaki pulpit daje o pojedynczym kanale.
+Ten rozdział przypisuje każdemu wyglądowi kafelka jego status w systemie i znaczenie operacyjne.</p>
+<ul class="kv">
+
+<li><b>Odczyt:</b> kolor mówi o powadze, znak na kafelku (R, W, ?, !) o sposobie, w jaki stan powstał.</li>
+
+<li><b>Co dalej:</b> pojedynczy kafelek nie wystarcza do decyzji. Znaczenie ma zestaw kafelków
+całego wiersza, opisany w rozdz. <a href="#stany">17</a>.</li>
+
+<li><b>Powiązanie:</b> nazwa statusu w nawiasie to wartość używana przez CCM i przez opisy stanów.</li>
+
+</ul></div>
 <table class="ref legend"><thead><tr><th>Kafelek</th><th>Status w systemie</th><th>Znaczenie</th></tr></thead><tbody><tr><td class="tl"><img class="tile" title="Sukces: dokument obsłużony poprawnie" alt="Sukces: dokument obsłużony poprawnie" src="img_ccm/tiles/zielony.png"></td><td class="enum"><code>SUCCESS</code></td><td>Sukces: dokument obsłużony poprawnie</td></tr><tr><td class="tl"><img class="tile" title="Status ręczny „R&quot; nadany przez dyspozytora" alt="Status ręczny „R&quot; nadany przez dyspozytora" src="img_ccm/tiles/zielony_R.png"></td><td class="enum"><code>FORCEDSUCCESS</code></td><td>Status ręczny „R&quot; nadany przez dyspozytora</td></tr><tr><td class="tl"><img class="tile" title="Wysłany ręcznie z CCM przed CET („W&quot;)" alt="Wysłany ręcznie z CCM przed CET („W&quot;)" src="img_ccm/tiles/ciemnozielony_W.png"></td><td class="enum"><code>SENTMANUALLY</code></td><td>Wysłany ręcznie z CCM przed CET („W&quot;)</td></tr><tr><td class="tl"><img class="tile" title="Wysłany ręcznie z CCM po CET („W po CET&quot;)" alt="Wysłany ręcznie z CCM po CET („W po CET&quot;)" src="img_ccm/tiles/W_po_CET.png"></td><td class="enum"><code>SENTMANUALLYAFTERCET</code></td><td>Wysłany ręcznie z CCM po CET („W po CET&quot;)</td></tr><tr><td class="tl"><img class="tile" title="Dostarczony / zwalidowany po CET" alt="Dostarczony / zwalidowany po CET" src="img_ccm/tiles/fioletowy.png"></td><td class="enum"><code>CONN_AFTER_CET</code></td><td>Dostarczony / zwalidowany po CET</td></tr><tr><td class="tl"><img class="tile" title="Zbliża się Target End Time: brak dokumentu" alt="Zbliża się Target End Time: brak dokumentu" src="img_ccm/tiles/pomarańczowy.png"></td><td class="enum"><code>WARNING</code></td><td>Zbliża się Target End Time: brak dokumentu</td></tr><tr><td class="tl"><img class="tile" title="Błąd / brak dokumentu przed CET" alt="Błąd / brak dokumentu przed CET" src="img_ccm/tiles/czerwony.png"></td><td class="enum"><code>FAILURE</code></td><td>Błąd / brak dokumentu przed CET</td></tr><tr><td class="tl"><img class="tile" title="Brak potwierdzenia ACK (proces niezakończony)" alt="Brak potwierdzenia ACK (proces niezakończony)" src="img_ccm/tiles/czerwony_q.png"></td><td class="enum"><code>ACKNOTRECEIVED</code></td><td>Brak potwierdzenia ACK (proces niezakończony)</td></tr><tr><td class="tl"><img class="tile" title="Niepoprawny rozmiar pliku" alt="Niepoprawny rozmiar pliku" src="img_ccm/tiles/czerwony_excl.png"></td><td class="enum"><code>FILESIZEBAD</code></td><td>Niepoprawny rozmiar pliku</td></tr><tr><td class="tl"><img class="tile" title="Przekroczono Critical End Time" alt="Przekroczono Critical End Time" src="img_ccm/tiles/czarny.png"></td><td class="enum"><code>EXCEEDED</code></td><td>Przekroczono Critical End Time</td></tr><tr><td class="tl"><img class="tile" title="Przetwarzanie w toku" alt="Przetwarzanie w toku" src="img_ccm/tiles/szary_q.png"></td><td class="enum"><code>PROCESSRUNNING</code></td><td>Przetwarzanie w toku</td></tr><tr><td class="tl"><img class="tile" title="Brak dokumentu / stan nieokreślony" alt="Brak dokumentu / stan nieokreślony" src="img_ccm/tiles/szary.png"></td><td class="enum"><code>UNKNOWN</code></td><td>Brak dokumentu / stan nieokreślony</td></tr><tr><td class="tl"><img class="tile" src="img_ccm/status/ziel_puls.png" alt="Zielony kafelek z pulsującą czerwoną obwódką: nowa wersja IVA BACKUP wymaga weryfikacji"></td><td class="enum"><code>red_pulse</code></td><td>Zielony kafelek z pulsującą czerwoną obwódką: nowa wersja IVA BACKUP wymaga weryfikacji</td></tr><tr><td class="tl"><img class="tile" src="img_ccm/status/szary_jasny.png" alt="Kółko / spinner: trwa wysyłka backupowa CCA → CCTool"></td><td class="enum"><code>spinner</code></td><td>Kółko / spinner: trwa wysyłka backupowa CCA → CCTool</td></tr></tbody></table>
 <div class="grid"><figure class="shot"><img loading="lazy" src="screens/ccm/ccm-017.png" alt="Legenda kolorów statusów plików w CCM: pełny opis znaczenia każdego koloru i oznaczenia (R, W, !, ?)."><figcaption>Legenda kolorów statusów plików w CCM: pełny opis znaczenia każdego koloru i oznaczenia (R, W, !, ?).</figcaption></figure></div>
 <p class="iconshead">Ikony i oznaczenia w rozmiarze rzeczywistym (wycinki z pulpitu):</p>
@@ -2090,7 +2103,7 @@ na pulpicie. Wpis prowadzony jest na kodzie uniwersalnym, więc obowiązuje dla 
 <h4 class="opis-h">Walidacja / wyniki Perun4V (3COL / MIN)</h4>
 <table class="ref opisy">
 <tr><th>Kod</th><th>Nazwa</th><th>Profil</th><th>Opis pliku</th><th>Źródło / narzędzie</th></tr>
-<tr><td class="kod"><a href="Przyklady_FID2-710.html">FIDx-710</a></td><td>IVA: Individual Validation Adjustment</td><td><span class="prof p3col">3COL</span></td><td>Wynik indywidualnej walidacji domeny Flow-Based (z Perun4V), korekta domeny po walidacji TSO.</td><td><a href="#N03">Perun4V</a></td></tr>
+<tr><td class="kod"><a href="#st-FIDx-710">FIDx-710</a></td><td>IVA: Individual Validation Adjustment</td><td><span class="prof p3col">3COL</span></td><td>Wynik indywidualnej walidacji domeny Flow-Based (z Perun4V), korekta domeny po walidacji TSO.</td><td><a href="#N03">Perun4V</a></td></tr>
 <tr><td class="kod">FIDx-710 (Backup)</td><td>IVA Backup</td><td><span class="prof pmin">MIN</span></td><td>Backupowa wersja IVA generowana przez <a href="#N09">CCA</a> (publikowana do <code>cca/…/out/</code>), na wypadek braku/niezgodności IVA podstawowego.</td><td><a href="#N09">CCA</a></td></tr>
 <tr><td class="kod"><a href="#st-FIDx-710-ATC">FIDx-710_ATC</a></td><td>IVA_ATC</td><td><span class="prof pmin">MIN</span></td><td>IVA dla <b>odrębnej ścieżki walidacji domeny ATC</b>.</td><td>Perun4V</td></tr>
 <tr><td class="kod"><a href="#st-RAP-PERUN-IDx">RAP_PERUN_IDx</a></td><td>Raporty z Perun</td><td><span class="prof psftp">SFTP</span></td><td>Raporty walidacyjne z procesu Perun4V (charakter informacyjny).</td><td>Perun4V → kdm6 / MinIO</td></tr>
@@ -2765,6 +2778,19 @@ w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowyc
 </ul><div class=extras><span class="mini ok"><b>Stan docelowy:</b> zgłoszenie zarejestrowane</span></div></td></tr><tr><td class="cid">D7.3</td><td class="ctit"><strong>Przekazanie zmiany dyżuru</strong><div class="who">Dyspozytor PSE</div></td><td class="cdesc">Przekaż następnej zmianie: stan iteracji, otwarte zgłoszenia, pliki wysłane ręcznie oraz pozycje ze statusem ręcznym „R" (wymagają weryfikacji po napłynięciu ACK).<div class=extras><span class="mini ok"><b>Stan docelowy:</b> zmiana przekazana</span></div><div class="refbox"><div class="reflab">Ekran z czynności <a href="#c11">C.11</a>: Status ręczny „R&quot; i przywrócenie statusu</div><div class="grid tight"><figure class="shot ref"><img loading="lazy" src="screens/ccm/ccm-057.png" alt="Menu kontekstowe PPM: status ręczny, informacje, pobierz, wyślij"><figcaption>Menu kontekstowe PPM: status ręczny, informacje, pobierz, wyślij</figcaption></figure><figure class="shot ref"><img loading="lazy" src="screens/ccm/ccm-058.png" alt="Popup statusu ręcznego - wariant Nowa wersja"><figcaption>Popup statusu ręcznego - wariant Nowa wersja</figcaption></figure></div></div></td></tr></tbody></table></div>
 
 <h2 id="walidacja">11. Walidacja domeny FBA (DA/LTA): przebieg operacyjny</h2>
+<div class="lead"><p>Walidacja domeny prowadzona przez PSE w Perun4V, w trybie normalnym
+i backupowym. Rozdział zawiera obie procedury źródłowe przepisane w całości.</p>
+<ul class="kv">
+
+<li><b>Tryb normalny (NOR_03):</b> przebieg, gdy obliczenia idą automatycznie.</li>
+
+<li><b>Tryb backupowy (BUP_03):</b> przebieg, gdy trzeba je poprowadzić ręcznie,
+wraz z opisem plików F109 do F308.</li>
+
+<li><b>Uwaga o brzmieniu:</b> obie procedury są przytoczone dosłownie, ze stylem dokumentów
+źródłowych. Zmiana sformułowań fałszowałaby cytat, więc tekst pozostaje bez redakcji.</li>
+
+</ul></div>
 <p>Walidacja domeny Day-Ahead i LTA w Perun4V; wynikiem jest wartość <strong>IVA</strong>
 na przeciążonych CNEC-ach (plik <strong>F310</strong>). Procedura obowiązuje codziennie.
 Źródła: FBA_TSO_NOR_03 v0.21 (tryb normalny) i FBA_TSO_BUP_03 <strong>v0.32</strong>
@@ -4847,7 +4873,7 @@ walidacyjnych NOR/BUP.</li>
 <h4 class="risk-h">R21: Brak generowania IGM/GLSK/CBCORA (Kreator)</h4>
 <ul class="kv meta">
 <li><b>Aplikacja:</b> KreatorDACF&amp;2DAF_CGMES (<a href="#N07">N07</a>) dla IDCC(b); KreatorIDCF_CGMES (<a href="#N08">N08</a>) dla IDCC(c)/(d)/(e)</li>
-<li><b>Źródło:</b> dla IDCC(c)/(d)/(e): <a href="Procedura_KreatorIDCF_GLSK_CBCORA.html">Procedura ręczna: Generowanie GLSK + CBCORA w KreatorIDCF (ze screenami)</a>; dla IDCC(b) analogia BUP DA: KreatorDACF&amp;2DAF_CGMES (NOR DA §1.3)</li>
+<li><b>Źródło:</b> dla IDCC(c)/(d)/(e): <a href="#kreator">Procedura ręczna: Generowanie GLSK + CBCORA w KreatorIDCF (ze screenami)</a>; dla IDCC(b) analogia BUP DA: KreatorDACF&amp;2DAF_CGMES (NOR DA §1.3)</li>
 <li><b>U-kod:</b> <a href="#U06">U06</a></li>
 <li><b>Stary kod:</b> Kreator-R01</li>
 <li><b>Normalnie vs backup:</b> GLSK/CBCORA są wysyłane <strong>automatycznie skryptem Monitora</strong> (np. 00:05 v2, 00:50 v3); ręczna generacja w KreatorIDCF (GSK/CBCORA → Publikuj Connector) to <strong>procedura backupowa</strong> uruchamiana, gdy Monitor pokaże status BŁĄD.</li>
@@ -5262,7 +5288,7 @@ walidacyjnych NOR/BUP.</li>
 <p><strong>Pominięte (LTA-specific z BUP DA):</strong> Ryzyka #15-24, #29: IDCC nie ma LTA.</p>
 <p><strong>Sposób wykorzystania:</strong>
 - <strong>Forma A (rozbudowana ze screenami)</strong>, dla pełnego onboardingu Dyspozytora i instrukcji szkoleniowych
-- <strong>Forma B (skrót strzałkami)</strong>, gotowy wkład do opisów stanów kafelków per FID (np. w <code><a href="#stany-831">rozdz. 17.2</a></code>)</p>
+- <strong>Forma B (skrót strzałkami)</strong>, gotowy wkład do opisów stanów kafelków per FID (np. w <code><a href="#stany-831">rozdz. 17.3</a></code>)</p>
 <h3 id="ryzyka-app">12.3 Ryzyka według aplikacji: skorowidz narzędziowy</h3>
 <div class="lead"><p>Ta sama baza ryzyk ułożona według narzędzia, które odmówiło współpracy.
 Wejście od strony objawu technicznego („nie loguję się do CCM", „Perun4V nie liczy"), a nie
@@ -6026,6 +6052,19 @@ P<i>xx</i> i narzędzie N<i>xx</i>.</li>
 <strong>Luki (Procedura v5.2 §9):</strong> R08, R10, R17, R18, R19: patrz <a href="#todo">TODO Inwentarza</a>.</p>
 
 <h2 id="ack">13. Kody ACK i komunikaty błędów</h2>
+<div class="lead"><p>ACK to odpowiedź Core CC Tool na przesłany dokument. Kod ACK rozstrzyga,
+czy plik został przyjęty, i wskazuje, co zrobić, gdy nie został.</p>
+<ul class="kv">
+
+<li><b>Gdzie odczytać:</b> najedź kursorem na kafelek kolumny CCtool zwalid.; pełna treść
+komunikatu jest w Message Viewer w Core CC Tool.</li>
+
+<li><b>Zakres tabeli:</b> kody zwracane przez CCCt po walidacji dokumentu.</li>
+
+<li><b>Błędy własne CCM:</b> komunikaty walidacyjne aplikacji przy wysyłce i pobieraniu pliku
+opisuje <a href="#ccm-instrukcja">instrukcja użytkownika CCM</a>, na jej końcu.</li>
+
+</ul></div>
 <h3>Tabela kodów ACK (CCCt)</h3>
 <table>
 <thead>
@@ -6400,10 +6439,10 @@ opublikowane na MinIO i widoczne w CCM.</li>
 <p>Po utworzeniu modeli IDCF na godz. 00:30 (tworzenie kończy się ok. <b>23:47–23:48</b>) należy wygenerować pliki <b>GLSK</b> i <b>CBCORA</b> i opublikować je przez <b>Connector 2.0</b>. Zadania realizowane na Stanowiskach 5 i 6.</p>
 <table>
   <tr><th>Narzędzie</th><th>Rola</th></tr>
-  <tr><td><a href="Inwentarz_IDCC.html#N08">KreatorIDCF_CGMES (N08)</a></td><td>generacja GLSK/CBCORA/RA + publikacja (Publikuj Connector)</td></tr>
+  <tr><td><a href="#N08">KreatorIDCF_CGMES (N08)</a></td><td>generacja GLSK/CBCORA/RA + publikacja (Publikuj Connector)</td></tr>
   <tr><td>Monitor</td><td>auto-generacja/wysyłka + sygnalizacja OK/BŁĄD</td></tr>
-  <tr><td><a href="Inwentarz_IDCC.html#N01">CCM (N01)</a></td><td>weryfikacja dostarczenia (Stanowisko 6): pulpit ID3C</td></tr>
-  <tr><td><a href="Inwentarz_IDCC.html#N05">Connector 2.0 (N05)</a></td><td>transport opublikowanych plików do procesu</td></tr>
+  <tr><td><a href="#N01">CCM (N01)</a></td><td>weryfikacja dostarczenia (Stanowisko 6): pulpit ID3C</td></tr>
+  <tr><td><a href="#N05">Connector 2.0 (N05)</a></td><td>transport opublikowanych plików do procesu</td></tr>
 </table>
 <div >Środowisko testowe: CCM <code>ccm.spsm-st.pse.pl</code>, MinIO <code>minio-gui-st.pse.pl</code>, CCCt ID3C (instancja Amprion test). Login <code>PSEGuiId</code> (hasło: wg zasad PSE, nie umieszczamy w dokumencie).</div>
 </div>
@@ -6444,7 +6483,7 @@ opublikowane na MinIO i widoczne w CCM.</li>
 <li>Zweryfikuj dostarczenie plików w aplikacji <b>CCM</b> (pulpit ID3C): kafelki CCtool wysł./zwalid. dla GLSK <code>FIDx-607</code> i CBCORA <code>FIDx-617</code>.
     <figure ><img loading="lazy" src="screens_kreatoridcf/11_ccm_weryfikacja.png" alt="Pulpit IDCC FB (CCM): weryfikacja wysłania i walidacji GLSK/CBCORA/RA dla FID3C"><figcaption>Pulpit IDCC FB (CCM): weryfikacja wysłania i walidacji GLSK/CBCORA/RA dla FID3C</figcaption></figure></li>
   
-<li>W przypadku oznaczenia <b>na czerwono</b> brak <b>zgłoś</b> ten fakt (odeślij plik LOG). Odbiorcy zgłoszeń: <a href="Inwentarz_IDCC.html#N18">WPO</a> / <a href="Inwentarz_IDCC.html#N19">CIZ</a> / <a href="Inwentarz_IDCC.html#N20">PSE-I</a>.</li>
+<li>W przypadku oznaczenia <b>na czerwono</b> brak <b>zgłoś</b> ten fakt (odeślij plik LOG). Odbiorcy zgłoszeń: <a href="#N18">WPO</a> / <a href="#N19">CIZ</a> / <a href="#N20">PSE-I</a>.</li>
   
 <li>Wątpliwości dot. procedury: kontakt z dyżurnym WPO.</li>
 
@@ -6452,7 +6491,7 @@ opublikowane na MinIO i widoczne w CCM.</li>
 </div>
 
 <div  style="font-size:0.82em;color:#6B778C;">
-Powiązane: kafelki GLSK/CBCORA, <a href="Przyklady_FID3C-607_popup.html">FID3C-607</a> · <a href="Przyklady_FID3-607_popup.html">FID3-607</a> · <a href="Przyklady_FID3C-617_popup.html">FID3C-617</a> · <a href="Przyklady_FID3-617_popup.html">FID3-617</a>. Narzędzie: <a href="Inwentarz_IDCC.html#N08">KreatorIDCF_CGMES (N08)</a>.
+Powiązane: kafelki GLSK/CBCORA, <a href="#st-FIDx-607">FID3C-607</a> · <a href="#st-FIDx-607">FID3-607</a> · <a href="#st-FIDx-617">FID3C-617</a> · <a href="#st-FIDx-617">FID3-617</a>. Narzędzie: <a href="#N08">KreatorIDCF_CGMES (N08)</a>.
 </div>
 
 
@@ -6478,6 +6517,20 @@ czy stan wymaga reakcji, zanim przeczytasz opis sytuacji.</p></div>
 <table class="ref legend katleg"><thead><tr><th>Kategoria</th><th>Co robi dyspozytor</th><th>Stanów</th></tr></thead><tbody><tr><td class="tl"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Stan poprawny. Bez działań, wyłącznie odnotowanie.</td><td class="enum">146</td></tr><tr><td class="tl"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką.</td><td class="enum">49</td></tr><tr><td class="tl"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Uruchom procedurę backupową z kolumny obok.</td><td class="enum">92</td></tr><tr><td class="tl"><span class="kat katD" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj."><b>D</b> KRYTYCZNY</span></td><td>Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj.</td><td class="enum">26</td></tr></tbody></table>
 <p class="note">Kategoria zależy wyłącznie od zestawu kafelków, więc odczytujesz ją wprost
 z pulpitu. Ten sam zestaw kafelków przy tej samej pozycji zawsze daje tę samą kategorię.</p>
+
+<h3 id="stany-katalog">17.2 Karty stanów per kod uniwersalny</h3>
+<div class="lead"><p>Zasadnicza część rozdziału: karta dla każdej pozycji pulpitu, a w niej
+komplet kombinacji kafelków, jakie ta pozycja może przyjąć.</p>
+<ul class="kv">
+
+<li><b>Nagłówek karty:</b> kod, nazwa pliku, liczba stanów i rozkład kategorii A/B/C/D.</li>
+
+<li><b>Metryka:</b> opis pliku, ścieżka, źródło, profil pulpitu i bramki TET/CET per iteracja.</li>
+
+<li><b>Wiersz stanu:</b> kafelki tak, jak wyglądają na pulpicie, kategoria działania,
+opis sytuacji i procedura awaryjna.</li>
+
+</ul></div>
 <p class="note">Procedury awaryjne w tabelach odwołują się do czterech operacji w CCM.
 Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">8</a>:</p>
 <div class="refbox"><div class="reflab">Ekran z czynności <a href="#c6">C.6</a>: Dymki kafelków i okno „Informacje&quot;</div><div class="grid tight"><figure class="shot ref"><img loading="lazy" src="screens/ccm/ccm-033.png" alt="Dymek kafelka: komunikat w pełni zaakceptowany (FID2-607/FID2-617)."><figcaption>Dymek kafelka: komunikat w pełni zaakceptowany (FID2-607/FID2-617).</figcaption></figure><figure class="shot ref"><img loading="lazy" src="screens/ccm/ccm-023.png" alt="Dymek błędu kafelka: brama dla podanej definicji komunikatu nie jest otwarta."><figcaption>Dymek błędu kafelka: brama dla podanej definicji komunikatu nie jest otwarta.</figcaption></figure></div></div>
@@ -6954,7 +7007,7 @@ Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">8</a>:<
 <details class="card" id="st-FIDx-921"><summary><span class="ccode">FIDx-921</span> <span class="cname">Final Intraday NTC</span> <span class="cnt">8 stanów</span> <span class="katsum"><span class="kat katA mini" title="Stan poprawny. Bez działań, wyłącznie odnotowanie.">A 3</span> <span class="kat katB mini" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką.">B 2</span> <span class="kat katC mini" title="Uruchom procedurę backupową z kolumny obok.">C 2</span> <span class="kat katD mini" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj.">D 1</span></span></summary><div class="cmeta"><p><strong>Opis:</strong> Final Intraday NTC (FIDx-921): finalne wyniki NTC (Net Transfer Capacity) z procesu IDCC; zdolności przesyłowe udostępniane na rynek intraday (XBID).</p><p><strong>Ścieżka pliku:</strong> proces Core / Kreator → sFTP [N12] / ZP</p><p><strong>Źródło:</strong> proces Core &nbsp;|&nbsp; <strong>Profil pulpitu:</strong> SFTP &nbsp;|&nbsp; <strong>TET/CET:</strong> IDCC(a) 14:45/14:55 · IDCC(b) 21:45/21:49 · IDCC(d) 09:20/09:45 · IDCC(c) 04:15/04:30</p></div><table class="states"><thead><tr><th>Kafelki na pulpicie</th><th>Kategoria</th><th>Sytuacja</th><th>Procedura awaryjna</th></tr></thead><tbody><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Sukces, dokument obsłużony poprawnie (SUCCESS)"><img class="tile" src="img_ccm/tiles/zielony.png" alt="Sukces: dokument obsłużony poprawnie"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Plik dostarczony prawidłowo na sFTP/ZP: status pozytywny.</td><td class="proc"><strong>Brak działań: proces poprawny.</strong></td></tr><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Status ręczny „R&quot; nadany przez dyspozytora (FORCEDSUCCESS)"><img class="tile" src="img_ccm/tiles/zielony_R.png" alt="Status ręczny „R&quot; nadany przez dyspozytora"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Status nadany ręcznie literą 'R' przez Dyspozytora po weryfikacji.</td><td class="proc"><strong>Brak działań: decyzja ręczna Dyspozytora.</strong></td></tr><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Dostarczony / zwalidowany po CET (CONN_AFTER_CET)"><img class="tile" src="img_ccm/tiles/fioletowy.png" alt="Dostarczony / zwalidowany po CET"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Plik dostarczony po CET: status pozytywny.</td><td class="proc"><strong>Brak działań: dostarczone po CET, OK.</strong></td></tr><tr data-kat="B"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Brak dokumentu / stan nieokreślony (UNKNOWN)"><img class="tile" src="img_ccm/tiles/szary.png" alt="Brak dokumentu / stan nieokreślony"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Przedwczesne (>30 min do TET): plik jeszcze niewymagany.</td><td class="proc"><strong>Monitoring: czekaj do TET.</strong></td></tr><tr data-kat="B"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Brak potwierdzenia ACK (proces niezakończony) (ACKNOTRECEIVED)"><img class="tile" src="img_ccm/tiles/czerwony_q.png" alt="Brak potwierdzenia ACK (proces niezakończony)"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Oczekiwanie / transfer w toku (stan przejściowy).</td><td class="proc"><p>Czekaj 5 min → sprawdź sFTP/ZP. Gdy brak → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="C"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Zbliża się Target End Time, brak dokumentu (WARNING)"><img class="tile" src="img_ccm/tiles/pomarańczowy.png" alt="Zbliża się Target End Time: brak dokumentu"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Zbliża się TET: pliku jeszcze nie ma na sFTP/ZP.</td><td class="proc"><p>Sprawdź źródło (Kreator / Perun4V / Core CC Tool). Gdy brak → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="C"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Błąd / brak dokumentu przed CET (FAILURE)"><img class="tile" src="img_ccm/tiles/czerwony.png" alt="Błąd / brak dokumentu przed CET"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Zbliża się CET / błąd dostarczenia: brak pliku na sFTP/ZP.</td><td class="proc"><p>Gdy pliku NIE ma na sFTP/ZP → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="D"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Przekroczono Critical End Time (EXCEEDED)"><img class="tile" src="img_ccm/tiles/czarny.png" alt="Przekroczono Critical End Time"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katD" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj."><b>D</b> KRYTYCZNY</span></td><td>Minął CET: plik niedostarczony. Krytyczne.</td><td class="proc"><p>Zgłoś (CIZ/WPO/PSE-I). Po CET: postępowanie krytyczne (brak lokalnego fallbacku).</p></td></tr></tbody></table></details>
 <details class="card" id="st-DACF-IGM-UCT"><summary><span class="ccode">DACF_IGM_UCT</span> <span class="cname">24 modele IGM</span> <span class="cnt">8 stanów</span> <span class="katsum"><span class="kat katA mini" title="Stan poprawny. Bez działań, wyłącznie odnotowanie.">A 3</span> <span class="kat katB mini" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką.">B 2</span> <span class="kat katC mini" title="Uruchom procedurę backupową z kolumny obok.">C 2</span> <span class="kat katD mini" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj.">D 1</span></span></summary><div class="cmeta"><p><strong>Opis:</strong> 24 modele IGM (DACF_IGM_UCT): indywidualne modele sieci (Individual Grid Model) na 24 godziny doby, format UCT/CGMES; przygotowanie i eksport TSO Data Preparation.</p><p><strong>Ścieżka pliku:</strong> KreatorIDCF/2DAF [N07/N08] → sFTP [N12] (Swissgrid)</p><p><strong>Źródło:</strong> Kreator (N07/N08) &nbsp;|&nbsp; <strong>Profil pulpitu:</strong> SFTP &nbsp;|&nbsp; <strong>TET/CET:</strong> IDCC(b) 20:00/20:19</p></div><table class="states"><thead><tr><th>Kafelki na pulpicie</th><th>Kategoria</th><th>Sytuacja</th><th>Procedura awaryjna</th></tr></thead><tbody><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Sukces, dokument obsłużony poprawnie (SUCCESS)"><img class="tile" src="img_ccm/tiles/zielony.png" alt="Sukces: dokument obsłużony poprawnie"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Plik dostarczony prawidłowo na sFTP/ZP: status pozytywny.</td><td class="proc"><strong>Brak działań: proces poprawny.</strong></td></tr><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Status ręczny „R&quot; nadany przez dyspozytora (FORCEDSUCCESS)"><img class="tile" src="img_ccm/tiles/zielony_R.png" alt="Status ręczny „R&quot; nadany przez dyspozytora"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Status nadany ręcznie literą 'R' przez Dyspozytora po weryfikacji.</td><td class="proc"><strong>Brak działań: decyzja ręczna Dyspozytora.</strong></td></tr><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Dostarczony / zwalidowany po CET (CONN_AFTER_CET)"><img class="tile" src="img_ccm/tiles/fioletowy.png" alt="Dostarczony / zwalidowany po CET"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Plik dostarczony po CET: status pozytywny.</td><td class="proc"><strong>Brak działań: dostarczone po CET, OK.</strong></td></tr><tr data-kat="B"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Brak dokumentu / stan nieokreślony (UNKNOWN)"><img class="tile" src="img_ccm/tiles/szary.png" alt="Brak dokumentu / stan nieokreślony"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Przedwczesne (>30 min do TET): plik jeszcze niewymagany.</td><td class="proc"><strong>Monitoring: czekaj do TET.</strong></td></tr><tr data-kat="B"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Brak potwierdzenia ACK (proces niezakończony) (ACKNOTRECEIVED)"><img class="tile" src="img_ccm/tiles/czerwony_q.png" alt="Brak potwierdzenia ACK (proces niezakończony)"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Oczekiwanie / transfer w toku (stan przejściowy).</td><td class="proc"><p>Czekaj 5 min → sprawdź sFTP/ZP. Gdy brak → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="C"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Zbliża się Target End Time, brak dokumentu (WARNING)"><img class="tile" src="img_ccm/tiles/pomarańczowy.png" alt="Zbliża się Target End Time: brak dokumentu"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Zbliża się TET: pliku jeszcze nie ma na sFTP/ZP.</td><td class="proc"><p>Sprawdź źródło (Kreator / Perun4V / Core CC Tool). Gdy brak → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="C"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Błąd / brak dokumentu przed CET (FAILURE)"><img class="tile" src="img_ccm/tiles/czerwony.png" alt="Błąd / brak dokumentu przed CET"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Zbliża się CET / błąd dostarczenia: brak pliku na sFTP/ZP.</td><td class="proc"><p>Gdy pliku NIE ma na sFTP/ZP → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="D"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Przekroczono Critical End Time (EXCEEDED)"><img class="tile" src="img_ccm/tiles/czarny.png" alt="Przekroczono Critical End Time"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katD" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj."><b>D</b> KRYTYCZNY</span></td><td>Minął CET: plik niedostarczony. Krytyczne.</td><td class="proc"><p>Zgłoś (CIZ/WPO/PSE-I). Po CET: postępowanie krytyczne (brak lokalnego fallbacku).</p></td></tr></tbody></table></details>
 <details class="card" id="st-FIDx-250"><summary><span class="ccode">FIDx-250</span> <span class="cname">MD250</span> <span class="cnt">8 stanów</span> <span class="katsum"><span class="kat katA mini" title="Stan poprawny. Bez działań, wyłącznie odnotowanie.">A 3</span> <span class="kat katB mini" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką.">B 2</span> <span class="kat katC mini" title="Uruchom procedurę backupową z kolumny obok.">C 2</span> <span class="kat katD mini" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj.">D 1</span></span></summary><div class="cmeta"><p><strong>Opis:</strong> MD250: Shadow Auction Results (FIDx-250), wyniki aukcji rezerwowej wymieniane z CCCt przez ECP/EDX przy decouplingu SDAC. Deadline 1 ~15:43 (TET MCR), Deadline 2 ~17:24.</p><p><strong>Ścieżka pliku:</strong> ECP/EDX [N16] ↔ Core CC Tool [N02]</p><p><strong>Źródło:</strong> ECP/EDX (N16) &nbsp;|&nbsp; <strong>Profil pulpitu:</strong> SFTP &nbsp;|&nbsp; <strong>TET/CET:</strong> IDCC(a) 17:24/17:58</p></div><table class="states"><thead><tr><th>Kafelki na pulpicie</th><th>Kategoria</th><th>Sytuacja</th><th>Procedura awaryjna</th></tr></thead><tbody><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Sukces, dokument obsłużony poprawnie (SUCCESS)"><img class="tile" src="img_ccm/tiles/zielony.png" alt="Sukces: dokument obsłużony poprawnie"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Plik dostarczony prawidłowo na sFTP/ZP: status pozytywny.</td><td class="proc"><strong>Brak działań: proces poprawny.</strong></td></tr><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Status ręczny „R&quot; nadany przez dyspozytora (FORCEDSUCCESS)"><img class="tile" src="img_ccm/tiles/zielony_R.png" alt="Status ręczny „R&quot; nadany przez dyspozytora"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Status nadany ręcznie literą 'R' przez Dyspozytora po weryfikacji.</td><td class="proc"><strong>Brak działań: decyzja ręczna Dyspozytora.</strong></td></tr><tr data-kat="A"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Dostarczony / zwalidowany po CET (CONN_AFTER_CET)"><img class="tile" src="img_ccm/tiles/fioletowy.png" alt="Dostarczony / zwalidowany po CET"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katA" title="Stan poprawny. Bez działań, wyłącznie odnotowanie."><b>A</b> OK</span></td><td>Plik dostarczony po CET: status pozytywny.</td><td class="proc"><strong>Brak działań: dostarczone po CET, OK.</strong></td></tr><tr data-kat="B"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Brak dokumentu / stan nieokreślony (UNKNOWN)"><img class="tile" src="img_ccm/tiles/szary.png" alt="Brak dokumentu / stan nieokreślony"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Przedwczesne (>30 min do TET): plik jeszcze niewymagany.</td><td class="proc"><strong>Monitoring: czekaj do TET.</strong></td></tr><tr data-kat="B"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Brak potwierdzenia ACK (proces niezakończony) (ACKNOTRECEIVED)"><img class="tile" src="img_ccm/tiles/czerwony_q.png" alt="Brak potwierdzenia ACK (proces niezakończony)"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katB" title="Stan przejściowy. Obserwuj pozycję i sprawdź ponownie przed bramką."><b>B</b> MONITORING</span></td><td>Oczekiwanie / transfer w toku (stan przejściowy).</td><td class="proc"><p>Czekaj 5 min → sprawdź sFTP/ZP. Gdy brak → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="C"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Zbliża się Target End Time, brak dokumentu (WARNING)"><img class="tile" src="img_ccm/tiles/pomarańczowy.png" alt="Zbliża się Target End Time: brak dokumentu"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Zbliża się TET: pliku jeszcze nie ma na sFTP/ZP.</td><td class="proc"><p>Sprawdź źródło (Kreator / Perun4V / Core CC Tool). Gdy brak → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="C"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Błąd / brak dokumentu przed CET (FAILURE)"><img class="tile" src="img_ccm/tiles/czerwony.png" alt="Błąd / brak dokumentu przed CET"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katC" title="Uruchom procedurę backupową z kolumny obok."><b>C</b> BACKUP WYMAGANY</span></td><td>Zbliża się CET / błąd dostarczenia: brak pliku na sFTP/ZP.</td><td class="proc"><p>Gdy pliku NIE ma na sFTP/ZP → wyślij plik ręcznie ze źródła na sFTP/ZP.</p></td></tr><tr data-kat="D"><td class="tiles"><span class="tcell" title="sFTP/ZP wysł.: Przekroczono Critical End Time (EXCEEDED)"><img class="tile" src="img_ccm/tiles/czarny.png" alt="Przekroczono Critical End Time"><span class="tlab">sFTP/ZP wysł.</span></span></td><td class="katcol"><span class="kat katD" title="Bramka CET przekroczona lub proces zerwany. Zgłoś i eskaluj."><b>D</b> KRYTYCZNY</span></td><td>Minął CET: plik niedostarczony. Krytyczne.</td><td class="proc"><p>Zgłoś (CIZ/WPO/PSE-I). Po CET: postępowanie krytyczne (brak lokalnego fallbacku).</p></td></tr></tbody></table></details>
-<h3 id="stany-831">17.2 Katalog stanów AC dla IDCC(a): FID1-831</h3>
+<h3 id="stany-831">17.3 Katalog stanów AC dla IDCC(a): FID1-831</h3>
 <div class="lead"><p>Iteracja dzienna ma własny, pełny katalog 28 stanów pliku AC, z podziałem na
 kategorie działania.</p>
 <ul class="kv">
@@ -7746,7 +7799,7 @@ w całości.</li>
 <p><strong>Zasada:</strong> każdy stan z ręcznym znacznikiem (<code>W</code>, <code>W po CET</code>, <code>R</code>) w którejkolwiek kolumnie = Kategoria A (Dyspozytor już podjął decyzję / wykonał interwencję) = bez procedur backupowych; wymagany <a href="#P06">P06</a> wpis A.4.</p>
 <p><strong>Weryfikacja z Confluence (PDF s. 4-7):</strong> opisy IVA dla stanów z ręcznymi znacznikami <strong>nie mają sekcji „propozycja działania"</strong> → potwierdzono brak procedur backupowych.</p></details>
 
-<h3 id="stany-921">17.3 Katalog stanów Final Intraday NTC dla IDCC(a): FID1-921</h3>
+<h3 id="stany-921">17.4 Katalog stanów Final Intraday NTC dla IDCC(a): FID1-921</h3>
 <div class="lead"><p>Wynik iteracji dziennej: finalne NTC publikowane do XBID. Plik powstaje
 centralnie w Core CC Tool, więc dyspozytor PSE monitoruje wyłącznie jego publikację.</p>
 <ul class="kv">
@@ -7893,7 +7946,7 @@ czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysy�
 </tbody>
 </table>
 <h6>2. Co oznaczają kafelki</h6>
-<p><strong>KRYTYCZNE</strong>, minął CET (14:55), NTC niedostarczone do XBID. Brak lokalnego fallbacku. W IDCC(b) może aktywować się <strong><a href="Ryzyka_per_aplikacja_IDCC.md#xbid">XBID-R02 Late NTC delivery</a></strong> (proces IDCC(b) wstrzymany do 22:30).</p>
+<p><strong>KRYTYCZNE</strong>, minął CET (14:55), NTC niedostarczone do XBID. Brak lokalnego fallbacku. W IDCC(b) może aktywować się <strong><a href="#ra-xbid">XBID-R02 Late NTC delivery</a></strong> (proces IDCC(b) wstrzymany do 22:30).</p>
 <h6>3. Działania backupowe</h6>
 <h4>3.1 Zgłoszenie natychmiastowa</h4>
 <ul>
@@ -8131,9 +8184,22 @@ czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysy�
 - Procedura v5.2 §10.1.1: <em>„Kody ID1-NNN są generowane przez CCCt centralnie; dyspozytor PSE wyłącznie monitoruje ich publikację, nie wykonuje czynności wykonawczych"</em></p></details>
 
 <h2 id="procedury">18. Procedury P01–P06 i procedury narzędziowe</h2>
+<div class="lead"><p>Procedury nazwane kodami, do których odwołują się fallbacki przy fazach,
+karty stanów i karty ryzyk. Tutaj jest ich treść.</p>
+<ul class="kv">
+
+<li><b>P01–P06:</b> reakcje na ryzyka, po jednej na typ sytuacji (upload ręczny, pobranie
+ze źródła, weryfikacja, wpis do dokumentacji).</li>
+
+<li><b>Procedury narzędziowe:</b> logowanie i nawigacja w CCCt, MinIO, ZP i Perun4V,
+krok po kroku, z ekranami.</li>
+
+<li><b>Kiedy używać:</b> gdy fallback przy fazie mówi „wykonaj P0<i>x</i>", ale nie powtarza kroków.</li>
+
+</ul></div>
 <h3>Procedury reagujące na ryzyka (P01–P06)</h3>
 <blockquote>
-<p>Pełne opisy: <a href="Karta_ryzyk_IDCC.md">Karta_ryzyk_IDCC.md</a>. Skrót poniżej.</p>
+<p>Pełne opisy: <a href="#rkarty">karty ryzyk R01–R29</a>. Skrót poniżej.</p>
 </blockquote>
 <p><a id="P01"></a><strong>P01: GUI CCCt Manual Upload</strong>, w odpowiedzi na <a href="#U03">U03</a>, <a href="#U09">U09</a>, <a href="#U10">U10</a>, <a href="#U11">U11</a>. Procedura: <a href="#proc-cct">4.B Logowanie i nawigacja w CCCt</a>.</p>
 <p><a id="P02"></a><strong>P02: Pobranie z ZP → GUI CCCt</strong>, w odpowiedzi na <a href="#U03">U03</a>, <a href="#U06">U06</a>. Dotyczy FIDx-831. Procedura: <a href="#proc-zp">4.B Logowanie i nawigacja w ZP</a>.</p>
@@ -8267,6 +8333,19 @@ czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysy�
 <div class="part" id="cz6"><span>Część VI</span>Materiały dyżurowe</div>
 
 <h2 id="narzedzia">19. Narzędzia, kanały i kontakty</h2>
+<div class="lead"><p>Katalog systemów, kanałów transportu i osób, z których korzysta dyżur.
+Kody N<i>xx</i> używane w całym dokumencie rozwijają się właśnie tutaj.</p>
+<ul class="kv">
+
+<li><b>Układ:</b> najpierw narzędzia wewnętrzne PSE, potem zewnętrzne (CCC, RCC, TSO),
+na końcu kanały zgłoszeniowe i wsparcie.</li>
+
+<li><b>Wpis narzędzia:</b> adres, funkcja w procesie, dostępy i typowe problemy.</li>
+
+<li><b>Eskalacja telefoniczna:</b> numery w tabeli <a href="#kontakty">kontaktów operacyjnych</a>
+na końcu rozdziału.</li>
+
+</ul></div>
 <h3>Wewnętrzne PSE</h3>
 <p><a id="N01"></a></p>
 <h4>CCM (Capacity Calculation Monitoring)</h4>
@@ -8373,7 +8452,7 @@ czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysy�
 
 <li><strong>Funkcja:</strong> dla iteracji <strong>IDCC(c), IDCC(d), IDCC(e)</strong> generuje <strong>modele IGM/CGM</strong> oraz pliki <strong>GLSK (FIDx-607)</strong>, <strong>CBCORA (FIDx-617)</strong> i <strong>RA (FIDx_RA: środki zaradcze)</strong>; publikacja przez <strong>Publikuj Connector</strong></li>
 
-<li><strong>Procedura ręczna (backup) ze screenami:</strong> <a href="Procedura_KreatorIDCF_GLSK_CBCORA.html">Generowanie GLSK + CBCORA + RA w KreatorIDCF</a>, uruchamiana, gdy auto-skrypt Monitora zgłosi BŁĄD</li>
+<li><strong>Procedura ręczna (backup) ze screenami:</strong> <a href="#kreator">Generowanie GLSK + CBCORA + RA w KreatorIDCF</a>, uruchamiana, gdy auto-skrypt Monitora zgłosi BŁĄD</li>
 
 <li><strong>Pełna instrukcja narzędzia:</strong> <code>IDCF_InstrUżytk_v5</code> (rozdz. „Tworzenie plików GLSK, CBCORA oraz RA"; też tworzenie modeli IDCF/IGM, CGMES, weryfikacja N-1)</li>
 
@@ -8525,6 +8604,19 @@ czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysy�
 <h3 id="kontakty">Kontakty operacyjne i eskalacja</h3><p class="lead">Zadzwoń, gdy procedura tego wymaga: brak reakcji systemu w bramce czasowej, decyzja o backupie, awaria kanału. Zgłoszenie telefoniczne nie zastępuje wpisu w karcie A.4 (<a href="#P06">P06</a>) ani zgłoszenia ryzyka do CIZ, WPO i PSE Innowacje.</p><table class="ref"><thead><tr><th>Podmiot / narzędzie</th><th>E-mail / kanał</th><th>Telefon</th><th>Kiedy dzwonisz</th></tr></thead><tbody><tr><td><strong>TSCNET (CCC)</strong></td><td>operator@tscnet.eu</td><td>+49 89 45554 201</td><td>Operator CCCt: decyzje o backupie i przerwaniu obliczeń</td></tr><tr><td><strong>Coreso (CCC)</strong></td><td>day-ahead.engineer@coreso.eu</td><td>+32 2 743 21 10</td><td>Principal contact, scalanie CGM</td></tr><tr><td><strong>USY IDCC</strong></td><td>idcc.helpdesk@unicorn.com</td><td>+420 221 400 540</td><td>Helpdesk CCCt: GUI, pliki, obliczenia</td></tr><tr><td><strong>USY ECP/EDX</strong></td><td>global-ecp@unicorn.com</td><td>+420 221 400 902</td><td>Kanał ECP/EDX (dotyczy scenariusza <a href="#B4">B4</a>)</td></tr><tr><td><strong>Raport CCA</strong></td><td>kdm6@pse.pl</td><td>brak</td><td>Skrzynka raportów walidacji (<a href="#N11">N11</a>)</td></tr><tr><td><strong>CIZ / WPO</strong></td><td>zgłoszenie wewnętrzne PSE</td><td>brak</td><td>Rejestracja incydentu i ryzyka</td></tr><tr><td><strong>PSE Innowacje</strong></td><td>zgłoszenie przez CIZ/WPO</td><td>brak</td><td>Connector 2.0, sFTP, MinIO (<a href="#N20">N20</a>)</td></tr></tbody></table><p class="note">Pełna lista kontaktów Core (114 pozycji, per TSO): <i>Core_Operational_Contact_List.xlsx</i>, arkusz „IDCC (TSO only)".</p>
 
 <h2 id="refer">20. Dane referencyjne</h2>
+<div class="lead"><p>Dane, do których wraca się w trakcie dyżuru, zebrane w jednym miejscu:
+ścieżki repozytorium, powiązania między narzędziem, ryzykiem i procedurą oraz kwestie
+niepotwierdzone.</p>
+<ul class="kv">
+
+<li><b>Buckety MinIO:</b> gdzie leży który plik, gdy trzeba go pobrać ręcznie.</li>
+
+<li><b>Mapa relacji:</b> od narzędzia do ryzyk, które go dotyczą, i procedur, które je obsługują.</li>
+
+<li><b>Kwestie otwarte:</b> punkty czekające na rozstrzygnięcie u właścicieli systemów.
+Do tego czasu obowiązuje opis z treści procedury.</li>
+
+</ul></div>
 <h3 id="buckety">Buckety MinIO</h3>
 <div class="grid"><figure class="shot"><img loading="lazy" src="screens/bup/image64.png" alt="MinIO: zawartość bucketu wyjściowego z plikami do pobrania"><figcaption>MinIO: zawartość bucketu wyjściowego z plikami do pobrania</figcaption></figure><figure class="shot"><img loading="lazy" src="screens_kreatoridcf/okno_postep.png" alt="Publikacja plików na MinIO: okno postępu"><figcaption>Publikacja plików na MinIO: okno postępu</figcaption></figure></div>
 <table>
@@ -8825,6 +8917,17 @@ Do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</p>
 </table>
 
 <h2 id="maile">21. Szablony maili Core ID</h2>
+<div class="lead"><p>Wzory komunikatów wymienianych w procesie Core ID. Treść pozostaje
+po angielsku, bo to realne maile wysyłane między TSO i koordynatorami.</p>
+<ul class="kv">
+
+<li><b>Podtytuł „Kiedy":</b> po polsku, mówi w jakiej sytuacji szablon ma zastosowanie.</li>
+
+<li><b>Znacznik ⚑:</b> szablon dotyczy granic z udziałem PSE, więc wymaga reakcji dyżuru.</li>
+
+<li><b>Użycie:</b> skopiuj treść i podstaw dobę, iterację oraz kody plików.</li>
+
+</ul></div>
 <h3 id="proc-mail">Szablony maili operacyjnych (Core ID)</h3>
 <p>Gotowe wzory maili (PL: tylko podtytuł „Kiedy"; treść maili pozostaje po angielsku, to realne komunikaty operacyjne wysyłane w Core ID1/ID2). Szablony oznaczone „⚑ dotyczy granic PSE" zawierają w tabeli granice z udziałem PSE: 50Hertz-PSE, CEPS-PSE oraz SEPS-PLC.</p>
 

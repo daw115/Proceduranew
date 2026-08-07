@@ -2913,6 +2913,7 @@ NAV = [
         ('Ręczna generacja w KreatorIDCF', '#kreator')]),
     ('ch', 'Katalog stanów kafelków', '#stany', [
         ('Kategorie działania A–D', '#kat-legenda'),
+        ('Karty stanów per kod uniwersalny', '#stany-katalog'),
         ('Katalog stanów AC dla IDCC(a)', '#stany-831'),
         ('Katalog stanów Final Intraday NTC dla IDCC(a)', '#stany-921')]),
     ('ch', 'Procedury P01–P06 i narzędziowe', '#procedury', []),
@@ -3296,6 +3297,14 @@ kombinacji stanów.</p>
 {PROFILE_HTML}</details>
 
 <h2 id="s2-legenda">§ Legenda kafelków</h2>
+<div class="lead"><p>Kafelek to jedyny komunikat, jaki pulpit daje o pojedynczym kanale.
+Ten rozdział przypisuje każdemu wyglądowi kafelka jego status w systemie i znaczenie operacyjne.</p>
+<ul class="kv">
+<li><b>Odczyt:</b> kolor mówi o powadze, znak na kafelku (R, W, ?, !) o sposobie, w jaki stan powstał.</li>
+<li><b>Co dalej:</b> pojedynczy kafelek nie wystarcza do decyzji. Znaczenie ma zestaw kafelków
+całego wiersza, opisany w rozdz. <a href="#stany">17</a>.</li>
+<li><b>Powiązanie:</b> nazwa statusu w nawiasie to wartość używana przez CCM i przez opisy stanów.</li>
+</ul></div>
 {render_legend()}
 {shots(['screens/ccm/ccm-017.png'])}
 <p class="iconshead">Ikony i oznaczenia w rozmiarze rzeczywistym (wycinki z pulpitu):</p>
@@ -3412,6 +3421,15 @@ w kolejności obszarów na pulpicie; każda otwiera się tabelą bramek czasowyc
 {''.join(render_faza(f) for f in FAZY_BCD)}
 
 <h2 id="walidacja">§ Walidacja domeny FBA (DA/LTA): przebieg operacyjny</h2>
+<div class="lead"><p>Walidacja domeny prowadzona przez PSE w Perun4V, w trybie normalnym
+i backupowym. Rozdział zawiera obie procedury źródłowe przepisane w całości.</p>
+<ul class="kv">
+<li><b>Tryb normalny (NOR_03):</b> przebieg, gdy obliczenia idą automatycznie.</li>
+<li><b>Tryb backupowy (BUP_03):</b> przebieg, gdy trzeba je poprowadzić ręcznie,
+wraz z opisem plików F109 do F308.</li>
+<li><b>Uwaga o brzmieniu:</b> obie procedury są przytoczone dosłownie, ze stylem dokumentów
+źródłowych. Zmiana sformułowań fałszowałaby cytat, więc tekst pozostaje bez redakcji.</li>
+</ul></div>
 {FRAG_WALID}
 <h3 id="nor03">§ Procedura źródłowa NOR_03: tryb normalny (przepisana w całości)</h3>
 <p class="note">Pełna treść FBA_TSO_NOR_03 v0.21 razem z ekranami, żeby dokument był kompletny
@@ -3465,6 +3483,15 @@ P<i>xx</i> i narzędzie N<i>xx</i>.</li>
 {RYZYKA_APP}
 
 <h2 id="ack">§ Kody ACK i komunikaty błędów</h2>
+<div class="lead"><p>ACK to odpowiedź Core CC Tool na przesłany dokument. Kod ACK rozstrzyga,
+czy plik został przyjęty, i wskazuje, co zrobić, gdy nie został.</p>
+<ul class="kv">
+<li><b>Gdzie odczytać:</b> najedź kursorem na kafelek kolumny CCtool zwalid.; pełna treść
+komunikatu jest w Message Viewer w Core CC Tool.</li>
+<li><b>Zakres tabeli:</b> kody zwracane przez CCCt po walidacji dokumentu.</li>
+<li><b>Błędy własne CCM:</b> komunikaty walidacyjne aplikacji przy wysyłce i pobieraniu pliku
+opisuje <a href="#ccm-instrukcja">instrukcja użytkownika CCM</a>, na jej końcu.</li>
+</ul></div>
 {ACK_HTML}
 <h3>Błędy nazwy pliku przy wysyłce ręcznej</h3>
 <table class="ref">
@@ -3544,6 +3571,16 @@ czy stan wymaga reakcji, zanim przeczytasz opis sytuacji.</p></div>
 {render_kat_legend()}
 <p class="note">Kategoria zależy wyłącznie od zestawu kafelków, więc odczytujesz ją wprost
 z pulpitu. Ten sam zestaw kafelków przy tej samej pozycji zawsze daje tę samą kategorię.</p>
+
+<h3 id="stany-katalog">§ Karty stanów per kod uniwersalny</h3>
+<div class="lead"><p>Zasadnicza część rozdziału: karta dla każdej pozycji pulpitu, a w niej
+komplet kombinacji kafelków, jakie ta pozycja może przyjąć.</p>
+<ul class="kv">
+<li><b>Nagłówek karty:</b> kod, nazwa pliku, liczba stanów i rozkład kategorii A/B/C/D.</li>
+<li><b>Metryka:</b> opis pliku, ścieżka, źródło, profil pulpitu i bramki TET/CET per iteracja.</li>
+<li><b>Wiersz stanu:</b> kafelki tak, jak wyglądają na pulpicie, kategoria działania,
+opis sytuacji i procedura awaryjna.</li>
+</ul></div>
 <p class="note">Procedury awaryjne w tabelach odwołują się do czterech operacji w CCM.
 Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:</p>
 {refshot('#c6')}
@@ -3580,15 +3617,42 @@ czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysy�
 {PRZYKLADY_921}</details>
 
 <h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
+<div class="lead"><p>Procedury nazwane kodami, do których odwołują się fallbacki przy fazach,
+karty stanów i karty ryzyk. Tutaj jest ich treść.</p>
+<ul class="kv">
+<li><b>P01–P06:</b> reakcje na ryzyka, po jednej na typ sytuacji (upload ręczny, pobranie
+ze źródła, weryfikacja, wpis do dokumentacji).</li>
+<li><b>Procedury narzędziowe:</b> logowanie i nawigacja w CCCt, MinIO, ZP i Perun4V,
+krok po kroku, z ekranami.</li>
+<li><b>Kiedy używać:</b> gdy fallback przy fazie mówi „wykonaj P0<i>x</i>", ale nie powtarza kroków.</li>
+</ul></div>
 {PROC_HTML}
 
 <div class="part" id="cz6"><span>Część VI</span>Materiały dyżurowe</div>
 
 <h2 id="narzedzia">§ Narzędzia, kanały i kontakty</h2>
+<div class="lead"><p>Katalog systemów, kanałów transportu i osób, z których korzysta dyżur.
+Kody N<i>xx</i> używane w całym dokumencie rozwijają się właśnie tutaj.</p>
+<ul class="kv">
+<li><b>Układ:</b> najpierw narzędzia wewnętrzne PSE, potem zewnętrzne (CCC, RCC, TSO),
+na końcu kanały zgłoszeniowe i wsparcie.</li>
+<li><b>Wpis narzędzia:</b> adres, funkcja w procesie, dostępy i typowe problemy.</li>
+<li><b>Eskalacja telefoniczna:</b> numery w tabeli <a href="#kontakty">kontaktów operacyjnych</a>
+na końcu rozdziału.</li>
+</ul></div>
 {TOOLS_HTML}
 {KONTAKTY_HTML}
 
 <h2 id="refer">§ Dane referencyjne</h2>
+<div class="lead"><p>Dane, do których wraca się w trakcie dyżuru, zebrane w jednym miejscu:
+ścieżki repozytorium, powiązania między narzędziem, ryzykiem i procedurą oraz kwestie
+niepotwierdzone.</p>
+<ul class="kv">
+<li><b>Buckety MinIO:</b> gdzie leży który plik, gdy trzeba go pobrać ręcznie.</li>
+<li><b>Mapa relacji:</b> od narzędzia do ryzyk, które go dotyczą, i procedur, które je obsługują.</li>
+<li><b>Kwestie otwarte:</b> punkty czekające na rozstrzygnięcie u właścicieli systemów.
+Do tego czasu obowiązuje opis z treści procedury.</li>
+</ul></div>
 <h3 id="buckety">Buckety MinIO</h3>
 {shots(['screens/bup/image64.png', 'screens_kreatoridcf/okno_postep.png'], {
     'screens/bup/image64.png': 'MinIO: zawartość bucketu wyjściowego z plikami do pobrania',
@@ -3602,6 +3666,13 @@ Do czasu rozstrzygnięcia obowiązuje opis podany w treści procedury.</p>
 {TODO_HTML}
 
 <h2 id="maile">§ Szablony maili Core ID</h2>
+<div class="lead"><p>Wzory komunikatów wymienianych w procesie Core ID. Treść pozostaje
+po angielsku, bo to realne maile wysyłane między TSO i koordynatorami.</p>
+<ul class="kv">
+<li><b>Podtytuł „Kiedy":</b> po polsku, mówi w jakiej sytuacji szablon ma zastosowanie.</li>
+<li><b>Znacznik ⚑:</b> szablon dotyczy granic z udziałem PSE, więc wymaga reakcji dyżuru.</li>
+<li><b>Użycie:</b> skopiuj treść i podstaw dobę, iterację oraz kody plików.</li>
+</ul></div>
 {FRAG_MAIL}
 
 <h2 id="check">§ Checklisty dyżuru i stickery</h2>
@@ -3759,8 +3830,54 @@ def _podmien_odeslania(t):
     return t
 
 
+# Odsyłacz do pliku obok dokumentu jest martwy: procedura jeździ jako jeden plik HTML.
+# Każdy import (Inwentarz, karty ryzyk, popupy przykładów) wnosi takie linki, więc mapujemy
+# je centralnie na kotwice wewnętrzne zamiast łatać każdy fragment osobno.
+_PLIK2KOTWICA = [
+    (r'Inwentarz_IDCC\.html#(N\d+)', r'#\1'),
+    (r'Karta_ryzyk_IDCC\.md#([PU]\d+)', r'#\1'),
+    (r'Ryzyka_per_aplikacja_IDCC\.md#(\w+)', r'#ra-\1'),
+    (r'Przyklady_FID\d[A-Z]?-(\d+)(?:_popup)?\.(?:html|md)', r'#st-FIDx-\1'),
+    (r'Procedura_KreatorIDCF_GLSK_CBCORA\.html', '#kreator'),
+    (r'Inwentarz_IDCC\.(?:html|md)[^"\'#]*', '#narzedzia'),
+    (r'Karta_ryzyk_IDCC\.md', '#rkarty'),
+    (r'Ryzyka_pelna_baza_IDCC\.(?:html|md)[^"\'#]*', '#rkarty'),
+]
+
+
+def wewnetrzne_odsylacze(h):
+    """href do pliku obok → kotwica w tym dokumencie; treść linku zostaje bez zmian.
+
+    Wyjątek: katalog stanów IDCC(a) ma własny rozdział, bo kod FID1-831 nie ma karty
+    uniwersalnej (`#st-FIDx-831` opisuje iteracje śróddzienne)."""
+    def rep(m):
+        cel = m.group(1)
+        if cel.startswith('Przyklady_FID1-831'):
+            return 'href="#stany-831"'
+        for wzor, zamiana in _PLIK2KOTWICA:
+            nowy, ile = re.subn(f'^{wzor}$', zamiana, cel)
+            if ile:
+                return f'href="{nowy}"'
+        return m.group(0)
+
+    h = re.sub(r'href="((?!#|https?:|mailto:)[^"]+)"', rep, h)
+    # etykieta linku nie może zostać nazwą pliku: czytelnik ma widzieć, dokąd trafia
+    for wzor, etykieta in ETYKIETY:
+        h = re.sub(rf'(<a href="#[^"]*">){wzor}(</a>)', rf'\g<1>{etykieta}\g<2>', h)
+    return h
+
+
+ETYKIETY = [
+    (r'Przyklady_FID1-831\.md', 'katalog stanów AC dla IDCC(a)'),
+    (r'Karta_ryzyk_IDCC\.md', 'karty ryzyk R01–R29'),
+    (r'Ryzyka_pelna_baza_IDCC\.(?:html|md)', 'karty ryzyk R01–R29'),
+    (r'Inwentarz_IDCC\.(?:html|md)', 'katalog narzędzi'),
+]
+
+
 HTML, _styl_n = styl(HTML)
 HTML = on_plain_text(HTML, _podmien_odeslania)
+HTML = wewnetrzne_odsylacze(HTML)
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
 # „telefon CCC" w opisach fallbacków → link do tabeli kontaktów (numer pod ręką)
 HTML = on_plain_text(HTML, lambda t: re.sub(
@@ -3809,6 +3926,13 @@ print(f'  kotwic / linków wewn.: {len(_ids)} / {len(_links)}')
 print(f'  ekrany dobre niewpięte: {len(_unused)}')
 if _dead:
     print(f'  ⚠ martwe kotwice ({len(_dead)}): {_dead}')
+    sys.exit(1)
+
+# odsyłacz do pliku obok dokumentu jest martwy: procedura jeździ jako jeden plik HTML
+_zewn = sorted({h for h in re.findall(r'href="([^"]+)"', HTML)
+                if not h.startswith(('#', 'http', 'mailto:'))})
+if _zewn:
+    print(f'  ⚠ odsyłacze poza dokument ({len(_zewn)}): {_zewn[:5]}')
     sys.exit(1)
 
 # surowe wyróżnienia markdownu w treści: czytelnik widzi gwiazdki zamiast pogrubienia

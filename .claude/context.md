@@ -416,6 +416,37 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Dokument: 1098 KB, 700 figur, 1383 obrazy (0 nieładujących się), 327 kotwic / 1252 linki
   (0 martwych), 235 tabel, 0 błędów konsoli, PDF **365 stron** / 19,7 MB.
 
+## v8 — przegląd rozdział po rozdziale (31.07, dwunasta tura)
+- **16 martwych odsyłaczy do plików obok dokumentu** (`Inwentarz_IDCC.html#N08`,
+  `Przyklady_FID3C-607_popup.html`, `Karta_ryzyk_IDCC.md`, `Ryzyka_per_aplikacja_IDCC.md#xbid`
+  i inne). Każdy import wnosi takie linki, więc zamiast łatać fragmenty osobno działa teraz
+  `wewnetrzne_odsylacze()` na gotowym HTML: mapa `_PLIK2KOTWICA` przekłada nazwę pliku
+  na kotwicę wewnętrzną, a `ETYKIETY` podmienia etykiety, które były nazwą pliku
+  („patrz Przyklady_FID1-831.md" → „patrz katalog stanów AC dla IDCC(a)").
+  Wyjątek: `Przyklady_FID1-831` idzie do `#stany-831`, nie do `#st-FIDx-831`, bo karta
+  uniwersalna opisuje iteracje śróddzienne, a nie IDCC(a).
+  Asercja: `href` inny niż `#`, `http(s)` lub `mailto:` kończy build kodem 1.
+- **Karty stanów dostały własny nagłówek** (17.2 „Karty stanów per kod uniwersalny").
+  Wcześniej 24 karty i 313 stanów, czyli zasadnicza treść rozdziału, wisiały pod nagłówkiem
+  legendy kategorii: 296 KB pod pozycją nawigacji „Kategorie działania A–D", a sam katalog
+  nie miał żadnego wpisu w nawigacji. Kontrola w przeglądarce potwierdza rozdzielenie
+  (treść pod legendą: 92 288 → 615 znaków).
+- **Siedem rozdziałów otwierało się na zimno** tabelą, listą albo cytatem, bez powiedzenia
+  czym rozdział jest: 4 (legenda), 11 (walidacja FBA), 13 (kody ACK), 18 (procedury P01–P06),
+  19 (narzędzia), 20 (dane referencyjne), 21 (szablony maili). Każdy dostał `div.lead`
+  ze zdaniem wiodącym i `ul.kv`, w konwencji z siódmej tury.
+  Rozdziały 1, 3, 5 i 7 zostają bez osobnego wstępu świadomie: ich nagłówek prowadzi wprost
+  do numerowanego podrozdziału, który ma własny tekst wprowadzający.
+- Rozdz. 13 odsyła teraz do tabeli komunikatów walidacyjnych w instrukcji CCM (rozdz. 8.1);
+  wcześniej dodana w jedenastej turze treść nie była z niego dostępna.
+- **Formy bezosobowe w rozdz. 8 i 11 zostają** (33 i 195 wystąpień). To dosłowne przytoczenia
+  NOR_03, BUP_03 i podręcznika CCM; redakcja fałszowałaby cytat. Wstęp rozdz. 11 mówi to wprost.
+  Reguła `STYL` z siódmej tury dotyczy tekstów autorskich i krótkich wtrętów, nie transkrypcji.
+- Narzędzie przeglądu: `qc_rozdzialy.py` (scratchpad) liczy per rozdział objętość, ekrany,
+  tabele, pozycje list, obecność wstępu, akapity dłuższe niż 230 znaków i formy bezosobowe.
+- Dokument: 1103 KB, 328 kotwic / 1273 linki (0 martwych, 0 wychodzących poza dokument),
+  1383 obrazy, 235 tabel, 0 błędów konsoli, PDF **366 stron**.
+
 ## Stan
 **Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).
 v6 i v7 zamrożone, zostają na dysku jako historia. Wszystkie dokumenty źródłowe z repozytorium
