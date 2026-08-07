@@ -2229,7 +2229,7 @@ def dopasuj_ekran(blob, idx):
 
 def tabela_html(dane):
     """Wiersze wyciągnięte z dokumentu → tabela w stylu dokumentu (pierwszy wiersz = nagłówek)."""
-    wiersze = [[(c or '').replace('\n', ' ').strip() for c in r] for r in dane if any(r)]
+    wiersze = [[re.sub(r'\s+', ' ', (c or '')).strip() for c in r] for r in dane if any(r)]
     if not wiersze:
         return ''
     gl = ''.join(f'<th>{esc(c)}</th>' for c in wiersze[0])
@@ -2253,7 +2253,10 @@ def instrukcja_ccm():
     strony = [i for i in range(len(doc)) if 'Cel i zakres dokumentu' in doc[i].get_text()]
     start = strony[-1] if strony else 4
 
-    out, punkty, akapit, ostatni_obraz, ikony = [], [], [], None, []
+    out, punkty, akapit, ikony = [], [], [], []
+    # ostatni_obraz to pozycja figury w `out`; FIGURY trzyma jej pierwotną postać, żeby
+    # doklejanie kolejnych linii podpisu nie nakładało się na poprzednie doklejenie
+    ostatni_obraz, FIGURY, podpis, ciag_podpisu = None, {}, '', False
 
     def zamknij_liste():
         if punkty:
@@ -2296,16 +2299,36 @@ def instrukcja_ccm():
                     ikony.append(plik)            # wycinek ikony: rozmiar rzeczywisty w pasku
                     continue
                 zamknij_ikony()
-                ostatni_obraz = plik
-                out.append(shot(plik))
+                ostatni_obraz, podpis, ciag_podpisu = len(out), '', False
+                FIGURY[ostatni_obraz] = shot(plik)
+                out.append(FIGURY[ostatni_obraz])
                 continue
 
             linie = []
             for l in b['lines']:
                 txt = ''.join(s['text'] for s in l['spans']).strip()
-                if txt:
-                    sp = l['spans'][0]
-                    linie.append((sp['size'], bool(sp['flags'] & 16), txt))
+                if not txt:
+                    continue
+                sp = l['spans'][0]
+                # Podpis rysunku (9 pt) bywa w jednym bloku z sąsiednim akapitem, więc
+                # rozpoznajemy go na poziomie linii. Inaczej „Rysunek 55: …" wpada do treści.
+                # Długi podpis łamie się na kilka linii, stąd doklejanie kolejnych.
+                if sp['size'] <= 9.5:
+                    if txt.startswith('Rysunek'):
+                        podpis, ciag_podpisu = re.sub(r'^Rysunek\s*\d+\s*:?\s*', '', txt), True
+                    elif ciag_podpisu:
+                        podpis = ' '.join(x for x in (podpis, txt) if x)
+                    else:
+                        continue                  # drobiazgi układu poza podpisem
+                    podpis = re.sub(r'\s+', ' ', podpis).strip()
+                    if ostatni_obraz and podpis:  # podpis z instrukcji przed opisem z inwentarza
+                        out[ostatni_obraz] = FIGURY[ostatni_obraz].replace(
+                            '<figcaption>', f'<figcaption>{esc(podpis)}. ')
+                    continue
+                ciag_podpisu = False
+                if sp['size'] < 11:               # znaczniki wypunktowania
+                    continue
+                linie.append((sp['size'], bool(sp['flags'] & 16), txt))
             if not linie:
                 continue
 
@@ -2344,16 +2367,10 @@ def instrukcja_ccm():
             tekst = ' '.join(t for _, _, t in linie)
             tekst = re.sub(r'\s+', ' ', tekst).strip()
 
-            if re.fullmatch(r'\d{1,3}', tekst):        # numer strony
+            if re.fullmatch(r'\d{1,3}', tekst) or tekst in ('•', '-'):   # numer strony, znacznik
                 continue
-            if rozmiar <= 9.5 and tekst.startswith('Rysunek'):
-                podpis = re.sub(r'^Rysunek\s*\d+\s*:?\s*', '', tekst)
-                if ostatni_obraz and podpis:           # podpis z instrukcji przed opisem z manifestu
-                    out[-1] = out[-1].replace('<figcaption>', f'<figcaption>{esc(podpis)}. ')
-                ostatni_obraz = None
-                continue
-            if tekst in ('•', '-') or rozmiar < 11:
-                continue
+            # wyraz przeniesiony do nowej linii: „usy-fbcore- dataflowgw" → „usy-fbcore-dataflowgw"
+            tekst = re.sub(r'(\w)-\s+([a-ząćęłńóśźż])', r'\1-\2', tekst)
             # 18/24/28 pt to rozdziały instrukcji, 13,6/14 pt pogrubione to podrozdziały;
             # tekst 12 pt bywa pogrubiony w środku zdania, więc nie tworzy nagłówka
             if rozmiar >= 17:

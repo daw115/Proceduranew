@@ -388,8 +388,16 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
     a nie tylko odcinamy początek. Wynik: 8 h4 + 15 h5, zgodnie ze spisem treści instrukcji.
   - Tabele przez `page.find_tables()` (3 szt., w tym **24 kody błędów walidacyjnych** wysyłki
     i pobrania); bloki tekstu leżące w obrysie tabeli są pomijane, inaczej treść dublowałaby się.
-  - Podpis „Rysunek N" (9 pt) trafia do `figcaption` przed opisem z manifestu, nie do treści.
+  - Podpis „Rysunek N" (9 pt) trafia do `figcaption` przed opisem z manifestu, nie do treści
+    (88 ze 104 figur). Rozpoznanie **na poziomie linii, nie bloku**: podpis bywa w jednym bloku
+    z sąsiednim akapitem i wtedy `max(rozmiar)` bloku wynosi 12, więc filtr blokowy go przepuszczał
+    i „Rysunek 55: …" lądowało w treści (7 miejsc). Długi podpis łamie się na kilka linii 9 pt,
+    więc kolejne linie doklejamy, a pierwotną postać figury trzymamy w `FIGURY[i]`, żeby doklejenie
+    nie nakładało się na poprzednie.
     Mikroikony (`is_micro`) idą do paska `iconstrip` w rozmiarze rzeczywistym, nie jako figury.
+  - Wyraz przeniesiony przez łamanie wiersza sklejany z powrotem („usy-fbcore- dataflowgw").
+    UWAGA przy pomiarach jakości: zamiana znaczników na spację (`<[^>]+>` → `' '`) sama tworzy
+    ciągi spacji, więc „podwójne spacje" trzeba liczyć na źródle HTML, nie na tak odtagowanym tekście.
   - Zależność buildu: `pymupdf` (obok `markdown`, `openpyxl`, `pillow`, `python-docx`).
 - **Rzeczywiste pulpity per iteracja** z `Pulpit IDCC CCM.docx` (5 obrazów, których nie było
   w manifeście) wyciągnięte do `screens/pulpit/` i opisane w `screens_manifest.json` (309 → 314):
@@ -409,10 +417,23 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   (0 martwych), 235 tabel, 0 błędów konsoli, PDF **365 stron** / 19,7 MB.
 
 ## Stan
-Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog używa 71).
-Dokument v6 (HTML master, ~1,21 MB) FINALNY po QC tekstowo-wizualnym + feedback Maria Rutkowska:
-usunięto z staticHints 3 niemożliwe stany GLSK (SUCCESS+FAILURE, SUCCESS+ACKNOTRECEIVED, SUCCESS+EXCEEDED).
-Eksport DOCX/PDF — do zrobienia.
+**Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).
+v6 i v7 zamrożone, zostają na dysku jako historia. Wszystkie dokumenty źródłowe z repozytorium
+są albo wciągnięte do v8, albo świadomie pominięte z uzasadnieniem (patrz jedenasta tura).
+Eksport: PDF przez `_gen_pdf_chrome.py` (365 stron). DOCX dla v8 nie istnieje;
+`_build_docx.py` obsługuje v6.
+
+Generator staticHints zakończony (80 kodów / 965 stanów po aktualizacji 14.07 — 32 → 29; katalog v8 używa 24 kodów uniwersalnych / 313 stanów).
+Po feedbacku Marii Rutkowskiej usunięto z staticHints 3 niemożliwe stany GLSK
+(SUCCESS+FAILURE, SUCCESS+ACKNOTRECEIVED, SUCCESS+EXCEEDED).
+
+Asercje pilnujące jakości przy każdej budowie (każda kończy build kodem 1):
+martwe kotwice, zagnieżdżone hiperłącza, surowy markdown w treści, stan bez kategorii A–D,
+kolumny pulpitu niezgodne z profilem, brakujące pliki obrazów, odwołanie liczbowe
+do nienumerowanego celu, nieprzetworzony znacznik `§` w nagłówku.
+
+Zależności buildu: `markdown`, `openpyxl`, `pillow`, `python-docx`, `pymupdf`.
+Kontrola w przeglądarce: `playwright` + Chromium. PDF: `CHROME_BIN`.
 
 ## Pliki kluczowe
 - Generator: `_build_statichints.py`
