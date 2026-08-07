@@ -478,6 +478,23 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
 - Narzędzie przeglądu: `czytaj.py` (scratchpad) zrzuca rozdział jako czytelny tekst
   do przeglądu redakcyjnego.
 
+## v8 — poprawki rozdział po rozdziale, część II (07.08, czternasta tura)
+- **Błąd merytoryczny: katalog stanów FID1-831 opisany jako 28 stanów, a ma 38.**
+  Liczba była wpisana ręcznie w trzech miejscach (wstęp rozdz. 17.3, etykieta bloku zwijanego
+  oraz tekst zaimportowany z Inwentarza w rozdz. 3.4). Źródło `Przyklady_FID1-831.md` zawiera
+  38 stanów w podziale: A 24 (14 + 10), B 3, C 10, D 1.
+  Teraz liczy je `liczba_stanow()` ze źródła, więc nie mogą się rozjechać.
+  PUŁAPKA przy liczeniu: nagłówki stanów mają w tym pliku **różny poziom** (`###` dla kategorii A,
+  `##` dla pozostałych), więc `grep '^## Stan'` daje 14 zamiast 38. Wzorzec musi dopuszczać
+  poziomy 1–4 i opierać się na samym „Stan N:".
+  Wystąpienie w tekście zaimportowanym poprawiane jest na wyjściu (`re.subn` po `N_831`),
+  źródłowy Inwentarz zostaje bez zmian.
+- Rozdziały 3–6 poza tym bez zastrzeżeń: legenda, macierz bramek, identyfikatory i opisy
+  plików per profil czytają się spójnie, liczby zgadzają się z danymi.
+- Kontrola liczb w dokumencie: pozostałe wielkości („24 karty / 313 stanów", „32 ryzyka
+  z 12 aplikacji", 42 fallbacki w skorowidzu, liczby stanów w kartach) są generowane z danych,
+  więc nie wymagają pilnowania.
+
 ## Stan
 **Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).
 v6 i v7 zamrożone, zostają na dysku jako historia. Wszystkie dokumenty źródłowe z repozytorium

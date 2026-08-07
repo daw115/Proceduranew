@@ -2434,6 +2434,16 @@ def ryzyka_per_aplikacja():
     return podlisty(h)
 
 
+def liczba_stanow(nazwa):
+    """Ile stanów opisuje katalog przykładów. Liczone ze źródła, bo wpisane ręcznie
+    rozjeżdżało się po jego aktualizacji (deklarowane 28 przy 38 w pliku).
+
+    Nagłówki stanów mają w źródle różny poziom (### dla kategorii A, ## dla pozostałych),
+    więc liczymy po samym wzorcu „Stan N:"."""
+    t = (ROOT / nazwa).read_text(encoding='utf-8')
+    return len(re.findall(r'^#{1,4}\s*Stan\s+\d+\s*:', t, re.M))
+
+
 def przyklady_md(nazwa):
     """Katalog stanów pojedynczego pliku IDCC(a) z pliku Przyklady_*.md.
 
@@ -2459,7 +2469,9 @@ OPISY_PLIKOW = opisy_plikow()
 OBSLUGA_PUNKTU = obsluga_punktu()
 RYZYKA_APP = ryzyka_per_aplikacja()
 INSTRUKCJA_CCM = instrukcja_ccm()
+N_831 = liczba_stanow('Przyklady_FID1-831.md')
 PRZYKLADY_831 = przyklady_md('Przyklady_FID1-831.md')
+N_921 = liczba_stanow('Przyklady_FID1-921.md')
 PRZYKLADY_921 = przyklady_md('Przyklady_FID1-921.md')
 
 
@@ -3685,7 +3697,7 @@ Ich ekrany powtórzono poniżej, aby nie wracać do rozdz. <a href="#s3">3</a>:<
          'sfotografowane na pulpicie dla pozycji GLSK.')}
 {render_state_cards()}
 <h3 id="stany-831">§ Katalog stanów AC dla IDCC(a): FID1-831</h3>
-<div class="lead"><p>Iteracja dzienna ma własny, pełny katalog 28 stanów pliku AC, z podziałem na
+<div class="lead"><p>Iteracja dzienna ma własny, pełny katalog {N_831} stanów pliku AC, z podziałem na
 kategorie działania.</p>
 <ul class="kv">
 <li><b>Zakres:</b> wszystkie kombinacje kafelków CCTool wyśl. i CCTool zwalid. dla
@@ -3693,20 +3705,20 @@ kategorie działania.</p>
 <li><b>Źródło:</b> zestawienie zweryfikowane z Confluence i z dyspozytorem, przepisane tutaj
 w całości.</li>
 </ul></div>
-<details class="gal"><summary>Rozwiń katalog 28 stanów AC (FID1-831)</summary>
+<details class="gal"><summary>Rozwiń katalog {N_831} stanów AC (FID1-831)</summary>
 {PRZYKLADY_831}</details>
 
 <h3 id="stany-921">§ Katalog stanów Final Intraday NTC dla IDCC(a): FID1-921</h3>
 <div class="lead"><p>Wynik iteracji dziennej: finalne NTC publikowane do XBID. Plik powstaje
 centralnie w Core CC Tool, więc dyspozytor PSE monitoruje wyłącznie jego publikację.</p>
 <ul class="kv">
-<li><b>Zakres:</b> 11 stanów jedynej kolumny pulpitu dla <code>FID1-921</code> (sFTP/ZP wysł.),
+<li><b>Zakres:</b> {N_921} stanów jedynej kolumny pulpitu dla <code>FID1-921</code> (sFTP/ZP wysł.),
 profil SFTP, TET 14:45 / CET 14:55.</li>
 <li><b>Brak fallbacku lokalnego:</b> PSE nie generuje NTC samodzielnie. Reakcją na stan
 czerwony lub czarny jest zgłoszenie do <a href="#kontakty">CCC</a>, a nie wysyłka zastępcza.</li>
 <li><b>Definicja pliku:</b> maska nazwy, budowa i wersjonowanie na końcu katalogu.</li>
 </ul></div>
-<details class="gal"><summary>Rozwiń katalog 11 stanów Final Intraday NTC (FID1-921)</summary>
+<details class="gal"><summary>Rozwiń katalog {N_921} stanów Final Intraday NTC (FID1-921)</summary>
 {PRZYKLADY_921}</details>
 
 <h2 id="procedury">§ Procedury P01–P06 i procedury narzędziowe</h2>
@@ -3971,6 +3983,10 @@ ETYKIETY = [
 HTML, _styl_n = styl(HTML)
 HTML = on_plain_text(HTML, _podmien_odeslania)
 HTML = wewnetrzne_odsylacze(HTML)
+# Inwentarz podaje 28 stanów dla FID1-831, a katalog źródłowy ma ich 38. Liczba jest
+# weryfikowalna, więc poprawiamy ją na wyjściu; źródło zostaje bez zmian.
+HTML, _n28 = re.subn(r'(Pełny katalog\s*</?strong>?\s*)?\b28 stanów\b(?=\s*(?:</strong>)?\s*dla FID1-831)',
+                     lambda m: f'{m.group(1) or ""}{N_831} stanów', HTML)
 HTML = nodash(HTML)          # styl inżynierski: zero długich myślników w treści
 # „telefon CCC" w opisach fallbacków → link do tabeli kontaktów (numer pod ręką)
 HTML = on_plain_text(HTML, lambda t: re.sub(
