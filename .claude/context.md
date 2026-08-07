@@ -444,8 +444,18 @@ Procedura operacyjna obsługi punktu IDCC dla TSO (PSE) + monitorowanie CCM
   Reguła `STYL` z siódmej tury dotyczy tekstów autorskich i krótkich wtrętów, nie transkrypcji.
 - Narzędzie przeglądu: `qc_rozdzialy.py` (scratchpad) liczy per rozdział objętość, ekrany,
   tabele, pozycje list, obecność wstępu, akapity dłuższe niż 230 znaków i formy bezosobowe.
-- Dokument: 1103 KB, 328 kotwic / 1273 linki (0 martwych, 0 wychodzących poza dokument),
-  1383 obrazy, 235 tabel, 0 błędów konsoli, PDF **366 stron**.
+- **Skorowidz awaryjny dostał drugą oś: objaw dotyczący narzędzia** (`render_skorowidz_narzedzia()`,
+  32 wiersze z kart per aplikacja). Dotąd rozdz. 14 zawierał wyłącznie 42 objawy przypięte
+  do kroku iteracji, więc dyspozytor, któremu padło całe narzędzie („nie loguję się do CCM",
+  „Perun4V nie liczy"), nie miał czego szukać w części awaryjnej: te ryzyka leżały w części
+  o ryzykach (12.3). Rozdział ma teraz dwa podrozdziały i wstęp rozróżniający oba przypadki.
+  PUŁAPKA (ta sama co w ósmej turze): na etapie generowania separatorem w nagłówkach kart
+  jest jeszcze **długi myślnik**, dwukropek robi dopiero `nodash()` na końcu budowy.
+  Wzorce wycinające kod ryzyka i kod narzędzia muszą dopuszczać `—`, inaczej w kolumnie
+  „Objaw" zostaje przedrostek („CCM-R01: Brak dostępu do CCM"), a w kolumnie narzędzia wisi
+  osierocony dwukropek.
+- Dokument: 1106 KB, 330 kotwic / 1308 linków (0 martwych, 0 wychodzących poza dokument),
+  1383 obrazy, 236 tabel, 0 błędów konsoli, PDF **367 stron**.
 
 ## Stan
 **Dokument bieżący: v8** (`_build_procedura_v8.py` → `PROCEDURA_IDCC_TSO_v8.html`, master).

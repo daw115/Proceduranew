@@ -2903,7 +2903,9 @@ NAV = [
     ('ch', 'Kody ACK i komunikaty błędów', '#ack', []),
 
     ('part', 'Procedury awaryjne', '#cz5'),
-    ('ch', 'Skorowidz awaryjny: objaw → procedura', '#skorowidz', []),
+    ('ch', 'Skorowidz awaryjny: objaw → procedura', '#skorowidz', [
+        ('Objaw dotyczy pliku lub kroku', '#skorowidz-fazy'),
+        ('Objaw dotyczy narzędzia', '#skorowidz-narzedzia')]),
     ('ch', 'Tryby zastępcze i scenariusze awaryjne', '#awarie', [
         ('IVA BACKUP: zasady', '#hd-iva-backup'), ('ERR-I', '#hd-erri'),
         ('Process failed', '#hd-pf'), ('B1: brak transferu sFTP', '#B1'),
@@ -3075,6 +3077,35 @@ def render_skorowidz():
                     f'<td><a href="#fb-{esc(fb["id"])}">{esc(fb["tytul"])}</a>{kod}</td></tr>')
     return ('<table class="ref skorowidz"><thead><tr><th>Objaw / warunek</th><th>Faza</th>'
             '<th>Procedura fallbackowa</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table>')
+
+
+def render_skorowidz_narzedzia():
+    """Druga oś skorowidza awaryjnego: objaw dotyczy narzędzia, nie pojedynczego pliku.
+
+    Wiersze bierzemy z kart ryzyk per aplikacja (rozdz. 12.3), bo tam jest treść.
+    Bez tego dyspozytor, któremu padło narzędzie, nie ma czego szukać w części awaryjnej:
+    tabela faz opisuje wyłącznie objawy przypięte do konkretnego kroku iteracji."""
+    sekcje = re.split(r'<h4 class="risk-h">', RYZYKA_APP)
+    rows = []
+    for sek in sekcje[1:]:
+        nazwa = re.sub(r'<[^>]+>', '', sek[:sek.find('</h4>')]).strip()
+        # PUŁAPKA: na tym etapie separatorem jest jeszcze długi myślnik; dwukropek robi
+        # dopiero nodash() na końcu budowy, więc wzorce muszą dopuszczać „—"
+        nkod = re.search(r'\bN\d+(?:\s*/\s*N\d+)?', nazwa)
+        krotka = re.sub(r'[—:,]?\s*N\d+(?:\s*/\s*N\d+)?\s*$', '', nazwa).strip(' —:,')
+        karty = re.findall(r'<h5 id="(ra-[\w\-]+)">(.*?)</h5>', sek, re.S)
+        for kid, tyt in karty:
+            tyt = re.sub(r'<[^>]+>', '', tyt).strip()
+            objaw = re.sub(r'^[\w\-]+\s*[—:,]\s*', '', tyt)
+            kod = re.match(r'^([\w\-]+)', tyt).group(1)
+            rows.append(
+                f'<tr><td>{esc(objaw)}</td>'
+                f'<td class="flow">{esc(krotka)}'
+                f'<div class="who">{esc(nkod.group(0)) if nkod else ""}</div></td>'
+                f'<td><a href="#{esc(kid)}">{esc(kod)}</a></td></tr>')
+    return ('<table class="ref skorowidz"><thead><tr><th>Objaw / warunek</th><th>Narzędzie</th>'
+            '<th>Karta ryzyka</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
@@ -3510,16 +3541,23 @@ opisuje <a href="#ccm-instrukcja">instrukcja użytkownika CCM</a>, na jej końcu
 <div class="part" id="cz5"><span>Część V</span>Procedury awaryjne</div>
 
 <h2 id="skorowidz">§ Skorowidz awaryjny: objaw → procedura</h2>
-<div class="lead"><p>Wejście po objawie.</p>
+<div class="lead"><p>Wejście po objawie. Dwie tabele, zależnie od tego, co zawiodło.</p>
 <ul class="kv">
-<li><b>Krok 1:</b> znajdź w kolumnie „Objaw" warunek, który widzisz na pulpicie.</li>
-<li><b>Krok 2:</b> przejdź linkiem do procedury fallbackowej przy właściwej fazie.</li>
-<li><b>Gdzie są pełne opisy:</b> przy fazach, w rozdziałach <a href="#s4">4</a>
-i <a href="#s5">5</a>, razem z kontekstem iteracji.</li>
+<li><b>Zawiódł plik lub krok iteracji:</b> pierwsza tabela, objaw na pulpicie prowadzi
+do procedury fallbackowej przy właściwej fazie.</li>
+<li><b>Zawiodło narzędzie:</b> druga tabela, gdy problem obejmuje wiele plików naraz,
+bo padł system albo kanał transportu.</li>
+<li><b>Gdzie są pełne opisy:</b> fallbacki przy fazach w rozdz. <a href="#s4">4</a>
+i <a href="#s5">5</a>, karty narzędziowe w rozdz. <a href="#ryzyka-app">12.3</a>.</li>
 </ul></div>
 {shots(['screens/ccm/ccm-017.png'], {
     'screens/ccm/ccm-017.png': 'Legenda kolorów i oznaczeń kafelków, punkt wyjścia do rozpoznania objawu'})}
+<h3 id="skorowidz-fazy">§ Objaw dotyczy pliku lub kroku iteracji</h3>
 {render_skorowidz()}
+<h3 id="skorowidz-narzedzia">§ Objaw dotyczy narzędzia</h3>
+<p class="note">Gdy niedostępne jest całe narzędzie, objaw pojawia się jednocześnie na wielu
+pozycjach pulpitu. Reakcja idzie wtedy od strony systemu, a nie pojedynczego pliku.</p>
+{render_skorowidz_narzedzia()}
 
 <h2 id="awarie">§ Tryby zastępcze i scenariusze awaryjne</h2>
 <div class="lead"><p>Tryby zastępcze i scenariusze awaryjne: IVA BACKUP, ERR-I, Process failed
